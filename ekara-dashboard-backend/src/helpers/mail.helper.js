@@ -1,15 +1,16 @@
+
 "use strict";
 
 const nodemailer = require("nodemailer");
 
 /* =========================================================
-   MAIL TRANSPORTER
+   MAIL TRANSPORTER - HOSTINGER
 ========================================================= */
 
 const transporter = nodemailer.createTransport({
     host:
         process.env.MAIL_HOST ||
-        "smtp.zoho.com",
+        "smtp.hostinger.com",
 
     port:
         Number(process.env.MAIL_PORT) ||
@@ -38,13 +39,13 @@ const verifyMailConnection = async () => {
         await transporter.verify();
 
         console.log(
-            "Zoho Mail SMTP connection successful."
+            "Hostinger Mail SMTP connection successful."
         );
 
         return true;
     } catch (error) {
         console.error(
-            "Zoho Mail SMTP connection failed:",
+            "Hostinger Mail SMTP connection failed:",
             error.message
         );
 
@@ -88,7 +89,7 @@ const sendMail = async ({
         from: {
             name:
                 process.env.MAIL_FROM_NAME ||
-                "Admin",
+                "Hello Ekara",
 
             address:
                 process.env.MAIL_FROM_EMAIL ||
@@ -96,32 +97,14 @@ const sendMail = async ({
         },
 
         to,
-
         subject,
 
-        ...(text && {
-            text,
-        }),
-
-        ...(html && {
-            html,
-        }),
-
-        ...(cc && {
-            cc,
-        }),
-
-        ...(bcc && {
-            bcc,
-        }),
-
-        ...(replyTo && {
-            replyTo,
-        }),
-
-        ...(attachments && {
-            attachments,
-        }),
+        ...(text && { text }),
+        ...(html && { html }),
+        ...(cc && { cc }),
+        ...(bcc && { bcc }),
+        ...(replyTo && { replyTo }),
+        ...(attachments && { attachments }),
     };
 
     return await transporter.sendMail(

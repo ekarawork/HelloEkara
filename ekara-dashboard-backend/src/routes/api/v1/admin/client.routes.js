@@ -1,9 +1,11 @@
+
 const express = require("express");
 
 const router = express.Router();
 
 const {
     adminClientController,
+    clientDeleteOtpController,
 } = require("../../../../controllers/index");
 
 const authenticate = require("../../../../middleware/authenticate");
@@ -33,14 +35,14 @@ router.post(
 router.get(
     "/list",
     authenticate,
-    authorize("SUPER_ADMIN", "ADMIN"),
+    authorize("SUPER_ADMIN", "ADMIN","DATA_ENTRY"),
     adminClientController.getClients
 );
 
 router.get(
     "/list/:uuid",
     authenticate,
-    authorize("SUPER_ADMIN", "ADMIN"),
+    authorize("SUPER_ADMIN", "ADMIN","DATA_ENTRY"),
     adminClientController.getClient
 );
 
@@ -69,11 +71,28 @@ router.patch(
     adminClientController.updateClientStatus
 );
 
+// Resend client deletion OTP
+router.post(
+    "/delete-otp/resend",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    clientDeleteOtpController.resendClientDeleteOtp
+);
+
+// Send client deletion OTP
+router.post(
+    "/delete-otp/:uuid",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    clientDeleteOtpController.startClientDeleteOtp
+);
+
+// Verify OTP and soft-delete client
 router.delete(
     "/trash/:uuid",
     authenticate,
     authorize("SUPER_ADMIN", "ADMIN"),
-    adminClientController.deleteClient
+    clientDeleteOtpController.verifyClientDeleteOtp
 );
 
 router.patch(

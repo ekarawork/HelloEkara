@@ -58,6 +58,8 @@ const platformConfig: Record<
 
 /* ========================= Status Config ========================= */
 
+/* ========================= Status Config ========================= */
+
 const statusConfig: Record<
   SocialCalendarStatus,
   {
@@ -67,26 +69,27 @@ const statusConfig: Record<
 > = {
   draft: {
     label: "Draft",
-    className:
-      "bg-slate-100 text-slate-600",
+    className: "bg-slate-100 text-slate-600",
   },
 
   approved: {
     label: "Approved",
-    className:
-      "bg-blue-50 text-blue-700",
+    className: "bg-blue-50 text-blue-700",
   },
 
   scheduled: {
     label: "Scheduled",
-    className:
-      "bg-amber-50 text-amber-700",
+    className: "bg-amber-50 text-amber-700",
   },
 
   published: {
     label: "Published",
-    className:
-      "bg-emerald-50 text-emerald-700",
+    className: "bg-emerald-50 text-emerald-700",
+  },
+
+  Overdue: {
+    label: "Overdue",
+    className: "bg-red-50 text-red-700",
   },
 };
 

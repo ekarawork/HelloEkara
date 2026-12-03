@@ -14,6 +14,13 @@ const adminTaskMessageController = require("./admin/task.message.controller");
 const adminTaskAttachmentController = require("./admin/task.attachment.controller");
 const adminDashboardController = require("./admin/dashboard.controller");
 const clientPortalController = require("./admin/clientPortal.controller");
+const clientDeleteOtpController = require("./admin/clientDeleteOtp.controller");
+const employeeDeleteOtpController = require("./admin/employeeDeleteOtp.controller");
+const adminTeamController = require("./admin/team.controller");
+const adminEmployeeTaskController = require("./admin/employeeTask.controller");
+const adminEmployeePerformanceController = require("./admin/employeePerformance.controller");
+const adminSocialCalendarLiveController = require("./admin/socialCalendarLive.controller");
+
 
 // client controller
 const clientmetaadsPerformanceController = require("./client/metaadsPerformance.controller");
@@ -23,6 +30,7 @@ const clientPaymentsController = require("./client/payments.controller");
 const clientSocialCalendarController = require("./client/socialCalendar.controller");
 const clientDashboardController = require("./client/dashboard.controller");
 const clientSettingsController = require("./client/settings.controller");
+const clientNotificationController = require("./client/notification.controller");
 
 // employee controller
 const employeeSettingsController = require("./employee/settings.controller");
@@ -30,6 +38,14 @@ const employeeTaskController = require("./employee/task.controller");
 const employeeTaskMessageController = require("./employee/task-message.controller");
 const employeeTaskAttachmentController = require("./employee/task-attachment.controller");
 const employeeDashboardController = require("./employee/dashboard.controller");
+const employeeMyTaskController = require("./employee/employeeTask.controller");
+const employeePerformanceController = require("./employee/employeePerformance.controller");
+const employeeSocialCalendarLiveController = require("./employee/socialCalendarLive.controller");
+const employeeNotificationController = require("./employee/notification.controller");
+
+// data entry controller
+const dataEntrySettingsController = require("./dataEntry/settings.controller");
+const dataEntryDashboardController = require("./dataEntry/dashboard.controller");
 
 module.exports = {
 
@@ -49,6 +65,12 @@ module.exports = {
     adminTaskAttachmentController:require('./admin/task.attachment.controller'),
     adminDashboardController:require('./admin/dashboard.controller'),
     clientPortalController:require('./admin/clientPortal.controller'),
+    clientDeleteOtpController: require("./admin/clientDeleteOtp.controller"),
+    employeeDeleteOtpController:require("./admin/employeeDeleteOtp.controller"),
+    adminTeamController:require("./admin/team.controller"),
+    adminEmployeeTaskController:require("./admin/employeeTask.controller"),
+    adminEmployeePerformanceController:require("./admin/employeePerformance.controller"),
+    adminSocialCalendarLiveController:require("./admin/socialCalendarLive.controller"),
 
     // client controller
     clientmetaadsPerformanceController:require('./client/metaadsPerformance.controller'),
@@ -58,6 +80,7 @@ module.exports = {
     clientSocialCalendarController:require('./client/socialCalendar.controller'),
     clientDashboardController:require('./client/dashboard.controller'),
     clientSettingsController:require('./client/settings.controller'),
+    clientNotificationController:require('./client/notification.controller'),
 
     // employee controller
     employeeSettingsController:require('./employee/settings.controller'),
@@ -65,4 +88,12 @@ module.exports = {
     employeeTaskMessageController:require('./employee/task-message.controller'),
     employeeTaskAttachmentController:require('./employee/task-attachment.controller'),
     employeeDashboardController:require('./employee/dashboard.controller'),
+    employeeMyTaskController:require('./employee/employeeTask.controller'),
+    employeePerformanceController:require('./employee/employeePerformance.controller'),
+    employeeSocialCalendarLiveController:require("./employee/socialCalendarLive.controller"),
+    employeeNotificationController:require("./employee/notification.controller"),
+
+    // data entry controller
+    dataEntrySettingsController:require('./dataEntry/settings.controller'),
+    dataEntryDashboardController:require('./dataEntry/dashboard.controller'),
 };

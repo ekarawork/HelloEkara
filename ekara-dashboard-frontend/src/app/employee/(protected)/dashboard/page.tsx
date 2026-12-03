@@ -16,6 +16,12 @@ import useDashboard from "@/src/hooks/employee/useDashboard";
 import {
   EmployeeDashboardData,
 } from "@/src/types/employee/dashboard.types";
+import WelcomePopup from "@/src/components/common/WelcomePopup";
+import useWelcome from "@/src/hooks/common/useWelcome";
+
+import {
+  WelcomeData,
+} from "@/src/types/common/welcome.types";
 
 /* =========================================================
    PAGE
@@ -27,8 +33,15 @@ export default function EmployeeDashboardPage() {
     isLoading,
   } = useDashboard();
 
+  const {
+  getWelcomeData,
+} = useWelcome();
+
   const [dashboardData, setDashboardData] =
     useState<EmployeeDashboardData | null>(null);
+
+    const [welcomeData, setWelcomeData] =
+  useState<WelcomeData | null>(null);
 
   /* =======================================================
      FETCH DASHBOARD
@@ -55,6 +68,28 @@ export default function EmployeeDashboardPage() {
   }, [fetchDashboard]);
 
   /* =======================================================
+   FETCH WELCOME DATA
+======================================================= */
+
+useEffect(() => {
+  let isMounted = true;
+
+  const fetchWelcome = async () => {
+    const data = await getWelcomeData("EMPLOYEE");
+
+    if (isMounted && data?.show) {
+      setWelcomeData(data);
+    }
+  };
+
+  void fetchWelcome();
+
+  return () => {
+    isMounted = false;
+  };
+}, [getWelcomeData]);
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
@@ -66,6 +101,17 @@ export default function EmployeeDashboardPage() {
         ================================================= */}
 
         <EmployeeNavbar />
+
+        {/* =================================================
+            WELCOME POPUP
+        ================================================= */}
+
+        {welcomeData?.show && (
+          <WelcomePopup
+            data={welcomeData}
+            onClose={() => setWelcomeData(null)}
+          />
+        )}
 
         {/* =================================================
             MAIN CONTENT

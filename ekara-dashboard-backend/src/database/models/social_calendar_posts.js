@@ -1,3 +1,4 @@
+
 "use strict";
 
 const { Model } = require("sequelize");
@@ -74,7 +75,8 @@ module.exports = (sequelize, DataTypes) => {
           "draft",
           "approved",
           "scheduled",
-          "published"
+          "published",
+          "Overdue"
         ),
         allowNull: false,
         defaultValue: "draft",
@@ -94,6 +96,34 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.TEXT,
         allowNull: true,
       },
+
+      // =========================
+      // Publishing Workflow
+      // =========================
+
+      scheduled_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      published_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      platform_post_id: {
+        type: DataTypes.STRING(255),
+        allowNull: true,
+      },
+
+      publish_error: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+
+      // =========================
+      // Admin Tracking
+      // =========================
 
       created_by: {
         type: DataTypes.BIGINT.UNSIGNED,
@@ -123,45 +153,41 @@ module.exports = (sequelize, DataTypes) => {
           name: "idx_social_calendar_posts_uuid",
           fields: ["uuid"],
         },
-
         {
           name: "idx_social_calendar_posts_client_id",
           fields: ["client_id"],
         },
-
         {
           name: "idx_social_calendar_posts_client_date",
           fields: ["client_id", "post_date"],
         },
-
         {
           name: "idx_social_calendar_posts_post_date",
           fields: ["post_date"],
         },
-
         {
           name: "idx_social_calendar_posts_platform",
           fields: ["platform"],
         },
-
         {
           name: "idx_social_calendar_posts_status",
           fields: ["status"],
         },
-
         {
           name: "idx_social_calendar_posts_content_type",
           fields: ["content_type"],
         },
-
         {
           name: "idx_social_calendar_posts_created_by",
           fields: ["created_by"],
         },
-
         {
           name: "idx_social_calendar_posts_updated_by",
           fields: ["updated_by"],
+        },
+        {
+          name: "idx_social_calendar_posts_status_scheduled_at",
+          fields: ["status", "scheduled_at"],
         },
       ],
     }

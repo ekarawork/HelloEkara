@@ -1,3 +1,4 @@
+
 "use strict";
 
 const { Op } = require("sequelize");
@@ -112,12 +113,14 @@ const getSocialCalendarPosts = async ({
                     "id",
                     "uuid",
                     "name",
+                    "email",
                 ],
             },
         ],
 
         order: [
             ["post_date", "ASC"],
+            ["scheduled_at", "ASC"],
             ["id", "ASC"],
         ],
     });
@@ -136,6 +139,8 @@ const getSocialCalendarPostDetails = async (id) => {
                     "id",
                     "uuid",
                     "name",
+                    "email",
+                    "user_id",
                 ],
             },
 
@@ -166,6 +171,93 @@ const getSocialCalendarPostDetails = async (id) => {
     });
 };
 
+/* ========================= Scheduled Posts ========================= */
+
+// Get posts whose scheduled publishing time has arrived
+const getScheduledPostsForPublishing = async (currentDate = new Date()) => {
+    return await social_calendar_post.findAll({
+        where: {
+            status: "scheduled",
+
+            scheduled_at: {
+                [Op.lte]: currentDate,
+                [Op.not]: null,
+            },
+        },
+
+        order: [
+            ["scheduled_at", "ASC"],
+            ["id", "ASC"],
+        ],
+    });
+};
+
+/* ========================= Overdue Posts ========================= */
+
+// Get scheduled posts whose publishing time has passed
+const getOverduePosts = async (currentDate = new Date()) => {
+    return await social_calendar_post.findAll({
+        where: {
+            status: "scheduled",
+
+            scheduled_at: {
+                [Op.lt]: currentDate,
+                [Op.not]: null,
+            },
+        },
+
+        order: [
+            ["scheduled_at", "ASC"],
+            ["id", "ASC"],
+        ],
+    });
+};
+
+/* ========================= Update Overdue Posts ========================= */
+
+// Mark scheduled posts as overdue when their scheduled time has passed
+const markOverduePosts = async (currentDate = new Date()) => {
+    return await social_calendar_post.update(
+        {
+            status: "Overdue",
+        },
+        {
+            where: {
+                status: "scheduled",
+
+                scheduled_at: {
+                    [Op.lte]: currentDate,
+                    [Op.not]: null,
+                },
+            },
+        }
+    );
+};
+
+/* ========================= Mark Single Post Overdue ========================= */
+
+// Atomically mark one scheduled post as overdue
+const markPostAsOverdue = async (
+    postId,
+    currentDate = new Date()
+) => {
+    return await social_calendar_post.update(
+        {
+            status: "Overdue",
+        },
+        {
+            where: {
+                id: postId,
+                status: "scheduled",
+                scheduled_at: {
+                    [Op.lte]: currentDate,
+                    [Op.not]: null,
+                },
+            },
+        }
+    );
+};
+
 /* ========================= Export ========================= */
 
 module.exports = {
@@ -181,4 +273,10 @@ module.exports = {
 
     // Social Calendar Details
     getSocialCalendarPostDetails,
+
+    // Scheduled Posts
+    getScheduledPostsForPublishing,
+    getOverduePosts,
+    markOverduePosts,
+    markPostAsOverdue
 };

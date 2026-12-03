@@ -17,6 +17,10 @@ const adminTaskMessageRepository = require("./admin/task.message.repository");
 const adminTaskAttachmentRepository = require("./admin/task.attachment.repository");
 const adminDashboardRepository = require("./admin/dashboard.repository");
 const clientPortalRepository = require("./admin/clientPortal.repository");
+const adminTeamRepository = require("./admin/team.repository");
+const adminEmployeeTaskRepository = require("./admin/employeeTask.repository");
+const adminEmployeePerformanceRepository = require("./admin/employeePerformance.repository");
+const adminSocialCalendarLiveRepository = require('./admin/socialCalendarLive.repository');
 
 // client repository
 const clientmetaadsPerformanceRepository = require("./client/metaadsPerformance.repository");
@@ -26,6 +30,7 @@ const clientPaymentsRepository = require("./client/payments.repository");
 const clientSocialCalendarRepository = require("./client/socialCalendar.repository");
 const clientDashboardRepository = require("./client/dashboard.repository");
 const clientSettingsRepository = require("./client/settings.repository");
+const clientNotificationRepository = require("./client/notification.repository");
 
 // employee repository
 const employeeSettingsRepository = require("./employee/settings.repository");
@@ -33,6 +38,14 @@ const employeeTaskRepository = require("./employee/task.repository");
 const employeeTaskMessageRepository = require("./employee/task-message.repository");
 const employeeTaskAttachmentRepository = require("./employee/task-attachment.repository");
 const employeeDashboardRepository = require("./employee/dashboard.repository");
+const employeeMyTaskRepository = require("./employee/employeeTask.repository");
+const employeePerformanceRepository = require("./admin/employeePerformance.repository");
+const employeeSocialCalendarLiveRepository = require("./employee/socialCalendarLive.repository");
+const employeeNotificationRepository = require("./employee/notification.repository");
+
+// data entry repository
+const dataEntrySettingsRepository = require("./dataEntry/settings.repository");
+const dataEntryDashboardRepository = require("./dataEntry/dashboard.repository");
 
 module.exports = {
     
@@ -55,6 +68,10 @@ module.exports = {
     adminTaskAttachmentRepository:require('./admin/task.attachment.repository'),
     adminDashboardRepository:require('./admin/dashboard.repository'),
     clientPortalRepository:require('./admin/clientPortal.repository'),
+    adminTeamRepository:require('./admin/team.repository'),
+    adminEmployeeTaskRepository:require('./admin/employeeTask.repository'),
+    adminEmployeePerformanceRepository:require('./admin/employeePerformance.repository'),
+    adminSocialCalendarLiveRepository:require("./admin/socialCalendarLive.repository"),
 
     // client repository
     clientmetaadsPerformanceRepository:require('./client/metaadsPerformance.repository'),
@@ -64,6 +81,7 @@ module.exports = {
     clientSocialCalendarRepository:require('./client/socialCalendar.repository'),
     clientDashboardRepository:require('./client/dashboard.repository'),
     clientSettingsRepository:require('./client/settings.repository'),
+    clientNotificationRepository:require('./client/notification.repository'),
 
     // employee repository
     employeeSettingsRepository:require('./employee/settings.repository'),
@@ -71,5 +89,13 @@ module.exports = {
     employeeTaskMessageRepository:require("./employee/task-message.repository"),
     employeeTaskAttachmentRepository:require("./employee/task-attachment.repository"),
     employeeDashboardRepository:require("./employee/dashboard.repository"),
+    employeeMyTaskRepository:require("./employee/employeeTask.repository"),
+    employeePerformanceRepository:require("./employee/employeePerformance.repository"),
+    employeeSocialCalendarLiveRepository:require("./employee/socialCalendarLive.repository"),
+    employeeNotificationRepository:require("./employee/notification.repository"),
+
+    // data entry repository
+    dataEntrySettingsRepository:require("./dataEntry/settings.repository"),
+    dataEntryDashboardRepository:require("./dataEntry/dashboard.repository"),
 
 };

@@ -1,7 +1,18 @@
+
 module.exports = {
+    // Login Security
     MAX_LOGIN_ATTEMPTS: 5,
     ACCOUNT_LOCK_MINUTES: 30,
+
+    // JWT
     ACCESS_TOKEN_EXPIRES: "1d",
     REFRESH_TOKEN_EXPIRES_DAYS: 30,
     REMEMBER_ME_EXPIRES_DAYS: 90,
+
+    // First Login OTP
+    OTP_LENGTH: 6,
+    OTP_EXPIRES_MINUTES: 5,
+    OTP_MAX_ATTEMPTS: 5,
+    OTP_RESEND_COOLDOWN_SECONDS: 60,
+    OTP_MAX_RESENDS: 3,
 };

@@ -15,6 +15,12 @@ const adminTaskMessageService = require("./admin/task.message.service");
 const adminTaskAttachmentService = require("./admin/task.attachment.service");
 const adminDashboardService = require("./admin/dashboard.service");
 const clientPortalService = require("./admin/clientPortal.service");
+const clientDeleteOtpService = require("./admin/clientDeleteOtp.service");
+const employeeDeleteOtpService = require("./admin/employeeDeleteOtp.service");
+const adminTeamService = require("./admin/team.service");
+const adminEmployeeTaskService = require("./admin/employeeTask.service");
+const adminEmployeePerformanceService = require("./admin/employeePerformance.service");
+const adminSocialCalendarLiveService = require("./admin/socialCalendarLive.service");
 
 // client service
 const clientmetaadsPerformanceService = require("./client/metaadsPerformance.service");
@@ -24,6 +30,7 @@ const clientPaymentsService = require("./client/payments.service");
 const clientSocialCalendarService = require("./client/socialCalendar.service");
 const clientDashboardService = require("./client/dashboard.service");
 const clientSettingsService = require("./client/settings.service");
+const clientNotificationService = require("./client/notification.service");
 
 // employee service
 const employeeSettingsService = require("./employee/settings.service");
@@ -31,6 +38,14 @@ const employeeTaskService = require("./employee/task.service");
 const employeeTaskMessageService = require("./employee/task-message.service");
 const employeeTaskAttachmentService = require("./employee/task-attachment.service");
 const employeeDashboardService = require("./employee/dashboard.service");
+const employeeMyTaskService = require("./employee/employeeTask.service");
+const employeePerformanceService = require("./employee/employeePerformance.service");
+const employeeSocialCalendarLiveService = require("./employee/socialCalendarLive.service");
+const employeeNotificationService = require("./employee/notification.service");
+
+// data entry service
+const dataEntrySettingsService = require("./dataEntry/settings.service");
+const dataEntryDashboardService = require("./dataEntry/dashboard.service");
 
 module.exports = {
 
@@ -51,6 +66,12 @@ module.exports = {
     adminTaskAttachmentService:require('./admin/task.attachment.service'),
     adminDashboardService:require('./admin/dashboard.service'),
     clientPortalService:require('./admin/clientPortal.service'),
+    clientDeleteOtpService: require("./admin/clientDeleteOtp.service"),
+    employeeDeleteOtpService:require("./admin/employeeDeleteOtp.service"),
+    adminTeamService:require("./admin/team.service"),
+    adminEmployeeTaskService:require("./admin/employeeTask.service"),
+    adminEmployeePerformanceService:require("./admin/employeePerformance.service"),
+    adminSocialCalendarLiveService:require("./admin/socialCalendarLive.service"),
 
     // client service
     clientmetaadsPerformanceService:require('./client/metaadsPerformance.service'),
@@ -60,6 +81,7 @@ module.exports = {
     clientSocialCalendarService:require('./client/socialCalendar.service'),
     clientDashboardService:require('./client/dashboard.service'),
     clientSettingsService:require('./client/settings.service'),
+    clientNotificationService:require('./client/notification.service'),
 
     // employee service
     employeeSettingsService:require('./employee/settings.service'),
@@ -67,4 +89,12 @@ module.exports = {
     employeeTaskMessageService: require("./employee/task-message.service"),
     employeeTaskAttachmentService: require("./employee/task-attachment.service"),
     employeeDashboardService:require("./employee/dashboard.service"),
+    employeeMyTaskService:require("./employee/employeeTask.service"),
+    employeePerformanceService:require("./employee/employeePerformance.service"),
+    employeeSocialCalendarLiveService:require("./employee/socialCalendarLive.service"),
+    employeeNotificationService:require("./employee/notification.service"),
+
+    // data entry service
+    dataEntrySettingsService:require("./dataEntry/settings.service"),
+    dataEntryDashboardService:require("./dataEntry/dashboard.service"),
 };

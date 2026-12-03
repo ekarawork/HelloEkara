@@ -1,6 +1,11 @@
+
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import AdminNavbar from "@/src/components/admin/AdminNavbar";
@@ -12,35 +17,51 @@ import SocialCalendarPostModal from "@/src/components/admin/social-calendar/Soci
 import SocialCalendarDetails from "@/src/components/admin/social-calendar/SocialCalendarDetails";
 import SocialCalendarSkeleton from "@/src/components/admin/social-calendar/SocialCalendarSkeleton";
 import SocialCalendarForm from "@/src/components/admin/social-calendar/SocialCalendarForm";
+import SocialCalendarPublishModal from "@/src/components/admin/social-calendar/SocialCalendarPublishModal";
+
+import SocialCalendarLiveFilters from "@/src/components/admin/social-calendar/SocialCalendarLiveFilters";
+import SocialCalendarLiveForm from "@/src/components/admin/social-calendar/SocialCalendarLiveForm";
+import SocialCalendarLiveDetails from "@/src/components/admin/social-calendar/SocialCalendarLiveDetails";
 
 import useSocialCalendar from "@/src/hooks/admin/useSocialCalendar";
+import useSocialCalendarLive from "@/src/hooks/admin/useSocialCalendarLive";
 import useClient from "@/src/hooks/admin/useClient";
+import useEmployee from "@/src/hooks/admin/useEmployee";
 
-import {
+import type {
   SocialCalendarPost,
   SocialCalendarListQuery,
   SocialCalendarPlatform,
   SocialCalendarStatus,
   SocialCalendarContentType,
   CreateSocialCalendarPostPayload,
+  ScheduleSocialCalendarPostPayload,
 } from "@/src/types/admin/socialCalendar.types";
 
-import {
+import type {
   SocialCalendarClientOption,
 } from "@/src/components/admin/social-calendar/SocialCalendarFilters";
 
-/* ========================= Helpers ========================= */
+import type {
+  SocialCalendarLive,
+  SocialCalendarLiveListQuery,
+  SocialCalendarLivePlatform,
+  SocialCalendarLiveStatus,
+  CreateSocialCalendarLivePayload,
+} from "@/src/types/admin/socialCalendarLive.types";
+
+import type {
+  SocialCalendarLiveEmployeeOption,
+} from "@/src/components/admin/social-calendar/SocialCalendarLiveFilters";
+
+/* ========================= HELPERS ========================= */
 
 const getMonthStart = (date: Date): Date => {
-  return new Date(date.getFullYear(), date.getMonth(), 1);
-};
-
-const formatDate = (date: Date): string => {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
+  return new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    1
+  );
 };
 
 const getMonthEnd = (date: Date): Date => {
@@ -51,53 +72,110 @@ const getMonthEnd = (date: Date): Date => {
   );
 };
 
-/* ========================= Component ========================= */
+const formatDate = (date: Date): string => {
+  const year = date.getFullYear();
+
+  const month = String(
+    date.getMonth() + 1
+  ).padStart(2, "0");
+
+  const day = String(
+    date.getDate()
+  ).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+/* ========================= COMPONENT ========================= */
 
 export default function SocialCalendarPage() {
+  /* ========================= SOCIAL CALENDAR HOOK ========================= */
+
   const {
     getPosts,
     getPost,
     createPost,
     updatePost,
     deletePost,
+    schedulePost,
+    publishPost,
     isLoading,
     error,
     clearError,
   } = useSocialCalendar();
 
-  const {
-    getClients,
-  } = useClient();
+  /* ========================= SOCIAL CALENDAR LIVE HOOK ========================= */
 
-  /* ========================= Calendar State ========================= */
+  const {
+    getLives,
+    getLive,
+    createLive,
+    updateLive,
+    updateLiveStatus,
+    deleteLive,
+    isLoading: isLiveLoading,
+    error: liveError,
+    clearError: clearLiveError,
+  } = useSocialCalendarLive();
+
+  /* ========================= CLIENT HOOK ========================= */
+
+  const { getClients } = useClient();
+
+  /* ========================= EMPLOYEE HOOK ========================= */
+
+  const { getEmployees } = useEmployee();
+
+  /* ========================= CALENDAR STATE ========================= */
 
   const [currentDate, setCurrentDate] = useState<Date>(
     getMonthStart(new Date())
   );
 
-  /* ========================= Data State ========================= */
+  /* ========================= DATA STATE ========================= */
 
   const [posts, setPosts] = useState<SocialCalendarPost[]>([]);
+
+  const [lives, setLives] = useState<SocialCalendarLive[]>([]);
 
   const [clients, setClients] = useState<
     SocialCalendarClientOption[]
   >([]);
 
-  /* ========================= Filter State ========================= */
+  const [employees, setEmployees] = useState<
+    SocialCalendarLiveEmployeeOption[]
+  >([]);
 
-  const [clientId, setClientId] =
+  /* ========================= POST FILTER STATE ========================= */
+
+  const [clientId, setClientId] = useState<string>("");
+
+  const [platform, setPlatform] = useState<
+    SocialCalendarPlatform | ""
+  >("");
+
+  const [status, setStatus] = useState<
+    SocialCalendarStatus | ""
+  >("");
+
+  const [contentType, setContentType] = useState<
+    SocialCalendarContentType | ""
+  >("");
+
+  /* ========================= LIVE FILTER STATE ========================= */
+
+  const [liveEmployeeId, setLiveEmployeeId] =
     useState<string>("");
 
-  const [platform, setPlatform] =
-    useState<SocialCalendarPlatform | "">("");
+  const [livePlatform, setLivePlatform] = useState<
+    SocialCalendarLivePlatform | ""
+  >("");
 
-  const [status, setStatus] =
-    useState<SocialCalendarStatus | "">("");
+  const [liveStatus, setLiveStatus] = useState<
+    SocialCalendarLiveStatus | ""
+  >("");
 
-  const [contentType, setContentType] =
-    useState<SocialCalendarContentType | "">("");
-
-  /* ========================= Modal State ========================= */
+  /* ========================= POST MODAL STATE ========================= */
 
   const [isPostModalOpen, setIsPostModalOpen] =
     useState<boolean>(false);
@@ -107,13 +185,50 @@ export default function SocialCalendarPage() {
 
   const [selectedPost, setSelectedPost] =
     useState<SocialCalendarPost | null>(null);
+
   const [selectedPostDate, setSelectedPostDate] =
     useState<string>("");
 
   const [isEditMode, setIsEditMode] =
     useState<boolean>(false);
 
-  /* ========================= Load Clients ========================= */
+  /* ========================= SCHEDULE MODAL STATE ========================= */
+
+  const [isScheduleModalOpen, setIsScheduleModalOpen] =
+    useState<boolean>(false);
+
+  const [postToSchedule, setPostToSchedule] =
+    useState<SocialCalendarPost | null>(null);
+
+  const [scheduledAt, setScheduledAt] =
+    useState<string>("");
+
+  /* ========================= PUBLISH MODAL STATE ========================= */
+
+  const [isPublishModalOpen, setIsPublishModalOpen] =
+    useState<boolean>(false);
+
+  const [postToPublish, setPostToPublish] =
+    useState<SocialCalendarPost | null>(null);
+
+  /* ========================= LIVE MODAL STATE ========================= */
+
+  const [isLiveFormOpen, setIsLiveFormOpen] =
+    useState<boolean>(false);
+
+  const [isLiveDetailsOpen, setIsLiveDetailsOpen] =
+    useState<boolean>(false);
+
+  const [selectedLive, setSelectedLive] =
+    useState<SocialCalendarLive | null>(null);
+
+  const [selectedLiveDate, setSelectedLiveDate] =
+    useState<string>("");
+
+  const [isLiveEditMode, setIsLiveEditMode] =
+    useState<boolean>(false);
+
+  /* ========================= LOAD CLIENTS ========================= */
 
   const loadClients = useCallback(async () => {
     const result = await getClients({
@@ -139,7 +254,35 @@ export default function SocialCalendarPage() {
     loadClients();
   }, [loadClients]);
 
-  /* ========================= Load Posts ========================= */
+  /* ========================= LOAD EMPLOYEES ========================= */
+
+  const loadEmployees = useCallback(async () => {
+    const result = await getEmployees({
+      limit: 1000,
+      status: "ACTIVE",
+    });
+
+    if (result) {
+      const employeeOptions: SocialCalendarLiveEmployeeOption[] =
+        result.rows.map((employee) => ({
+          id: employee.id,
+          uuid: employee.uuid,
+          first_name: employee.first_name,
+          last_name: employee.last_name,
+          email: employee.email,
+        }));
+
+      setEmployees(employeeOptions);
+    } else {
+      setEmployees([]);
+    }
+  }, [getEmployees]);
+
+  useEffect(() => {
+    loadEmployees();
+  }, [loadEmployees]);
+
+  /* ========================= LOAD POSTS ========================= */
 
   const loadPosts = useCallback(async () => {
     clearError();
@@ -157,25 +300,25 @@ export default function SocialCalendarPage() {
       end_date: endDate,
     };
 
-    /* ========================= Client Filter ========================= */
+    /* CLIENT FILTER */
 
     if (clientId) {
       query.client_id = Number(clientId);
     }
 
-    /* ========================= Platform Filter ========================= */
+    /* PLATFORM FILTER */
 
     if (platform) {
       query.platform = platform;
     }
 
-    /* ========================= Status Filter ========================= */
+    /* STATUS FILTER */
 
     if (status) {
       query.status = status;
     }
 
-    /* ========================= Content Type Filter ========================= */
+    /* CONTENT TYPE FILTER */
 
     if (contentType) {
       query.content_type = contentType;
@@ -202,7 +345,63 @@ export default function SocialCalendarPage() {
     loadPosts();
   }, [loadPosts]);
 
-  /* ========================= Month Navigation ========================= */
+  /* ========================= LOAD LIVES ========================= */
+
+  const loadLives = useCallback(async () => {
+    clearLiveError();
+
+    const startDate = formatDate(
+      getMonthStart(currentDate)
+    );
+
+    const endDate = formatDate(
+      getMonthEnd(currentDate)
+    );
+
+    const query: SocialCalendarLiveListQuery = {
+      start_date: startDate,
+      end_date: endDate,
+    };
+
+    /* EMPLOYEE FILTER */
+
+    if (liveEmployeeId) {
+      query.employee_id = Number(liveEmployeeId);
+    }
+
+    /* PLATFORM FILTER */
+
+    if (livePlatform) {
+      query.platform = livePlatform;
+    }
+
+    /* STATUS FILTER */
+
+    if (liveStatus) {
+      query.status = liveStatus;
+    }
+
+    const result = await getLives(query);
+
+    if (result) {
+      setLives(result.rows || []);
+    } else {
+      setLives([]);
+    }
+  }, [
+    currentDate,
+    liveEmployeeId,
+    livePlatform,
+    liveStatus,
+    getLives,
+    clearLiveError,
+  ]);
+
+  useEffect(() => {
+    loadLives();
+  }, [loadLives]);
+
+  /* ========================= MONTH NAVIGATION ========================= */
 
   const handlePreviousMonth = useCallback(() => {
     setCurrentDate((previousDate) => {
@@ -225,10 +424,12 @@ export default function SocialCalendarPage() {
   }, []);
 
   const handleToday = useCallback(() => {
-    setCurrentDate(getMonthStart(new Date()));
+    setCurrentDate(
+      getMonthStart(new Date())
+    );
   }, []);
 
-  /* ========================= Reset Filters ========================= */
+  /* ========================= RESET POST FILTERS ========================= */
 
   const handleResetFilters = useCallback(() => {
     setClientId("");
@@ -237,26 +438,43 @@ export default function SocialCalendarPage() {
     setContentType("");
   }, []);
 
-  /* ========================= Create ========================= */
+  /* ========================= RESET LIVE FILTERS ========================= */
 
-const handleCreate = useCallback(
-  (postDate?: string) => {
-    setSelectedPost(null);
-    setIsEditMode(false);
+  const handleResetLiveFilters = useCallback(() => {
+    setLiveEmployeeId("");
+    setLivePlatform("");
+    setLiveStatus("");
+  }, []);
 
-    setSelectedPostDate(
-      postDate || formatDate(new Date())
-    );
+  /* =========================================================
+     SOCIAL CALENDAR POST HANDLERS
+  ========================================================= */
 
-    setIsPostModalOpen(true);
-  },
-  []
-);
+  /* ========================= CREATE POST ========================= */
 
-  /* ========================= Edit ========================= */
+  const handleCreate = useCallback(
+    (postDate?: string) => {
+      clearError();
+
+      setSelectedPost(null);
+      setIsEditMode(false);
+      setIsDetailsOpen(false);
+
+      setSelectedPostDate(
+        postDate || formatDate(new Date())
+      );
+
+      setIsPostModalOpen(true);
+    },
+    [clearError]
+  );
+
+  /* ========================= EDIT POST ========================= */
 
   const handleEdit = useCallback(
     async (post: SocialCalendarPost) => {
+      clearError();
+
       const data = await getPost(post.uuid);
 
       if (!data) {
@@ -265,16 +483,19 @@ const handleCreate = useCallback(
 
       setSelectedPost(data);
       setIsEditMode(true);
+
       setIsDetailsOpen(false);
       setIsPostModalOpen(true);
     },
-    [getPost]
+    [getPost, clearError]
   );
 
-  /* ========================= View Details ========================= */
+  /* ========================= VIEW POST DETAILS ========================= */
 
   const handleView = useCallback(
     async (post: SocialCalendarPost) => {
+      clearError();
+
       const data = await getPost(post.uuid);
 
       if (!data) {
@@ -284,41 +505,179 @@ const handleCreate = useCallback(
       setSelectedPost(data);
       setIsDetailsOpen(true);
     },
-    [getPost]
+    [getPost, clearError]
   );
 
+  /* ========================= DELETE POST ========================= */
 
-/* ========================= Delete ========================= */
+  const handleDelete = useCallback(
+    async (post: SocialCalendarPost) => {
+      const success = await deletePost(post.uuid);
 
-const handleDelete = useCallback(
-  async (post: SocialCalendarPost) => {
-    const success = await deletePost(post.uuid);
+      if (!success) {
+        return;
+      }
 
-    if (!success) {
+      setPosts((previousPosts) =>
+        previousPosts.filter(
+          (item) => item.uuid !== post.uuid
+        )
+      );
+
+      if (selectedPost?.uuid === post.uuid) {
+        setSelectedPost(null);
+        setIsDetailsOpen(false);
+        setIsPostModalOpen(false);
+        setIsEditMode(false);
+      }
+    },
+    [deletePost, selectedPost]
+  );
+
+  /* ========================= SCHEDULE POST ========================= */
+
+  const handleSchedule = useCallback(
+    (post: SocialCalendarPost) => {
+      clearError();
+
+      setPostToSchedule(post);
+      setScheduledAt("");
+      setIsScheduleModalOpen(true);
+    },
+    [clearError]
+  );
+
+  /* ========================= SUBMIT SCHEDULE ========================= */
+
+  const handleScheduleSubmit = useCallback(
+    async () => {
+      if (!postToSchedule || !scheduledAt) {
+        return;
+      }
+
+      const selectedDate = new Date(scheduledAt);
+
+      if (
+        Number.isNaN(selectedDate.getTime()) ||
+        selectedDate.getTime() <= Date.now()
+      ) {
+        return;
+      }
+
+      const payload: ScheduleSocialCalendarPostPayload = {
+        scheduled_at: selectedDate.toISOString(),
+      };
+
+      const result = await schedulePost(
+        postToSchedule.uuid,
+        payload
+      );
+
+      if (!result) {
+        return;
+      }
+
+      setIsScheduleModalOpen(false);
+      setPostToSchedule(null);
+      setScheduledAt("");
+
+      await loadPosts();
+
+      const updatedPost = await getPost(
+        postToSchedule.uuid
+      );
+
+      if (updatedPost) {
+        setSelectedPost(updatedPost);
+      }
+    },
+    [
+      postToSchedule,
+      scheduledAt,
+      schedulePost,
+      loadPosts,
+      getPost,
+    ]
+  );
+
+  /* ========================= OPEN PUBLISH MODAL ========================= */
+
+  const handlePublish = useCallback(
+    (post: SocialCalendarPost) => {
+      setPostToPublish(post);
+      setIsPublishModalOpen(true);
+    },
+    []
+  );
+
+  /* ========================= CONFIRM PUBLISH ========================= */
+
+  const handleConfirmPublish = useCallback(
+    async () => {
+      if (!postToPublish) {
+        return;
+      }
+
+      const result = await publishPost(
+        postToPublish.uuid
+      );
+
+      if (!result) {
+        return;
+      }
+
+      setIsPublishModalOpen(false);
+      setPostToPublish(null);
+
+      await loadPosts();
+
+      const updatedPost = await getPost(
+        postToPublish.uuid
+      );
+
+      if (updatedPost) {
+        setSelectedPost(updatedPost);
+      }
+    },
+    [
+      postToPublish,
+      publishPost,
+      loadPosts,
+      getPost,
+    ]
+  );
+
+  /* ========================= CLOSE PUBLISH MODAL ========================= */
+
+  const handleClosePublishModal = useCallback(() => {
+    if (isLoading) {
       return;
     }
 
-    setPosts((previousPosts) =>
-      previousPosts.filter(
-        (item) => item.uuid !== post.uuid
-      )
-    );
+    setIsPublishModalOpen(false);
+    setPostToPublish(null);
+  }, [isLoading]);
 
-    if (selectedPost?.uuid === post.uuid) {
-      setSelectedPost(null);
-      setIsDetailsOpen(false);
-      setIsPostModalOpen(false);
+  /* ========================= CLOSE SCHEDULE MODAL ========================= */
+
+  const handleCloseScheduleModal = useCallback(() => {
+    if (isLoading) {
+      return;
     }
-  },
-  [deletePost, selectedPost]
-);
 
-  /* ========================= Submit Form ========================= */
+    setIsScheduleModalOpen(false);
+    setPostToSchedule(null);
+    setScheduledAt("");
+  }, [isLoading]);
+
+  /* ========================= SUBMIT POST FORM ========================= */
 
   const handleSubmit = useCallback(
     async (
       payload: CreateSocialCalendarPostPayload
     ): Promise<void> => {
+      /* UPDATE */
+
       if (isEditMode && selectedPost) {
         const updatedPost = await updatePost(
           selectedPost.uuid,
@@ -337,6 +696,8 @@ const handleDelete = useCallback(
 
         return;
       }
+
+      /* CREATE */
 
       const createdPost = await createPost(payload);
 
@@ -359,7 +720,7 @@ const handleDelete = useCallback(
     ]
   );
 
-  /* ========================= Close Post Modal ========================= */
+  /* ========================= CLOSE POST MODAL ========================= */
 
   const handleClosePostModal = useCallback(() => {
     if (isLoading) {
@@ -369,97 +730,347 @@ const handleDelete = useCallback(
     setIsPostModalOpen(false);
     setSelectedPost(null);
     setIsEditMode(false);
+    setSelectedPostDate("");
   }, [isLoading]);
 
-  /* ========================= Close Details ========================= */
+  /* ========================= CLOSE POST DETAILS ========================= */
 
   const handleCloseDetails = useCallback(() => {
+    if (isLoading) {
+      return;
+    }
+
     setIsDetailsOpen(false);
     setSelectedPost(null);
-  }, []);
+  }, [isLoading]);
 
-  /* ========================= Render ========================= */
+  /* =========================================================
+     SOCIAL CALENDAR LIVE HANDLERS
+  ========================================================= */
+
+  /* ========================= CREATE LIVE ========================= */
+
+  const handleCreateLive = useCallback(
+    (liveDate?: string) => {
+      clearLiveError();
+
+      setSelectedLive(null);
+      setIsLiveEditMode(false);
+      setIsLiveDetailsOpen(false);
+
+      setSelectedLiveDate(
+        liveDate || formatDate(new Date())
+      );
+
+      setIsLiveFormOpen(true);
+    },
+    [clearLiveError]
+  );
+
+  /* ========================= EDIT LIVE ========================= */
+
+  const handleEditLive = useCallback(
+    async (live: SocialCalendarLive) => {
+      clearLiveError();
+
+      const data = await getLive(live.uuid);
+
+      if (!data) {
+        return;
+      }
+
+      setSelectedLive(data);
+      setIsLiveEditMode(true);
+
+      setIsLiveDetailsOpen(false);
+      setIsLiveFormOpen(true);
+    },
+    [getLive, clearLiveError]
+  );
+
+  /* ========================= VIEW LIVE DETAILS ========================= */
+
+  const handleViewLive = useCallback(
+    async (live: SocialCalendarLive) => {
+      clearLiveError();
+
+      const data = await getLive(live.uuid);
+
+      if (!data) {
+        return;
+      }
+
+      setSelectedLive(data);
+      setIsLiveDetailsOpen(true);
+    },
+    [getLive, clearLiveError]
+  );
+
+  /* ========================= DELETE LIVE ========================= */
+
+  const handleDeleteLive = useCallback(
+    async (live: SocialCalendarLive) => {
+      const success = await deleteLive(live.uuid);
+
+      if (!success) {
+        return;
+      }
+
+      setLives((previousLives) =>
+        previousLives.filter(
+          (item) => item.uuid !== live.uuid
+        )
+      );
+
+      if (selectedLive?.uuid === live.uuid) {
+        setSelectedLive(null);
+        setIsLiveDetailsOpen(false);
+        setIsLiveFormOpen(false);
+        setIsLiveEditMode(false);
+      }
+    },
+    [deleteLive, selectedLive]
+  );
+
+  /* ========================= UPDATE LIVE STATUS ========================= */
+
+  const handleLiveStatusUpdate = useCallback(
+    async (
+      live: SocialCalendarLive,
+      nextStatus: "live" | "completed"
+    ) => {
+      const updatedLive = await updateLiveStatus(
+        live.uuid,
+        {
+          status: nextStatus,
+        }
+      );
+
+      if (!updatedLive) {
+        return;
+      }
+
+      setSelectedLive(updatedLive);
+
+      await loadLives();
+
+      /* Refresh full details after status update */
+
+      const refreshedLive = await getLive(live.uuid);
+
+      if (refreshedLive) {
+        setSelectedLive(refreshedLive);
+      }
+    },
+    [
+      updateLiveStatus,
+      loadLives,
+      getLive,
+    ]
+  );
+
+  /* ========================= SUBMIT LIVE FORM ========================= */
+
+  const handleLiveSubmit = useCallback(
+    async (
+      payload: CreateSocialCalendarLivePayload
+    ): Promise<void> => {
+      /* UPDATE LIVE */
+
+      if (isLiveEditMode && selectedLive) {
+        const updatedLive = await updateLive(
+          selectedLive.uuid,
+          payload
+        );
+
+        if (!updatedLive) {
+          return;
+        }
+
+        setIsLiveFormOpen(false);
+        setSelectedLive(null);
+        setIsLiveEditMode(false);
+        setSelectedLiveDate("");
+
+        await loadLives();
+
+        return;
+      }
+
+      /* CREATE LIVE */
+
+      const createdLive = await createLive(payload);
+
+      if (!createdLive) {
+        return;
+      }
+
+      setIsLiveFormOpen(false);
+      setSelectedLive(null);
+      setIsLiveEditMode(false);
+      setSelectedLiveDate("");
+
+      await loadLives();
+    },
+    [
+      isLiveEditMode,
+      selectedLive,
+      updateLive,
+      createLive,
+      loadLives,
+    ]
+  );
+
+  /* ========================= CLOSE LIVE FORM ========================= */
+
+  const handleCloseLiveForm = useCallback(() => {
+    if (isLiveLoading) {
+      return;
+    }
+
+    setIsLiveFormOpen(false);
+    setSelectedLive(null);
+    setIsLiveEditMode(false);
+    setSelectedLiveDate("");
+  }, [isLiveLoading]);
+
+  /* ========================= CLOSE LIVE DETAILS ========================= */
+
+  const handleCloseLiveDetails = useCallback(() => {
+    if (isLiveLoading) {
+      return;
+    }
+
+    setIsLiveDetailsOpen(false);
+    setSelectedLive(null);
+  }, [isLiveLoading]);
+
+  /* ========================= RENDER ========================= */
 
   return (
     <ProtectedRoute
       allowedRoles={["SUPER_ADMIN", "ADMIN"]}
     >
       <div className="min-h-screen bg-slate-50 text-slate-900">
+
         <AdminNavbar />
 
         <main className="w-full px-4 py-6 sm:px-6 lg:px-8">
 
-
           {/* ========================= CALENDAR WORKSPACE ========================= */}
 
-<div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-[250px_minmax(0,1fr)]">
 
-  {/* ========================= LEFT SIDEBAR ========================= */}
+            {/* ========================= LEFT SIDEBAR ========================= */}
 
-  <aside className="min-w-0">
-    <SocialCalendarFilters
-  clients={clients}
+            <aside className="min-w-0 space-y-5">
 
-  currentDate={currentDate}
-  onDateChange={setCurrentDate}
+              {/* POST FILTERS */}
 
-  clientId={clientId}
-  platform={platform}
-  status={status}
-  contentType={contentType}
+              <SocialCalendarFilters
+                clients={clients}
+                currentDate={currentDate}
+                onDateChange={setCurrentDate}
+                clientId={clientId}
+                platform={platform}
+                status={status}
+                contentType={contentType}
+                onClientChange={setClientId}
+                onPlatformChange={setPlatform}
+                onStatusChange={setStatus}
+                onContentTypeChange={setContentType}
+                onReset={handleResetFilters}
+              />
 
-  onClientChange={setClientId}
-  onPlatformChange={setPlatform}
-  onStatusChange={setStatus}
-  onContentTypeChange={setContentType}
+              {/* LIVE FILTERS */}
 
-  onReset={handleResetFilters}
-/>
-  </aside>
+              <SocialCalendarLiveFilters
+                employees={employees}
+                currentDate={currentDate}
+                onDateChange={setCurrentDate}
+                employeeId={liveEmployeeId}
+                platform={livePlatform}
+                status={liveStatus}
+                onEmployeeChange={setLiveEmployeeId}
+                onPlatformChange={setLivePlatform}
+                onStatusChange={setLiveStatus}
+                onReset={handleResetLiveFilters}
+              />
 
-  {/* ========================= RIGHT CALENDAR ========================= */}
+            </aside>
 
-  <section className="min-w-0">
+            {/* ========================= RIGHT CALENDAR ========================= */}
 
-    {/* ========================= TOOLBAR ========================= */}
+            <section className="min-w-0">
 
-    <div className="mb-4">
-      <SocialCalendarToolbar
-  currentDate={currentDate}
-  onPreviousMonth={handlePreviousMonth}
-  onNextMonth={handleNextMonth}
-  onToday={handleToday}
-  onCreatePost={handleCreate}
-/>
-    </div>
+              {/* TOOLBAR */}
 
-    {/* ========================= ERROR ========================= */}
+              <div className="mb-4">
+                <SocialCalendarToolbar
+                  currentDate={currentDate}
+                  onPreviousMonth={handlePreviousMonth}
+                  onNextMonth={handleNextMonth}
+                  onToday={handleToday}
+                  onCreatePost={handleCreate}
+                  onCreateLive={() => handleCreateLive()}
+                />
+              </div>
 
-    {error && (
-      <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-        {error}
-      </div>
-    )}
+              {/* POST ERROR */}
 
-    {/* ========================= CALENDAR ========================= */}
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
+                >
+                  {error}
+                </div>
+              )}
 
-    {isLoading && posts.length === 0 ? (
-      <SocialCalendarSkeleton />
-    ) : (
-      <SocialCalendarCalendar
-        currentDate={currentDate}
-        posts={posts}
-        onAddPost={handleCreate}
-        onViewPost={handleView}
-        onEditPost={handleEdit}
-        onDeletePost={handleDelete}
-      />
-    )}
-  </section>
-</div>
+              {/* LIVE ERROR */}
+
+              {liveError && (
+                <div
+                  role="alert"
+                  className="mb-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600"
+                >
+                  {liveError}
+                </div>
+              )}
+
+              {/* CALENDAR */}
+
+              {(isLoading || isLiveLoading) &&
+              posts.length === 0 &&
+              lives.length === 0 ? (
+                <SocialCalendarSkeleton />
+              ) : (
+                <SocialCalendarCalendar
+                  currentDate={currentDate}
+                  posts={posts}
+                  lives={lives}
+                  onAddPost={handleCreate}
+                  onAddLive={handleCreateLive}
+                  onViewPost={handleView}
+                  onEditPost={handleEdit}
+                  onDeletePost={handleDelete}
+                  onViewLive={handleViewLive}
+                  onEditLive={handleEditLive}
+                  onDeleteLive={handleDeleteLive}
+                />
+              )}
+
+            </section>
+
+          </div>
+
         </main>
 
-        {/* ========================= CREATE / EDIT MODAL ========================= */}
+        {/* =========================================================
+            SOCIAL POST MODALS
+        ========================================================= */}
+
+        {/* CREATE / EDIT POST MODAL */}
 
         <SocialCalendarPostModal
           open={isPostModalOpen}
@@ -469,21 +1080,20 @@ const handleDelete = useCallback(
               ? "Edit Social Post"
               : "Create Social Post"
           }
-        >
-         <SocialCalendarForm
-          mode={isEditMode ? "edit" : "create"}
-          post={selectedPost}
-          clients={clients}
           isLoading={isLoading}
-          defaultPostDate={selectedPostDate}
-          onSubmit={handleSubmit}
-          onCancel={handleClosePostModal}
-        />
+        >
+          <SocialCalendarForm
+            mode={isEditMode ? "edit" : "create"}
+            post={selectedPost}
+            clients={clients}
+            isLoading={isLoading}
+            defaultPostDate={selectedPostDate}
+            onSubmit={handleSubmit}
+            onCancel={handleClosePostModal}
+          />
         </SocialCalendarPostModal>
 
-        {/* ========================= DETAILS ========================= */}
-
-        {/* ========================= DETAILS MODAL ========================= */}
+        {/* POST DETAILS MODAL */}
 
         <SocialCalendarPostModal
           open={isDetailsOpen}
@@ -496,10 +1106,137 @@ const handleDelete = useCallback(
               post={selectedPost}
               onEdit={handleEdit}
               onDelete={handleDelete}
+              onSchedule={handleSchedule}
+              onPublish={handlePublish}
               isLoading={isLoading}
             />
           )}
         </SocialCalendarPostModal>
+
+        {/* SCHEDULE POST MODAL */}
+
+        <SocialCalendarPostModal
+          open={isScheduleModalOpen}
+          onClose={handleCloseScheduleModal}
+          title="Schedule Social Post"
+          isLoading={isLoading}
+        >
+          <div className="space-y-5">
+
+            <div>
+              <label
+                htmlFor="scheduled-at"
+                className="mb-2 block text-sm font-medium text-slate-700"
+              >
+                Select Schedule Date & Time
+              </label>
+
+              <input
+                id="scheduled-at"
+                type="datetime-local"
+                value={scheduledAt}
+                min={new Date(
+                  Date.now() -
+                  new Date().getTimezoneOffset() * 60000
+                ).toISOString().slice(0, 16)}
+                onChange={(event) =>
+                  setScheduledAt(event.target.value)
+                }
+                disabled={isLoading}
+                required
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:opacity-60"
+              />
+
+              <p className="mt-2 text-xs text-slate-500">
+                Select a future date and time for this approved post.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-3">
+
+              <button
+                type="button"
+                onClick={handleCloseScheduleModal}
+                disabled={isLoading}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                Cancel
+              </button>
+
+              <button
+                type="button"
+                onClick={handleScheduleSubmit}
+                disabled={
+                  isLoading ||
+                  !scheduledAt ||
+                  new Date(scheduledAt).getTime() <= Date.now()
+                }
+                className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {isLoading ? "Scheduling..." : "Schedule Post"}
+              </button>
+
+            </div>
+
+          </div>
+        </SocialCalendarPostModal>
+
+        {/* PUBLISH CONFIRMATION MODAL */}
+
+        <SocialCalendarPublishModal
+          open={isPublishModalOpen}
+          post={postToPublish}
+          isLoading={isLoading}
+          onClose={handleClosePublishModal}
+          onConfirm={handleConfirmPublish}
+        />
+
+        {/* =========================================================
+            SOCIAL CALENDAR LIVE MODALS
+        ========================================================= */}
+
+        {/* CREATE / EDIT LIVE MODAL */}
+
+        <SocialCalendarPostModal
+          open={isLiveFormOpen}
+          onClose={handleCloseLiveForm}
+          title={
+            isLiveEditMode
+              ? "Edit Social Calendar Live"
+              : "Add Social Calendar Live"
+          }
+          isLoading={isLiveLoading}
+        >
+          <SocialCalendarLiveForm
+            mode={isLiveEditMode ? "edit" : "create"}
+            live={selectedLive}
+            employees={employees}
+            isLoading={isLiveLoading}
+            defaultLiveDate={selectedLiveDate}
+            onSubmit={handleLiveSubmit}
+            onCancel={handleCloseLiveForm}
+          />
+        </SocialCalendarPostModal>
+
+        {/* LIVE DETAILS MODAL */}
+
+        <SocialCalendarPostModal
+          open={isLiveDetailsOpen}
+          onClose={handleCloseLiveDetails}
+          title="Social Calendar Live Details"
+          isLoading={isLiveLoading}
+        >
+          {selectedLive && (
+            <SocialCalendarLiveDetails
+              live={selectedLive}
+              onEdit={handleEditLive}
+              onDelete={handleDeleteLive}
+              onStatusUpdate={handleLiveStatusUpdate}
+              isLoading={isLiveLoading}
+            />
+          )}
+        </SocialCalendarPostModal>
+
       </div>
     </ProtectedRoute>
   );

@@ -1,3 +1,4 @@
+
 "use strict";
 
 const {
@@ -12,10 +13,54 @@ const {
 const ApiError = require("../../utils/ApiError");
 const logger = require("../../utils/winston.util");
 
-/* ========================= Create Social Calendar Post ========================= */
+/* =========================================================
+   SOCIAL CALENDAR NOTIFICATION SERVICE
+========================================================= */
 
-// Create social calendar post
-const createSocialCalendarPost = async (payload, userId) => {
+const adminSocialCalendarNotificationService = require(
+    "./adminSocialCalendarNotification.service"
+);
+
+/* =========================================================
+   SOCIAL CALENDAR EMAIL SERVICE
+========================================================= */
+
+const adminSocialCalendarEmailService = require(
+    "./adminSocialCalendarEmail.service"
+);
+
+/* =========================================================
+   SAFE LIFECYCLE NOTIFICATIONS
+   Email / notification failure must not break main workflow.
+========================================================= */
+
+const executePostSideEffects = async (
+    actions,
+    postId
+) => {
+    const results = await Promise.allSettled(
+        actions.map((action) => action())
+    );
+
+    results.forEach((result, index) => {
+        if (result.status === "rejected") {
+            logger.error(
+                `Social Calendar side effect failed for post ${postId}:`,
+                result.reason
+            );
+        }
+    });
+};
+
+/* =========================================================
+   CREATE SOCIAL CALENDAR POST
+   Admin creates post -> Notify Client
+========================================================= */
+
+const createSocialCalendarPost = async (
+    payload,
+    userId
+) => {
     const transaction = await sequelize.transaction();
 
     try {
@@ -26,7 +71,10 @@ const createSocialCalendarPost = async (payload, userId) => {
         );
 
         if (!client) {
-            throw new ApiError(404, "Client not found.");
+            throw new ApiError(
+                404,
+                "Client not found."
+            );
         }
 
         // Client should be active
@@ -37,10 +85,19 @@ const createSocialCalendarPost = async (payload, userId) => {
             );
         }
 
+        // Admin-created posts must always start as draft
         const socialCalendarPost =
             await adminSocialCalendarRepository.createSocialCalendarPost(
                 {
                     ...payload,
+
+                    status: "draft",
+
+                    scheduled_at: null,
+                    published_at: null,
+                    platform_post_id: null,
+                    publish_error: null,
+
                     created_by: userId,
                     updated_by: userId,
                 },
@@ -49,13 +106,32 @@ const createSocialCalendarPost = async (payload, userId) => {
 
         await transaction.commit();
 
-        // Return complete post details
+        // Get complete post details
         const createdPost =
             await adminSocialCalendarRepository.getSocialCalendarPostDetails(
                 socialCalendarPost.id
             );
 
+        // Send notification and email after successful DB commit
+        await executePostSideEffects(
+            [
+                // Website notification to client
+                () =>
+                    adminSocialCalendarNotificationService.notifyPostCreated(
+                        socialCalendarPost.id
+                    ),
+
+                // Email to client
+                () =>
+                    adminSocialCalendarEmailService.sendPostCreatedEmailToClient(
+                        createdPost
+                    ),
+            ],
+            socialCalendarPost.id
+        );
+
         return createdPost;
+
     } catch (error) {
         if (!transaction.finished) {
             await transaction.rollback();
@@ -66,9 +142,11 @@ const createSocialCalendarPost = async (payload, userId) => {
     }
 };
 
-/* ========================= Update Social Calendar Post ========================= */
+/* =========================================================
+   UPDATE SOCIAL CALENDAR POST
+   Admin can update post details only.
+========================================================= */
 
-// Update social calendar post
 const updateSocialCalendarPost = async (
     uuid,
     payload,
@@ -77,6 +155,30 @@ const updateSocialCalendarPost = async (
     const transaction = await sequelize.transaction();
 
     try {
+        // Prevent direct workflow changes through generic update API
+        const restrictedFields = [
+            "status",
+            "scheduled_at",
+            "published_at",
+            "platform_post_id",
+            "publish_error",
+        ];
+
+        const restrictedField = restrictedFields.find(
+            (field) =>
+                Object.prototype.hasOwnProperty.call(
+                    payload,
+                    field
+                )
+        );
+
+        if (restrictedField) {
+            throw new ApiError(
+                400,
+                `Cannot update ${restrictedField} directly. Use the appropriate social calendar workflow action.`
+            );
+        }
+
         // Find existing post
         const socialCalendarPost =
             await adminSocialCalendarRepository.findByUuid(
@@ -103,7 +205,10 @@ const updateSocialCalendarPost = async (
             );
 
             if (!client) {
-                throw new ApiError(404, "Client not found.");
+                throw new ApiError(
+                    404,
+                    "Client not found."
+                );
             }
 
             if (client.status !== "ACTIVE") {
@@ -132,6 +237,7 @@ const updateSocialCalendarPost = async (
             );
 
         return updatedPost;
+
     } catch (error) {
         if (!transaction.finished) {
             await transaction.rollback();
@@ -142,9 +248,118 @@ const updateSocialCalendarPost = async (
     }
 };
 
-/* ========================= Get Social Calendar Post ========================= */
+/* =========================================================
+   SCHEDULE SOCIAL CALENDAR POST
+   Admin schedules approved post -> Notify Client
+========================================================= */
 
-// Get single social calendar post
+const scheduleSocialCalendarPost = async (
+    uuid,
+    scheduledAt,
+    userId
+) => {
+    const transaction = await sequelize.transaction();
+
+    try {
+        // Validate scheduled date
+        const scheduledDate = new Date(scheduledAt);
+
+        if (
+            !scheduledAt ||
+            Number.isNaN(scheduledDate.getTime())
+        ) {
+            throw new ApiError(
+                400,
+                "A valid scheduled publishing date and time is required."
+            );
+        }
+
+        // Scheduled time must be in the future
+        if (scheduledDate.getTime() <= Date.now()) {
+            throw new ApiError(
+                400,
+                "Publishing date and time must be in the future."
+            );
+        }
+
+        // Find existing post
+        const socialCalendarPost =
+            await adminSocialCalendarRepository.findByUuid(
+                uuid,
+                { transaction }
+            );
+
+        if (!socialCalendarPost) {
+            throw new ApiError(
+                404,
+                "Social calendar post not found."
+            );
+        }
+
+        // Only client-approved posts can be scheduled
+        if (socialCalendarPost.status !== "approved") {
+            throw new ApiError(
+                400,
+                "Only client-approved posts can be scheduled."
+            );
+        }
+
+        // Update scheduling information
+        await adminSocialCalendarRepository.updateSocialCalendarPost(
+            socialCalendarPost,
+            {
+                status: "scheduled",
+                scheduled_at: scheduledDate,
+                published_at: null,
+                platform_post_id: null,
+                publish_error: null,
+                updated_by: userId,
+            },
+            transaction
+        );
+
+        await transaction.commit();
+
+        // Get updated post details
+        const scheduledPost =
+            await adminSocialCalendarRepository.getSocialCalendarPostDetails(
+                socialCalendarPost.id
+            );
+
+        // Send notification and email after successful DB commit
+        await executePostSideEffects(
+            [
+                // Website notification to client
+                () =>
+                    adminSocialCalendarNotificationService.notifyPostScheduled(
+                        socialCalendarPost.id
+                    ),
+
+                // Email to client
+                () =>
+                    adminSocialCalendarEmailService.sendPostScheduledEmailToClient(
+                        scheduledPost
+                    ),
+            ],
+            socialCalendarPost.id
+        );
+
+        return scheduledPost;
+
+    } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+
+        logger.error(error);
+        throw error;
+    }
+};
+
+/* =========================================================
+   GET SOCIAL CALENDAR POST
+========================================================= */
+
 const getSocialCalendarPost = async (uuid) => {
     const socialCalendarPost =
         await adminSocialCalendarRepository.findByUuid(uuid);
@@ -171,18 +386,20 @@ const getSocialCalendarPost = async (uuid) => {
     return post;
 };
 
-/* ========================= Get Social Calendar Posts ========================= */
+/* =========================================================
+   GET SOCIAL CALENDAR POSTS
+========================================================= */
 
-// Get/list social calendar posts
 const getSocialCalendarPosts = async (query) => {
     return await adminSocialCalendarRepository.getSocialCalendarPosts(
         query
     );
 };
 
-/* ========================= Delete Social Calendar Post ========================= */
+/* =========================================================
+   DELETE SOCIAL CALENDAR POST
+========================================================= */
 
-// Permanently delete social calendar post
 const deleteSocialCalendarPost = async (uuid) => {
     const transaction = await sequelize.transaction();
 
@@ -210,6 +427,7 @@ const deleteSocialCalendarPost = async (uuid) => {
         await transaction.commit();
 
         return true;
+
     } catch (error) {
         if (!transaction.finished) {
             await transaction.rollback();
@@ -220,12 +438,107 @@ const deleteSocialCalendarPost = async (uuid) => {
     }
 };
 
-/* ========================= Export ========================= */
+/* =========================================================
+   PUBLISH SOCIAL CALENDAR POST
+   Admin confirms that the post has actually been published
+========================================================= */
+
+/* =========================================================
+   PUBLISH SOCIAL CALENDAR POST
+   Admin publishes post -> Notify and Email Client
+========================================================= */
+
+const publishSocialCalendarPost = async (
+    uuid,
+    userId
+) => {
+    const transaction = await sequelize.transaction();
+
+    try {
+        const socialCalendarPost =
+            await adminSocialCalendarRepository.findByUuid(
+                uuid,
+                { transaction }
+            );
+
+        if (!socialCalendarPost) {
+            throw new ApiError(
+                404,
+                "Social calendar post not found."
+            );
+        }
+
+        // Only scheduled or overdue posts can be published
+        if (
+            !["scheduled", "Overdue"].includes(
+                socialCalendarPost.status
+            )
+        ) {
+            throw new ApiError(
+                400,
+                "Only scheduled or overdue posts can be marked as published."
+            );
+        }
+
+        await adminSocialCalendarRepository.updateSocialCalendarPost(
+            socialCalendarPost,
+            {
+                status: "published",
+                published_at: new Date(),
+                publish_error: null,
+                updated_by: userId,
+            },
+            transaction
+        );
+
+        await transaction.commit();
+
+        // Get updated post details
+        const publishedPost =
+            await adminSocialCalendarRepository.getSocialCalendarPostDetails(
+                socialCalendarPost.id
+            );
+
+        // Notify and email client after successful DB commit
+        await executePostSideEffects(
+            [
+                // Website notification to client
+                () =>
+                    adminSocialCalendarNotificationService.notifyPostPublished(
+                        socialCalendarPost.id
+                    ),
+
+                // Email to client
+                () =>
+                    adminSocialCalendarEmailService.sendPostPublishedEmailToClient(
+                        publishedPost
+                    ),
+            ],
+            socialCalendarPost.id
+        );
+
+        return publishedPost;
+
+    } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+
+        logger.error(error);
+        throw error;
+    }
+};
+
+/* =========================================================
+   EXPORTS
+========================================================= */
 
 module.exports = {
     createSocialCalendarPost,
     updateSocialCalendarPost,
+    scheduleSocialCalendarPost,
     getSocialCalendarPost,
     getSocialCalendarPosts,
     deleteSocialCalendarPost,
+    publishSocialCalendarPost,
 };

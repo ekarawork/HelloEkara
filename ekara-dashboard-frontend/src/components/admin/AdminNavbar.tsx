@@ -47,6 +47,16 @@ const navItems = [
     href: "/admin/tasks",
   },
   {
+    label: "Employee Tasks",
+    icon: ClipboardList,
+    href: "/admin/employee-tasks",
+  },
+  {
+    label: "Employee Performance",
+    icon: BarChart3,
+    href: "/admin/employee-Performance",
+  },
+  {
     label: "Payments",
     icon: WalletCards,
     href: "/admin/payments",

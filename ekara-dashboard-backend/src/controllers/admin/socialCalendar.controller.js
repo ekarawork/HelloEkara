@@ -1,3 +1,4 @@
+
 "use strict";
 
 const asyncHandler = require("../../middleware/asyncHandler");
@@ -10,6 +11,8 @@ const {
 const {
     createSocialCalendarSchema,
     updateSocialCalendarSchema,
+    getSocialCalendarListSchema,
+    scheduleSocialCalendarSchema,
 } = require("../../validations/admin/socialCalendar.validation");
 
 /* ========================= Create Social Calendar Post ========================= */
@@ -51,25 +54,26 @@ const createSocialCalendarPost = asyncHandler(async (req, res) => {
 
 // Get/list social calendar posts
 const getSocialCalendarPosts = asyncHandler(async (req, res) => {
-    const query = {
-        client_id: req.query.client_id
-            ? Number(req.query.client_id)
-            : undefined,
+    const { error, value } = getSocialCalendarListSchema.validate(
+        req.query,
+        {
+            abortEarly: true,
+            convert: true,
+        }
+    );
 
-        start_date: req.query.start_date || undefined,
-
-        end_date: req.query.end_date || undefined,
-
-        platform: req.query.platform || undefined,
-
-        status: req.query.status || undefined,
-
-        content_type: req.query.content_type || undefined,
-    };
+    if (error) {
+        return ResponseHelper.error(
+            res,
+            error.details[0].message,
+            null,
+            422
+        );
+    }
 
     const socialCalendarPosts =
         await adminSocialCalendarService.getSocialCalendarPosts(
-            query
+            value
         );
 
     return ResponseHelper.success(
@@ -132,6 +136,41 @@ const updateSocialCalendarPost = asyncHandler(async (req, res) => {
     );
 });
 
+/* ========================= Schedule Social Calendar Post ========================= */
+
+// Schedule an approved social calendar post
+const scheduleSocialCalendarPost = asyncHandler(async (req, res) => {
+    const { error, value } = scheduleSocialCalendarSchema.validate(
+        req.body,
+        {
+            abortEarly: true,
+            convert: true,
+        }
+    );
+
+    if (error) {
+        return ResponseHelper.error(
+            res,
+            error.details[0].message,
+            null,
+            422
+        );
+    }
+
+    const socialCalendarPost =
+        await adminSocialCalendarService.scheduleSocialCalendarPost(
+            req.params.uuid,
+            value.scheduled_at,
+            req.user.id
+        );
+
+    return ResponseHelper.success(
+        res,
+        "Social calendar post scheduled successfully.",
+        socialCalendarPost
+    );
+});
+
 /* ========================= Delete Social Calendar Post ========================= */
 
 // Permanently delete social calendar post
@@ -146,6 +185,22 @@ const deleteSocialCalendarPost = asyncHandler(async (req, res) => {
     );
 });
 
+/* ========================= Mark Social Calendar Post as Published ========================= */
+
+// Admin confirms that the scheduled post has actually been published
+const publishSocialCalendarPost = asyncHandler(async (req, res) => {
+    const socialCalendarPost =
+        await adminSocialCalendarService.publishSocialCalendarPost(
+            req.params.uuid,
+            req.user.id
+        );
+
+    return ResponseHelper.success(
+        res,
+        "Social calendar post marked as published successfully.",
+        socialCalendarPost
+    );
+});
 /* ========================= Export ========================= */
 
 module.exports = {
@@ -153,5 +208,7 @@ module.exports = {
     getSocialCalendarPosts,
     getSocialCalendarPost,
     updateSocialCalendarPost,
+    scheduleSocialCalendarPost,
     deleteSocialCalendarPost,
+    publishSocialCalendarPost,
 };

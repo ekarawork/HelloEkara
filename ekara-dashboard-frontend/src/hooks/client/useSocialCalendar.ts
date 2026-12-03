@@ -14,6 +14,7 @@ import {
 import {
   ClientSocialCalendarDashboardQuery,
   ClientSocialCalendarDashboardData,
+  ClientSocialCalendarPost,
 } from "@/src/types/client/socialCalendar.types";
 
 /* =========================================================
@@ -25,7 +26,14 @@ interface UseSocialCalendarReturn {
     query?: ClientSocialCalendarDashboardQuery
   ) => Promise<ClientSocialCalendarDashboardData | null>;
 
+  approveSocialCalendarPost: (
+    uuid: string
+  ) => Promise<ClientSocialCalendarPost | null>;
+
   isLoading: boolean;
+  isApproving: boolean;
+  approvingPostUuid: string | null;
+
   error: string | null;
   clearError: () => void;
 }
@@ -77,6 +85,12 @@ const useSocialCalendar =
     const [isLoading, setIsLoading] =
       useState<boolean>(false);
 
+    const [isApproving, setIsApproving] =
+      useState<boolean>(false);
+
+    const [approvingPostUuid, setApprovingPostUuid] =
+      useState<string | null>(null);
+
     const [error, setError] =
       useState<string | null>(null);
 
@@ -123,6 +137,59 @@ const useSocialCalendar =
         []
       );
 
+/* =======================================================
+   APPROVE SOCIAL CALENDAR POST
+======================================================= */
+
+const approveSocialCalendarPost =
+  useCallback(
+    async (
+      uuid: string
+    ): Promise<ClientSocialCalendarPost | null> => {
+      if (isApproving) {
+        return null;
+      }
+
+      try {
+        setIsApproving(true);
+        setApprovingPostUuid(uuid);
+        setError(null);
+
+        const updatedPost =
+          await socialCalendarService.approveSocialCalendarPost(
+            uuid
+          );
+
+        toast.success(
+          "Post approved successfully."
+        );
+
+        return updatedPost;
+      } catch (error: unknown) {
+        const message =
+          getErrorMessage(
+            error,
+            "Unable to approve Social Calendar post."
+          );
+
+        setError(message);
+
+        toast.error(
+          "Failed to approve post",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsApproving(false);
+        setApprovingPostUuid(null);
+      }
+    },
+    [isApproving]
+  );
+
     /* =======================================================
        CLEAR ERROR
     ======================================================= */
@@ -140,7 +207,12 @@ const useSocialCalendar =
 
     return {
       getSocialCalendarDashboard,
+      approveSocialCalendarPost,
+
       isLoading,
+      isApproving,
+      approvingPostUuid,
+
       error,
       clearError,
     };

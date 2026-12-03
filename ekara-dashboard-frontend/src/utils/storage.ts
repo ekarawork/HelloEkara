@@ -17,7 +17,8 @@ export interface AuthUser {
     | "SUPER_ADMIN"
     | "ADMIN"
     | "EMPLOYEE"
-    | "CLIENT";
+    | "CLIENT"
+    | "DATA_ENTRY";
 }
 
 
@@ -140,6 +141,10 @@ export const isAdmin = (): boolean => {
 
 export const isSuperAdmin = (): boolean => {
   return getRole() === "SUPER_ADMIN";
+};
+
+export const isDataEntry = (): boolean => {
+  return getRole() === "DATA_ENTRY";
 };
 
 export const isEmployee = (): boolean => {

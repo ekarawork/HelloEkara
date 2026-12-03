@@ -32,6 +32,25 @@ module.exports = (sequelize, DataTypes) => {
         onDelete: "CASCADE",
         hooks: true,
       });
+
+
+      // Team membership relation
+      employee.hasMany(models.team_member, {
+        foreignKey: 'employee_id',
+        as: 'teamMemberships',
+        onDelete: 'CASCADE',
+        hooks: true,
+      });
+
+      // Employee can belong to multiple teams
+      employee.belongsToMany(models.team, {
+        through: models.team_member,
+        foreignKey: 'employee_id',
+        otherKey: 'team_id',
+        as: 'teams',
+      });
+
+      
     }
   }
   employee.init({

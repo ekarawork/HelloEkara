@@ -12,6 +12,7 @@ import {
   ClientListResponseData,
   UpdateClientPayload,
   UpdateClientStatusPayload,
+  StartClientDeleteOtpData,
 } from "@/src/types/admin/client.types";
 
 interface UseClientReturn {
@@ -20,7 +21,21 @@ interface UseClientReturn {
   getClient: (uuid: string) => Promise<Client | null>;
   updateClient: (uuid: string, payload: UpdateClientPayload) => Promise<Client | null>;
   updateClientStatus: (uuid: string, payload: UpdateClientStatusPayload) => Promise<Client | null>;
-  deleteClient: (uuid: string) => Promise<boolean>;
+  startClientDeleteOtp: (
+    uuid: string
+  ) => Promise<StartClientDeleteOtpData | null>;
+
+  resendClientDeleteOtp: (
+    challenge_token: string
+  ) => Promise<boolean>;
+
+  deleteClient: (
+    uuid: string,
+    payload: {
+      challenge_token: string;
+      otp: string;
+    }
+  ) => Promise<boolean>;
   restoreClient: (uuid: string) => Promise<Client | null>;
   forceDeleteClient: (uuid: string) => Promise<boolean>;
   getTrashClients: (query?: ClientListQuery) => Promise<ClientListResponseData | null>;
@@ -221,36 +236,113 @@ const useClient = (): UseClientReturn => {
     []
   );
 
-  // Soft Delete Client
-  const deleteClient = useCallback(
-    async (uuid: string): Promise<boolean> => {
-      try {
-        setIsLoading(true);
-        setError(null);
+// Start Client Delete OTP
+const startClientDeleteOtp = useCallback(
+  async (uuid: string): Promise<StartClientDeleteOtpData | null> => {
+    try {
+      setIsLoading(true);
+      setError(null);
 
-        await clientService.deleteClient(uuid);
+      const data = await clientService.startClientDeleteOtp(uuid);
 
-        toast.success("Client moved to trash", {
-          description: "The client has been moved to trash successfully.",
-        });
+      toast.success("Verification OTP sent", {
+        description: `An OTP has been sent to ${data.email}.`,
+      });
 
-        return true;
-      } catch (error: unknown) {
-        const message = getErrorMessage(error, "Unable to delete client.");
+      return data;
+    } catch (error: unknown) {
+      const message = getErrorMessage(
+        error,
+        "Unable to send client deletion OTP."
+      );
 
-        setError(message);
+      setError(message);
 
-        toast.error("Client deletion failed", {
-          description: message,
-        });
+      toast.error("OTP sending failed", {
+        description: message,
+      });
 
-        return false;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  },
+  []
+);
+
+// Resend Client Delete OTP
+const resendClientDeleteOtp = useCallback(
+  async (challenge_token: string): Promise<boolean> => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      await clientService.resendClientDeleteOtp(challenge_token);
+
+      toast.success("OTP sent again", {
+        description: "A new verification OTP has been sent to the client.",
+      });
+
+      return true;
+    } catch (error: unknown) {
+      const message = getErrorMessage(
+        error,
+        "Unable to resend deletion OTP."
+      );
+
+      setError(message);
+
+      toast.error("OTP resend failed", {
+        description: message,
+      });
+
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  },
+  []
+);
+
+// Verify OTP and Soft Delete Client
+const deleteClient = useCallback(
+  async (
+    uuid: string,
+    payload: {
+      challenge_token: string;
+      otp: string;
+    }
+  ): Promise<boolean> => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      await clientService.deleteClient(uuid, payload);
+
+      toast.success("Client moved to trash", {
+        description: "The client has been moved to trash successfully.",
+      });
+
+      return true;
+    } catch (error: unknown) {
+      const message = getErrorMessage(
+        error,
+        "Unable to verify OTP and delete client."
+      );
+
+      setError(message);
+
+      toast.error("Client deletion failed", {
+        description: message,
+      });
+
+      return false;
+    } finally {
+      setIsLoading(false);
+    }
+  },
+  []
+);
 
   // Restore Client
   const restoreClient = useCallback(
@@ -352,20 +444,24 @@ const useClient = (): UseClientReturn => {
     setError(null);
   }, []);
 
-  return {
-    createClient,
-    getClients,
-    getClient,
-    updateClient,
-    updateClientStatus,
-    deleteClient,
-    restoreClient,
-    forceDeleteClient,
-    getTrashClients,
-    isLoading,
-    error,
-    clearError,
-  };
+return {
+  createClient,
+  getClients,
+  getClient,
+  updateClient,
+  updateClientStatus,
+
+  startClientDeleteOtp,
+  resendClientDeleteOtp,
+  deleteClient,
+
+  restoreClient,
+  forceDeleteClient,
+  getTrashClients,
+  isLoading,
+  error,
+  clearError,
+};
 };
 
 export default useClient;

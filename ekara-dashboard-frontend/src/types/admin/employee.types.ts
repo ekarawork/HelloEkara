@@ -146,6 +146,29 @@ export interface ApiResponse<T> {
 
 /* ========================= API Responses ========================= */
 
+/* ========================= Employee Delete OTP ========================= */
+
+export interface StartEmployeeDeleteOtpResponseData {
+  challenge_token: string;
+  email: string;
+  expires_in_minutes: number;
+  resend_cooldown_seconds: number;
+}
+
+export interface EmployeeDeleteOtpPayload {
+  challenge_token: string;
+  otp: string;
+}
+
+export type StartEmployeeDeleteOtpResponse =
+  ApiResponse<StartEmployeeDeleteOtpResponseData>;
+
+export type ResendEmployeeDeleteOtpResponse =
+  ApiResponse<null>;
+
+export type VerifyEmployeeDeleteOtpResponse =
+  ApiResponse<null>;
+
 export type CreateEmployeeResponse =
   ApiResponse<Employee>;
 

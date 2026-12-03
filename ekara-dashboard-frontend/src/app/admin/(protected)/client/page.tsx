@@ -13,10 +13,12 @@ import ClientDetails from "@/src/components/admin/client/ClientDetails";
 import ClientPagination from "@/src/components/admin/client/ClientPagination";
 import useClient from "@/src/hooks/admin/useClient";
 import useClientPortal from "@/src/hooks/admin/useClientPortal";
+import ClientDeleteOtpModal from "@/src/components/admin/client/ClientDeleteOtpModal";
 import {
   Client,
   CreateClientPayload,
   UpdateClientPayload,
+  StartClientDeleteOtpData,
 } from "@/src/types/admin/client.types";
 
 export default function AdminClientPage() {
@@ -43,7 +45,8 @@ export default function AdminClientPage() {
   const [trashPageSize] = useState(10);
   const [trashTotalPages, setTrashTotalPages] = useState(1);
   const [trashTotalCount, setTrashTotalCount] = useState(0);
-
+  // Client Delete OTP Modal
+  const [deleteOtpClient, setDeleteOtpClient] = useState<Client | null>(null);
   // Edit Mode
   const [isEditMode, setIsEditMode] = useState(false);
 
@@ -53,6 +56,8 @@ export default function AdminClientPage() {
     getClient,
     updateClient,
     updateClientStatus,
+    startClientDeleteOtp,
+    resendClientDeleteOtp,
     deleteClient,
     getTrashClients,
     restoreClient,
@@ -306,24 +311,55 @@ export default function AdminClientPage() {
     [updateClientStatus, loadClients]
   );
 
-  // Delete Client - Soft Delete
-  const handleDeleteClient = useCallback(
-    async (client: Client) => {
-      if (!client.uuid) {
-        return;
-      }
+// Open Client Delete OTP Modal
+const handleDeleteClient = useCallback((client: Client) => {
+  if (!client.uuid) {
+    return;
+  }
 
-      const deleted = await deleteClient(client.uuid);
+  setDeleteOtpClient(client);
+}, []);
 
-      if (!deleted) {
-        return;
-      }
+// Start Client Delete OTP
+const handleStartDeleteOtp = useCallback(
+  async (uuid: string) => {
+    return await startClientDeleteOtp(uuid);
+  },
+  [startClientDeleteOtp]
+);
 
-      // Refresh active client list. Because backend uses Sequelize paranoid mode, the soft-deleted client will no longer appear in the normal client list.
-      await loadClients();
-    },
-    [deleteClient, loadClients]
-  );
+// Resend Client Delete OTP
+const handleResendDeleteOtp = useCallback(
+  async (challengeToken: string) => {
+    return await resendClientDeleteOtp(challengeToken);
+  },
+  [resendClientDeleteOtp]
+);
+
+// Verify and Delete Client
+const handleVerifyDeleteOtp = useCallback(
+  async (
+    uuid: string,
+    payload: { challenge_token: string; otp: string }
+  ) => {
+    const deleted = await deleteClient(uuid, payload);
+
+    if (!deleted) {
+      return false;
+    }
+
+    setDeleteOtpClient(null);
+    await loadClients();
+
+    return true;
+  },
+  [deleteClient, loadClients]
+);
+
+// Close Delete OTP Modal
+const handleCloseDeleteOtp = useCallback(() => {
+  setDeleteOtpClient(null);
+}, []);
 
   // Close Client Modal
   const handleCloseClientModal = useCallback(() => {
@@ -544,6 +580,17 @@ export default function AdminClientPage() {
         >
           {viewClient && <ClientDetails client={viewClient} />}
         </ClientModal>
+
+{/* CLIENT DELETE OTP MODAL */}
+<ClientDeleteOtpModal
+  isOpen={!!deleteOtpClient}
+  client={deleteOtpClient}
+  isLoading={isLoading}
+  onClose={handleCloseDeleteOtp}
+  onSendOtp={handleStartDeleteOtp}
+  onResendOtp={handleResendDeleteOtp}
+  onConfirmDelete={handleVerifyDeleteOtp}
+/>
 
         {/* SOFT DELETED CLIENTS MODAL */}
         <ClientModal

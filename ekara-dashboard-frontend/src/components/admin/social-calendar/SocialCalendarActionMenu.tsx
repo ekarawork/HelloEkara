@@ -1,6 +1,13 @@
+
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
 import {
   Eye,
   MoreVertical,
@@ -8,7 +15,11 @@ import {
   Trash2,
 } from "lucide-react";
 
-import { SocialCalendarPost } from "@/src/types/admin/socialCalendar.types";
+import type {
+  SocialCalendarPost,
+} from "@/src/types/admin/socialCalendar.types";
+
+/* ========================= PROPS ========================= */
 
 interface SocialCalendarActionMenuProps {
   post: SocialCalendarPost;
@@ -19,6 +30,8 @@ interface SocialCalendarActionMenuProps {
 
   disabled?: boolean;
 }
+
+/* ========================= COMPONENT ========================= */
 
 export default function SocialCalendarActionMenu({
   post,
@@ -31,9 +44,13 @@ export default function SocialCalendarActionMenu({
 
   const menuRef = useRef<HTMLDivElement>(null);
 
-  /* ========================= Close On Outside Click ========================= */
+  const menuId = useId();
+
+  /* ========================= CLOSE ON OUTSIDE CLICK ========================= */
 
   useEffect(() => {
+    if (!isOpen) return;
+
     const handleClickOutside = (event: MouseEvent) => {
       if (
         menuRef.current &&
@@ -43,16 +60,50 @@ export default function SocialCalendarActionMenu({
       }
     };
 
-    if (isOpen) {
-      document.addEventListener("mousedown", handleClickOutside);
-    }
+    document.addEventListener(
+      "mousedown",
+      handleClickOutside
+    );
 
     return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener(
+        "mousedown",
+        handleClickOutside
+      );
     };
   }, [isOpen]);
 
-  /* ========================= Handlers ========================= */
+  /* ========================= CLOSE ON ESCAPE ========================= */
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener(
+      "keydown",
+      handleEscape
+    );
+
+    return () => {
+      document.removeEventListener(
+        "keydown",
+        handleEscape
+      );
+    };
+  }, [isOpen]);
+
+  /* ========================= HANDLERS ========================= */
+
+  const handleToggle = () => {
+    if (disabled) return;
+
+    setIsOpen((prev) => !prev);
+  };
 
   const handleView = () => {
     setIsOpen(false);
@@ -69,69 +120,74 @@ export default function SocialCalendarActionMenu({
     onDelete(post);
   };
 
+  /* ========================= RENDER ========================= */
+
   return (
     <div
       ref={menuRef}
       className="relative inline-block text-left"
     >
-      {/* ========================= Trigger ========================= */}
+      {/* ========================= TRIGGER ========================= */}
 
       <button
         type="button"
         disabled={disabled}
-        onClick={() => setIsOpen((prev) => !prev)}
+        onClick={handleToggle}
         aria-label="Social calendar post actions"
         aria-haspopup="menu"
         aria-expanded={isOpen}
-        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-50"
+        aria-controls={menuId}
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-300 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-white dark:focus:ring-gray-700"
       >
         <MoreVertical className="h-5 w-5" />
       </button>
 
-      {/* ========================= Dropdown ========================= */}
+      {/* ========================= DROPDOWN ========================= */}
 
-      {isOpen && (
+      {isOpen && !disabled && (
         <div
+          id={menuId}
           role="menu"
-          className="absolute right-0 z-50 mt-2 w-44 origin-top-right rounded-xl border border-gray-100 bg-white p-1.5 shadow-lg ring-1 ring-black/5"
+          aria-label="Post actions"
+          className="absolute right-0 z-50 mt-2 w-44 origin-top-right rounded-xl border border-gray-100 bg-white p-1.5 shadow-lg ring-1 ring-black/5 dark:border-gray-800 dark:bg-gray-900 dark:ring-white/10"
         >
-          {/* View */}
+          {/* VIEW */}
 
           <button
             type="button"
             role="menuitem"
             onClick={handleView}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white dark:focus:bg-gray-800"
           >
-            <Eye className="h-4 w-4 text-gray-500" />
+            <Eye className="h-4 w-4 text-gray-500 dark:text-gray-400" />
 
             <span>View</span>
           </button>
 
-          {/* Edit */}
+          {/* EDIT */}
 
           <button
             type="button"
             role="menuitem"
             onClick={handleEdit}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-gray-700 transition hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-white dark:focus:bg-gray-800"
           >
-            <Pencil className="h-4 w-4 text-gray-500" />
+            <Pencil className="h-4 w-4 text-gray-500 dark:text-gray-400" />
 
             <span>Edit</span>
           </button>
 
-          {/* Divider */}
+          {/* DIVIDER */}
 
-          <div className="my-1 border-t border-gray-100" />
+          <div className="my-1 border-t border-gray-100 dark:border-gray-800" />
 
-          {/* Delete */}
+          {/* DELETE */}
 
           <button
             type="button"
             role="menuitem"
             onClick={handleDelete}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-600 transition hover:bg-red-50 focus:outline-none focus:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 dark:focus:bg-red-950/40"
           >
             <Trash2 className="h-4 w-4" />
 

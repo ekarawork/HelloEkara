@@ -16,8 +16,7 @@ const getSocialCalendarDashboard =
            AUTHENTICATED CLIENT
         ========================================================= */
 
-        const clientId =
-            req.client?.id;
+        const clientId = req.client?.id;
 
         /* =========================================================
            QUERY
@@ -25,24 +24,19 @@ const getSocialCalendarDashboard =
 
         const query = {
             startDate:
-                req.query.startDate ||
-                undefined,
+                req.query.startDate || undefined,
 
             endDate:
-                req.query.endDate ||
-                undefined,
+                req.query.endDate || undefined,
 
             platform:
-                req.query.platform ||
-                undefined,
+                req.query.platform || undefined,
 
             status:
-                req.query.status ||
-                undefined,
+                req.query.status || undefined,
 
             contentType:
-                req.query.contentType ||
-                undefined,
+                req.query.contentType || undefined,
         };
 
         /* =========================================================
@@ -66,8 +60,47 @@ const getSocialCalendarDashboard =
         );
     });
 
+/* ========================= Approve Social Calendar Post ========================= */
+
+// Client approves a draft social calendar post
+const approveSocialCalendarPost =
+    asyncHandler(async (req, res) => {
+        /* =========================================================
+           AUTHENTICATED CLIENT
+        ========================================================= */
+
+        const clientId = req.client?.id;
+
+        /* =========================================================
+           POST UUID
+        ========================================================= */
+
+        const { uuid } = req.params;
+
+        /* =========================================================
+           SERVICE
+        ========================================================= */
+
+        const result =
+            await clientSocialCalendarService.approveClientSocialCalendarPost(
+                clientId,
+                uuid
+            );
+
+        /* =========================================================
+           RESPONSE
+        ========================================================= */
+
+        return ResponseHelper.success(
+            res,
+            "Social calendar post approved successfully.",
+            result
+        );
+    });
+
 /* ========================= Export ========================= */
 
 module.exports = {
     getSocialCalendarDashboard,
+    approveSocialCalendarPost,
 };

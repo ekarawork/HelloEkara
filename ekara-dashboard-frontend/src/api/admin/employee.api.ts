@@ -14,6 +14,10 @@ import {
   RestoreEmployeeResponse,
   ForceDeleteEmployeeResponse,
   EmployeeListQuery,
+  StartEmployeeDeleteOtpResponse,
+  ResendEmployeeDeleteOtpResponse,
+  VerifyEmployeeDeleteOtpResponse,
+  EmployeeDeleteOtpPayload,
 } from "@/src/types/admin/employee.types";
 
 /* ========================= Create Employee FormData ========================= */
@@ -280,14 +284,47 @@ const updateEmployeeStatus = async (
   return response.data;
 };
 
-/* ========================= Soft Delete Employee ========================= */
+/* ========================= Start Employee Delete OTP ========================= */
+
+const startEmployeeDeleteOtp = async (
+  uuid: string
+): Promise<StartEmployeeDeleteOtpResponse> => {
+  const response =
+    await axiosInstance.post<StartEmployeeDeleteOtpResponse>(
+      `/admin/employee/delete-otp/${uuid}`
+    );
+
+  return response.data;
+};
+
+/* ========================= Resend Employee Delete OTP ========================= */
+
+const resendEmployeeDeleteOtp = async (
+  challengeToken: string
+): Promise<ResendEmployeeDeleteOtpResponse> => {
+  const response =
+    await axiosInstance.post<ResendEmployeeDeleteOtpResponse>(
+      "/admin/employee/delete-otp/resend",
+      {
+        challenge_token: challengeToken,
+      }
+    );
+
+  return response.data;
+};
+
+/* ========================= Verify OTP And Delete Employee ========================= */
 
 const deleteEmployee = async (
-  uuid: string
-): Promise<DeleteEmployeeResponse> => {
+  uuid: string,
+  payload: EmployeeDeleteOtpPayload
+): Promise<VerifyEmployeeDeleteOtpResponse> => {
   const response =
-    await axiosInstance.delete<DeleteEmployeeResponse>(
-      `/admin/employee/trash/${uuid}`
+    await axiosInstance.delete<VerifyEmployeeDeleteOtpResponse>(
+      `/admin/employee/trash/${uuid}`,
+      {
+        data: payload,
+      }
     );
 
   return response.data;
@@ -343,7 +380,12 @@ export const employeeApi = {
   getEmployee,
   updateEmployee,
   updateEmployeeStatus,
+
+  // Employee Delete OTP
+  startEmployeeDeleteOtp,
+  resendEmployeeDeleteOtp,
   deleteEmployee,
+
   restoreEmployee,
   forceDeleteEmployee,
   getTrashEmployees,

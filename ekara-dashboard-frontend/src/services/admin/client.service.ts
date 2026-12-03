@@ -7,6 +7,7 @@ import {
   ClientListResponseData,
   UpdateClientPayload,
   UpdateClientStatusPayload,
+  StartClientDeleteOtpData,
 } from "@/src/types/admin/client.types";
 
 // Create Client
@@ -72,9 +73,39 @@ const updateClientStatus = async (
   return response.data;
 };
 
-// Soft Delete Client
-const deleteClient = async (uuid: string): Promise<boolean> => {
-  const response = await clientApi.deleteClient(uuid);
+// Start Client Delete OTP
+const startClientDeleteOtp = async (
+  uuid: string
+): Promise<StartClientDeleteOtpData> => {
+  const response = await clientApi.startClientDeleteOtp(uuid);
+
+  if (!response.success || !response.data) {
+    throw new Error(response.message || "Failed to send deletion OTP.");
+  }
+
+  return response.data;
+};
+
+// Resend Client Delete OTP
+const resendClientDeleteOtp = async (
+  challenge_token: string
+): Promise<void> => {
+  const response = await clientApi.resendClientDeleteOtp(challenge_token);
+
+  if (!response.success) {
+    throw new Error(response.message || "Failed to resend deletion OTP.");
+  }
+};
+
+// Verify OTP and Soft Delete Client
+const deleteClient = async (
+  uuid: string,
+  payload: {
+    challenge_token: string;
+    otp: string;
+  }
+): Promise<boolean> => {
+  const response = await clientApi.deleteClient(uuid, payload);
 
   if (!response.success) {
     throw new Error(response.message || "Client deletion failed.");
@@ -130,6 +161,8 @@ export const clientService = {
   getClient,
   updateClient,
   updateClientStatus,
+  startClientDeleteOtp,
+  resendClientDeleteOtp,
   deleteClient,
   restoreClient,
   forceDeleteClient,

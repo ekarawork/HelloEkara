@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 /* ========================= Social Calendar ========================= */
@@ -30,7 +31,7 @@ const platformSchema = z.enum(
 
 // Status
 const statusSchema = z.enum(
-  ["draft", "approved", "scheduled", "published"],
+  ["draft", "approved", "scheduled", "published", "Overdue"],
   {
     message: "Invalid status.",
   }
@@ -61,8 +62,6 @@ export const createSocialCalendarSchema = z.object({
 
   platform: platformSchema,
 
-  status: statusSchema.optional(),
-
   content_type: contentTypeSchema,
 
   note: noteSchema,
@@ -76,8 +75,6 @@ export const updateSocialCalendarSchema = z.object({
   post_date: postDateSchema.optional(),
 
   platform: platformSchema.optional(),
-
-  status: statusSchema.optional(),
 
   content_type: contentTypeSchema.optional(),
 

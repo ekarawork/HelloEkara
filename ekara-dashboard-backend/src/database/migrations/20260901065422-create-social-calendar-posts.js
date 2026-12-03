@@ -1,4 +1,6 @@
+
 'use strict';
+
 /** @type {import('sequelize-cli').Migration} */
 module.exports = {
   async up(queryInterface, Sequelize) {
@@ -20,11 +22,11 @@ module.exports = {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: false,
         references: {
-          model: "clients",
-          key: "id",
+          model: 'clients',
+          key: 'id',
         },
-        onUpdate: "CASCADE",
-        onDelete: "CASCADE",
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
       },
 
       post_date: {
@@ -34,31 +36,32 @@ module.exports = {
 
       platform: {
         type: Sequelize.ENUM(
-          "instagram",
-          "facebook",
-          "linkedin",
-          "youtube"
+          'instagram',
+          'facebook',
+          'linkedin',
+          'youtube'
         ),
         allowNull: false,
       },
 
       status: {
         type: Sequelize.ENUM(
-          "draft",
-          "approved",
-          "scheduled",
-          "published"
+          'draft',
+          'approved',
+          'scheduled',
+          'published',
+          'Overdue'
         ),
         allowNull: false,
-        defaultValue: "draft",
+        defaultValue: 'draft',
       },
 
       content_type: {
         type: Sequelize.ENUM(
-          "post",
-          "reel",
-          "carousel",
-          "story"
+          'post',
+          'reel',
+          'carousel',
+          'story'
         ),
         allowNull: false,
       },
@@ -68,39 +71,67 @@ module.exports = {
         allowNull: true,
       },
 
+      // =========================
+      // Publishing Workflow
+      // =========================
+
+      scheduled_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+
+      published_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+
+      platform_post_id: {
+        type: Sequelize.STRING(255),
+        allowNull: true,
+      },
+
+      publish_error: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+
+      // =========================
+      // Admin Tracking
+      // =========================
+
       created_by: {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: true,
         references: {
-          model: "users",
-          key: "id",
+          model: 'users',
+          key: 'id',
         },
-        onUpdate: "CASCADE",
-        onDelete: "CASCADE",
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
       },
 
       updated_by: {
         type: Sequelize.BIGINT.UNSIGNED,
         allowNull: true,
         references: {
-          model: "users",
-          key: "id",
+          model: 'users',
+          key: 'id',
         },
-        onUpdate: "CASCADE",
-        onDelete: "CASCADE",
+        onUpdate: 'CASCADE',
+        onDelete: 'CASCADE',
       },
 
       createdAt: {
         allowNull: false,
         type: Sequelize.DATE,
-        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
 
       updatedAt: {
         allowNull: false,
         type: Sequelize.DATE,
         defaultValue: Sequelize.literal(
-          "CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"
+          'CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP'
         ),
       },
     });
@@ -110,78 +141,88 @@ module.exports = {
     // =========================
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["uuid"],
+      'social_calendar_posts',
+      ['uuid'],
       {
-        name: "idx_social_calendar_posts_uuid",
+        name: 'idx_social_calendar_posts_uuid',
       }
     );
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["client_id"],
+      'social_calendar_posts',
+      ['client_id'],
       {
-        name: "idx_social_calendar_posts_client_id",
+        name: 'idx_social_calendar_posts_client_id',
       }
     );
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["post_date"],
+      'social_calendar_posts',
+      ['post_date'],
       {
-        name: "idx_social_calendar_posts_post_date",
+        name: 'idx_social_calendar_posts_post_date',
       }
     );
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["platform"],
+      'social_calendar_posts',
+      ['platform'],
       {
-        name: "idx_social_calendar_posts_platform",
+        name: 'idx_social_calendar_posts_platform',
       }
     );
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["status"],
+      'social_calendar_posts',
+      ['status'],
       {
-        name: "idx_social_calendar_posts_status",
+        name: 'idx_social_calendar_posts_status',
       }
     );
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["content_type"],
+      'social_calendar_posts',
+      ['content_type'],
       {
-        name: "idx_social_calendar_posts_content_type",
+        name: 'idx_social_calendar_posts_content_type',
       }
     );
 
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["created_by"],
+      'social_calendar_posts',
+      ['created_by'],
       {
-        name: "idx_social_calendar_posts_created_by",
+        name: 'idx_social_calendar_posts_created_by',
       }
     );
+
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["updated_by"],
+      'social_calendar_posts',
+      ['updated_by'],
       {
-        name: "idx_social_calendar_posts_updated_by",
+        name: 'idx_social_calendar_posts_updated_by',
       }
     );
-    // Useful for calendar month + client filtering
+
     await queryInterface.addIndex(
-      "social_calendar_posts",
-      ["client_id", "post_date"],
+      'social_calendar_posts',
+      ['client_id', 'post_date'],
       {
-        name: "idx_social_calendar_posts_client_date",
+        name: 'idx_social_calendar_posts_client_date',
+      }
+    );
+
+    // Used by the publishing scheduler
+    await queryInterface.addIndex(
+      'social_calendar_posts',
+      ['status', 'scheduled_at'],
+      {
+        name: 'idx_social_calendar_posts_status_scheduled_at',
       }
     );
   },
 
   async down(queryInterface, Sequelize) {
     await queryInterface.dropTable('social_calendar_posts');
-  }
+  },
 };

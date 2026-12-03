@@ -1,3 +1,4 @@
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -19,6 +20,27 @@ export interface LoginResponseData {
   refreshToken: string;
 }
 
+export interface FirstLoginRequiredData {
+  requires_first_login_setup: true;
+  setup_token: string;
+  email: string;
+  remember_me: boolean;
+}
+
+export type LoginResultData =
+  | LoginResponseData
+  | FirstLoginRequiredData;
+
+export interface ResendFirstLoginOtpPayload {
+  setup_token: string;
+}
+
+export interface CompleteFirstLoginPayload {
+  setup_token: string;
+  otp: string;
+  new_password: string;
+}
+
 export interface RefreshTokenPayload {
   refreshToken: string;
 }
@@ -37,6 +59,8 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
-export type LoginResponse = ApiResponse<LoginResponseData>;
+export type LoginResponse = ApiResponse<LoginResultData>;
 export type RefreshTokenResponse = ApiResponse<RefreshTokenResponseData>;
+export type CompleteFirstLoginResponse = ApiResponse<LoginResponseData>;
+export type ResendFirstLoginOtpResponse = ApiResponse<null>;
 export type LogoutResponse = ApiResponse<null>;

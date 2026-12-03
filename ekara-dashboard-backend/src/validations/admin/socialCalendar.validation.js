@@ -14,10 +14,11 @@ const PLATFORM_VALUES = [
 ];
 
 const STATUS_VALUES = [
-  "draft",
-  "approved",
-  "scheduled",
-  "published",
+    "draft",
+    "approved",
+    "scheduled",
+    "published",
+    "Overdue",
 ];
 
 const CONTENT_TYPE_VALUES = [
@@ -62,11 +63,9 @@ const platform = Joi.string()
 
 const status = Joi.string()
   .valid(...STATUS_VALUES)
-  .required()
+  .default("draft")
   .messages({
-    "any.only":
-      "Status must be one of draft, approved, scheduled, or published.",
-    "any.required": "Status is required.",
+    "any.only": "Invalid social calendar status.",
   });
 
 const contentType = Joi.string()
@@ -132,14 +131,6 @@ const updateSocialCalendarSchema = Joi.object({
     .messages({
       "any.only":
         "Platform must be one of instagram, facebook, linkedin, or youtube.",
-    }),
-
-  status: Joi.string()
-    .valid(...STATUS_VALUES)
-    .optional()
-    .messages({
-      "any.only":
-        "Status must be one of draft, approved, scheduled, or published.",
     }),
 
   content_type: Joi.string()
@@ -248,6 +239,22 @@ const getSocialCalendarListSchema = Joi.object({
     }),
 });
 
+
+/* =========================
+   Schedule Social Calendar Post
+========================= */
+
+const scheduleSocialCalendarSchema = Joi.object({
+  scheduled_at: Joi.date()
+    .iso()
+    .required()
+    .messages({
+      "date.base": "Scheduled date must be a valid date.",
+      "date.format": "Scheduled date must be in valid ISO format.",
+      "any.required": "Scheduled date and time is required.",
+    }),
+});
+
 // =========================
 // Export
 // =========================
@@ -258,4 +265,5 @@ module.exports = {
   getSocialCalendarByIdSchema,
   deleteSocialCalendarSchema,
   getSocialCalendarListSchema,
+  scheduleSocialCalendarSchema,
 };

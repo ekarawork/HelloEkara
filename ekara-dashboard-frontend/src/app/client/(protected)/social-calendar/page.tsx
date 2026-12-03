@@ -82,9 +82,16 @@ export default function ClientSocialCalendarPage() {
   const [isDetailsOpen, setIsDetailsOpen] =
     useState<boolean>(false);
 
+  const [posts, setPosts] = useState<
+    ClientSocialCalendarPost[]
+  >([]);
+
   const {
     getSocialCalendarDashboard,
+    approveSocialCalendarPost,
     isLoading,
+    isApproving,
+    approvingPostUuid,
     error,
     clearError,
   } = useSocialCalendar();
@@ -98,17 +105,24 @@ export default function ClientSocialCalendarPage() {
     };
   }, [currentDate]);
 
-  /* ========================= Fetch Calendar ========================= */
+  /* ========================= Load Calendar Data ========================= */
 
-  const fetchCalendar = useCallback(
+  const loadCalendarData = useCallback(
     async () => {
-      await getSocialCalendarDashboard({
-        startDate: monthRange.startDate,
-        endDate: monthRange.endDate,
-        platform,
-        status,
-        contentType,
-      });
+      const data =
+        await getSocialCalendarDashboard({
+          startDate: monthRange.startDate,
+          endDate: monthRange.endDate,
+          platform,
+          status,
+          contentType,
+        });
+
+      if (data) {
+        setPosts(data.rows);
+      } else {
+        setPosts([]);
+      }
     },
     [
       getSocialCalendarDashboard,
@@ -123,8 +137,8 @@ export default function ClientSocialCalendarPage() {
   /* ========================= Initial / Filter / Month Fetch ========================= */
 
   useEffect(() => {
-    void fetchCalendar();
-  }, [fetchCalendar]);
+    void loadCalendarData();
+  }, [loadCalendarData]);
 
   /* ========================= Month Navigation ========================= */
 
@@ -161,8 +175,8 @@ export default function ClientSocialCalendarPage() {
   /* ========================= Refresh ========================= */
 
   const handleRefresh = useCallback(() => {
-    void fetchCalendar();
-  }, [fetchCalendar]);
+    void loadCalendarData();
+  }, [loadCalendarData]);
 
   /* ========================= Filters ========================= */
 
@@ -208,54 +222,6 @@ export default function ClientSocialCalendarPage() {
     Boolean(status) ||
     Boolean(contentType);
 
-  /* ========================= Posts ========================= */
-
-  /*
-   * The hook returns the fetched data directly.
-   * Keep the page-level post state so the calendar
-   * can remain controlled by the fetched response.
-   */
-
-  const [posts, setPosts] = useState<
-    ClientSocialCalendarPost[]
-  >([]);
-
-  const loadCalendarData = useCallback(
-    async () => {
-      const data =
-        await getSocialCalendarDashboard({
-          startDate: monthRange.startDate,
-          endDate: monthRange.endDate,
-          platform,
-          status,
-          contentType,
-        });
-
-      if (data) {
-        setPosts(data.rows);
-      } else {
-        setPosts([]);
-      }
-    },
-    [
-      getSocialCalendarDashboard,
-      monthRange.startDate,
-      monthRange.endDate,
-      platform,
-      status,
-      contentType,
-    ]
-  );
-
-  /*
-   * Use one data-loading flow for the actual page data.
-   * This keeps refresh, month changes and filters consistent.
-   */
-
-  useEffect(() => {
-    void loadCalendarData();
-  }, [loadCalendarData]);
-
   /* ========================= Post Details ========================= */
 
   const handlePostClick = useCallback(
@@ -271,79 +237,124 @@ export default function ClientSocialCalendarPage() {
     setSelectedPost(null);
   }, []);
 
+  /* ========================= Approve Post ========================= */
+
+/* ========================= Approve Post ========================= */
+
+const handleApprovePost = useCallback(
+  async (uuid: string): Promise<void> => {
+    const updatedPost =
+      await approveSocialCalendarPost(uuid);
+
+    if (!updatedPost) {
+      return;
+    }
+
+    // Update selected post in modal immediately.
+    setSelectedPost((previousPost) => {
+      if (previousPost?.uuid === updatedPost.uuid) {
+        return updatedPost;
+      }
+
+      return previousPost;
+    });
+
+    // Update calendar posts.
+    setPosts((previousPosts) => {
+      if (status === "draft") {
+        return previousPosts.filter(
+          (post) => post.uuid !== updatedPost.uuid
+        );
+      }
+
+      return previousPosts.map((post) =>
+        post.uuid === updatedPost.uuid
+          ? updatedPost
+          : post
+      );
+    });
+
+    // Refresh calendar data from backend.
+    await loadCalendarData();
+  },
+  [
+    approveSocialCalendarPost,
+    status,
+    loadCalendarData,
+  ]
+);
+
   /* ========================= Render ========================= */
 
   return (
     <ClientPortalGuard>
-        <div className="min-h-screen bg-slate-50">
-          <ClientNavbar />
+      <div className="min-h-screen bg-slate-50">
+        <ClientNavbar />
 
-          <main className="w-full bg-slate-50">
-            {/* ========================= HEADER ========================= */}
+        <main className="w-full bg-slate-50">
+          {/* ========================= HEADER ========================= */}
 
-            <header className="w-full px-4 pt-5 sm:px-5 lg:px-6 lg:pt-6">
-              <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-                  Social Calendar
-                </h1>
+          <header className="w-full px-4 pt-5 sm:px-5 lg:px-6 lg:pt-6">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
+                Social Calendar
+              </h1>
 
-                <p className="text-xs text-slate-500 sm:text-sm">
-                  View your social media posting schedule
-                  and planned content.
-                </p>
-              </div>
-            </header>
+              <p className="text-xs text-slate-500 sm:text-sm">
+                View your social media posting schedule
+                and planned content.
+              </p>
+            </div>
+          </header>
 
-            {/* ========================= CONTENT ========================= */}
+          {/* ========================= CONTENT ========================= */}
 
-            <section className="w-full px-4 pb-6 pt-5 sm:px-5 lg:px-6 lg:pt-6">
-              <div className="space-y-5">
-                {/* ========================= ERROR ========================= */}
+          <section className="w-full px-4 pb-6 pt-5 sm:px-5 lg:px-6 lg:pt-6">
+            <div className="space-y-5">
+              {/* ========================= ERROR ========================= */}
 
-                {error && !isLoading && (
-                  <div className="flex w-full items-start justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
-                    <div>
-                      <p className="text-xs font-semibold text-red-700">
-                        Failed to load Social Calendar
-                      </p>
+              {error && !isLoading && (
+                <div className="flex w-full items-start justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
+                  <div>
+                    <p className="text-xs font-semibold text-red-700">
+                      Failed to load Social Calendar
+                    </p>
 
-                      <p className="mt-0.5 text-[11px] leading-5 text-red-600">
-                        {error}
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={handleRefresh}
-                      className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10px] font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200"
-                    >
-                      Try Again
-                    </button>
+                    <p className="mt-0.5 text-[11px] leading-5 text-red-600">
+                      {error}
+                    </p>
                   </div>
-                )}
 
-                {/* ========================= TOOLBAR ========================= */}
+                  <button
+                    type="button"
+                    onClick={handleRefresh}
+                    className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10px] font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              )}
 
-                <SocialCalendarToolbar
-                  currentDate={currentDate}
-                  isLoading={isLoading}
-                  onPreviousMonth={
-                    handlePreviousMonth
-                  }
-                  onNextMonth={handleNextMonth}
-                  onToday={handleToday}
-                  onRefresh={handleRefresh}
-                />
+              {/* ========================= TOOLBAR ========================= */}
 
-                {/* ========================= LOADING ========================= */}
+              <SocialCalendarToolbar
+                currentDate={currentDate}
+                isLoading={isLoading}
+                onPreviousMonth={handlePreviousMonth}
+                onNextMonth={handleNextMonth}
+                onToday={handleToday}
+                onRefresh={handleRefresh}
+              />
 
-                {isLoading && posts.length === 0 ? (
-                  <SocialCalendarSkeleton />
-                ) : (
-                  <>
-                    {/* ========================= FILTERS ========================= */}
+              {/* ========================= LOADING ========================= */}
 
-                    <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+              {isLoading && posts.length === 0 ? (
+                <SocialCalendarSkeleton />
+              ) : (
+                <>
+                  {/* ========================= FILTERS ========================= */}
+
+                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
                     {/* ========================= LEFT SIDEBAR ========================= */}
 
                     <SocialCalendarFilters
@@ -366,6 +377,9 @@ export default function ClientSocialCalendarPage() {
                           currentDate={currentDate}
                           posts={posts}
                           onViewPost={handlePostClick}
+                          onApprovePost={handleApprovePost}
+                          isApproving={isApproving}
+                          approvingPostUuid={approvingPostUuid}
                         />
                       ) : (
                         <SocialCalendarEmpty
@@ -379,66 +393,67 @@ export default function ClientSocialCalendarPage() {
                       )}
                     </div>
                   </div>
-                  </>
-                )}
+                </>
+              )}
+            </div>
+          </section>
+        </main>
+
+        {/* ========================= POST DETAILS MODAL ========================= */}
+
+        {isDetailsOpen && selectedPost && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 py-6 backdrop-blur-[2px]"
+            onMouseDown={(event) => {
+              if (
+                event.target === event.currentTarget
+              ) {
+                handleCloseDetails();
+              }
+            }}
+          >
+            <div className="max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+              {/* ========================= MODAL HEADER ========================= */}
+
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
+                    Post Details
+                  </h2>
+
+                  <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+                    View social media post information
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCloseDetails}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2E3192]/10"
+                  aria-label="Close post details"
+                >
+                  <span className="text-lg leading-none">
+                    ×
+                  </span>
+                </button>
               </div>
-            </section>
-          </main>
 
-          {/* ========================= POST DETAILS MODAL ========================= */}
+              {/* ========================= MODAL CONTENT ========================= */}
 
-          {isDetailsOpen &&
-            selectedPost && (
-              <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 py-6 backdrop-blur-[2px]"
-                onMouseDown={(event) => {
-                  if (
-                    event.target ===
-                    event.currentTarget
-                  ) {
-                    handleCloseDetails();
+              <div className="task-scroll max-h-[calc(90vh-73px)] overflow-y-auto px-5 py-5">
+                <SocialCalendarPostDetails
+                  post={selectedPost}
+                  onApprove={handleApprovePost}
+                  isApproving={
+                    isApproving &&
+                    approvingPostUuid === selectedPost.uuid
                   }
-                }}
-              >
-                <div className="max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
-                  {/* ========================= MODAL HEADER ========================= */}
-
-                  <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                    <div>
-                      <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-                        Post Details
-                      </h2>
-
-                      <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
-                        View social media post information
-                      </p>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={
-                        handleCloseDetails
-                      }
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2E3192]/10"
-                      aria-label="Close post details"
-                    >
-                      <span className="text-lg leading-none">
-                        ×
-                      </span>
-                    </button>
-                  </div>
-
-                  {/* ========================= MODAL CONTENT ========================= */}
-
-                  <div className="task-scroll max-h-[calc(90vh-73px)] overflow-y-auto px-5 py-5">
-                    <SocialCalendarPostDetails
-                        post={selectedPost}
-                    />
-                </div>
-                </div>
+                />
               </div>
-            )}
-        </div>
+            </div>
+          </div>
+        )}
+      </div>
     </ClientPortalGuard>
   );
 }

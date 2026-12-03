@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Eye,
   ChevronUp,
+  CheckCircle2,
 } from "lucide-react";
 
 import {
@@ -22,6 +23,13 @@ interface SocialCalendarCalendarProps {
   onViewPost?: (
     post: ClientSocialCalendarPost
   ) => void;
+
+  onApprovePost?: (
+    uuid: string
+  ) => void;
+
+  isApproving?: boolean;
+  approvingPostUuid?: string | null;
 }
 
 /* ========================= Constants ========================= */
@@ -72,6 +80,9 @@ const SocialCalendarCalendar = ({
   currentDate,
   posts,
   onViewPost,
+  onApprovePost,
+  isApproving = false,
+  approvingPostUuid = null,
 }: SocialCalendarCalendarProps) => {
   const today = new Date();
 
@@ -310,19 +321,18 @@ const SocialCalendarCalendar = ({
                   <div className="space-y-1.5">
                     {/* ========================= VISIBLE POSTS ========================= */}
 
-                    {visiblePosts.map(
-                      (post) => (
-                        <SocialCalendarPostPreview
-                          key={post.uuid}
-                          post={post}
-                          onView={() =>
-                            onViewPost?.(
-                              post
-                            )
-                          }
-                        />
-                      )
-                    )}
+                    {visiblePosts.map((post) => (
+                      <SocialCalendarPostPreview
+                        key={post.uuid}
+                        post={post}
+                        onView={() => onViewPost?.(post)}
+                        onApprove={() => onApprovePost?.(post.uuid)}
+                        isApproving={
+                          isApproving &&
+                          approvingPostUuid === post.uuid
+                        }
+                      />
+                    ))}
 
                     {/* ========================= MORE / LESS POSTS ========================= */}
 
@@ -374,11 +384,15 @@ const SocialCalendarCalendar = ({
 interface SocialCalendarPostPreviewProps {
   post: ClientSocialCalendarPost;
   onView: () => void;
+  onApprove: () => void;
+  isApproving?: boolean;
 }
 
 const SocialCalendarPostPreview = ({
   post,
   onView,
+  onApprove,
+  isApproving = false,
 }: SocialCalendarPostPreviewProps) => {
   const platformLabel: Record<
     SocialCalendarPlatform,
@@ -500,34 +514,59 @@ const SocialCalendarPostPreview = ({
           )}
         </button>
 
-        {/* ========================= STATUS + VIEW ========================= */}
+{/* ========================= STATUS + ACTIONS ========================= */}
 
-        <div className="mt-1 flex items-center justify-between gap-1">
-          {/* STATUS */}
+<div className="mt-1 flex items-center justify-between gap-1">
+  {/* STATUS */}
 
-          <span className="inline-flex rounded bg-slate-50 px-1 py-[1px] text-[7px] font-medium text-slate-400">
-            {
-              statusLabel[
-                post.status
-              ]
-            }
-          </span>
+  <span className="inline-flex rounded bg-slate-50 px-1 py-[1px] text-[7px] font-medium text-slate-500">
+    {statusLabel[post.status]}
+  </span>
 
-          {/* VIEW */}
+  {/* ACTIONS */}
 
-          <button
-            type="button"
-            onClick={onView}
-            aria-label="View post"
-            title="View post"
-            className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-400 transition-all hover:bg-slate-100 hover:text-[#2E3192] active:scale-95 focus:outline-none"
-          >
-            <Eye
+  <div className="flex items-center gap-1">
+    {/* APPROVE */}
+
+    {post.status === "draft" && (
+      <button
+        type="button"
+        onClick={onApprove}
+        disabled={isApproving}
+        aria-label="Approve post"
+        title="Approve post"
+        className="inline-flex h-5 items-center justify-center gap-0.5 rounded border border-emerald-200 bg-emerald-50 px-1.5 text-[8px] font-semibold text-emerald-700 transition-all hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        {isApproving ? (
+          <span className="h-2 w-2 animate-spin rounded-full border border-emerald-600 border-t-transparent" />
+        ) : (
+          <>
+            <CheckCircle2
               size={10}
-              strokeWidth={1.8}
+              strokeWidth={2}
             />
-          </button>
-        </div>
+            Approve
+          </>
+        )}
+      </button>
+    )}
+
+    {/* VIEW */}
+
+    <button
+      type="button"
+      onClick={onView}
+      aria-label="View post"
+      title="View post"
+      className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-400 transition-all hover:bg-slate-100 hover:text-[#2E3192] active:scale-95 focus:outline-none"
+    >
+      <Eye
+        size={10}
+        strokeWidth={1.8}
+      />
+    </button>
+  </div>
+</div>
       </div>
     </div>
   );

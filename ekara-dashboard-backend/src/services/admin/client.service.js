@@ -30,6 +30,20 @@ const createClient = async (payload, files, userId) => {
             throw new ApiError(409, "Client email already exists.");
         }
 
+        const existingUser = await user.findOne({
+            where: {
+                email: payload.email,
+            },
+            transaction,
+        });
+
+        if (existingUser) {
+            throw new ApiError(
+                409,
+                "This email address is already registered. Please use a different email."
+            );
+        }
+
         const loginIdExists = await adminClientRepository.findByLoginId(payload.login_id);
         if (loginIdExists) {
             throw new ApiError(409, "Client login ID already exists.");
@@ -117,7 +131,14 @@ const createClient = async (payload, files, userId) => {
             await deleteUploadedFiles(uploadedFiles);
         }
 
-        logger.error(error);
+        logger.error(
+    `Create Client Error:
+    Name: ${error.name}
+    Message: ${error.message}
+    Code: ${error.parent?.code || error.original?.code || "N/A"}
+    SQL Message: ${error.parent?.sqlMessage || error.original?.sqlMessage || "N/A"}
+    SQL: ${error.sql || error.parent?.sql || "N/A"}`
+);
         throw error;
     }
 };

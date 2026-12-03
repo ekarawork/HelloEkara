@@ -7,6 +7,8 @@ import {
   EmployeeListResponseData,
   UpdateEmployeePayload,
   UpdateEmployeeStatusPayload,
+  EmployeeDeleteOtpPayload,
+  StartEmployeeDeleteOtpResponseData,
 } from "@/src/types/admin/employee.types";
 
 /* ========================= Create Employee ========================= */
@@ -107,13 +109,53 @@ const updateEmployeeStatus = async (
   return response.data;
 };
 
-/* ========================= Soft Delete Employee ========================= */
+/* ========================= Start Employee Delete OTP ========================= */
+
+const startEmployeeDeleteOtp = async (
+  uuid: string
+): Promise<StartEmployeeDeleteOtpResponseData> => {
+  const response =
+    await employeeApi.startEmployeeDeleteOtp(uuid);
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message ||
+        "Failed to send employee deletion OTP."
+    );
+  }
+
+  return response.data;
+};
+
+/* ========================= Resend Employee Delete OTP ========================= */
+
+const resendEmployeeDeleteOtp = async (
+  challengeToken: string
+): Promise<void> => {
+  const response =
+    await employeeApi.resendEmployeeDeleteOtp(
+      challengeToken
+    );
+
+  if (!response.success) {
+    throw new Error(
+      response.message ||
+        "Failed to resend employee deletion OTP."
+    );
+  }
+};
+
+/* ========================= Verify OTP And Delete Employee ========================= */
 
 const deleteEmployee = async (
-  uuid: string
+  uuid: string,
+  payload: EmployeeDeleteOtpPayload
 ): Promise<boolean> => {
   const response =
-    await employeeApi.deleteEmployee(uuid);
+    await employeeApi.deleteEmployee(
+      uuid,
+      payload
+    );
 
   if (!response.success) {
     throw new Error(
@@ -187,7 +229,12 @@ export const employeeService = {
   getEmployee,
   updateEmployee,
   updateEmployeeStatus,
+
+  // Employee Delete OTP
+  startEmployeeDeleteOtp,
+  resendEmployeeDeleteOtp,
   deleteEmployee,
+
   restoreEmployee,
   forceDeleteEmployee,
   getTrashEmployees,

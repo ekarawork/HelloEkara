@@ -5,6 +5,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  useRef,
 } from "react";
 
 import {
@@ -457,6 +458,17 @@ const {
 
   const [selectedTaskId, setSelectedTaskId] =
     useState<number | null>(null);
+const workspaceRef = useRef<HTMLDivElement>(null);
+
+const [isSidebarFullScreen, setIsSidebarFullScreen] =
+  useState(false);
+
+const [workspaceBounds, setWorkspaceBounds] =
+  useState<{
+    top: number;
+    left: number;
+    width: number;
+  } | null>(null);
 /* =======================================================
    Task Pagination
 ======================================================== */
@@ -561,6 +573,28 @@ const [
   const masterDataLoading =
     isClientsLoading ||
     isEmployeesLoading;
+
+    const handleWorkspaceFullScreen = useCallback(() => {
+  if (isSidebarFullScreen) {
+    setIsSidebarFullScreen(false);
+    setWorkspaceBounds(null);
+    return;
+  }
+
+  const element = workspaceRef.current;
+
+  if (!element) return;
+
+  const rect = element.getBoundingClientRect();
+
+  setWorkspaceBounds({
+    top: rect.top,
+    left: rect.left,
+    width: rect.width,
+  });
+
+  setIsSidebarFullScreen(true);
+}, [isSidebarFullScreen]);
 
   /* =======================================================
      Load Clients
@@ -919,15 +953,18 @@ const sidebarTasks: TaskSidebarItemData[] = useMemo(() => {
      Select Task
   ======================================================== */
 
-  const handleSelectTask =
-    useCallback(
-      (taskId: number) => {
-        setSelectedTaskId(
-          taskId
-        );
-      },
-      []
-    );
+const handleSelectTask =
+  useCallback(
+    (taskId: number) => {
+      // Selected task set karo
+      setSelectedTaskId(taskId);
+
+      // Full Screen mode exit karo
+      setIsSidebarFullScreen(false);
+      setWorkspaceBounds(null);
+    },
+    []
+  );
 
 /* =========================================================
    Send Message / Attachment
@@ -2026,15 +2063,19 @@ const detailsData:
               <TaskSkeleton />
             ) : tasks.length === 0 ? (
               <div
-                className="
-                  overflow-hidden
-                  rounded-2xl
-                  border
-                  border-slate-200
-                  bg-white
-                  shadow-sm
-                "
-              >
+  className={`
+    rounded-2xl
+    border
+    border-slate-200
+    bg-white
+    shadow-sm
+    ${
+      isSidebarFullScreen
+        ? "overflow-visible"
+        : "overflow-hidden"
+    }
+  `}
+>
                 <TaskEmptyState
                   type="no-results"
                   onResetFilters={() => {
@@ -2056,113 +2097,101 @@ const detailsData:
                   shadow-sm
                 "
               >
-                <div
-                  className="
-                    grid
-                    min-h-0
-                    overflow-hidden
-                    grid-cols-1
-                    md:h-[680px]
-                    md:grid-cols-[280px_minmax(0,1fr)]
-                    xl:grid-cols-[280px_minmax(0,1fr)_320px]
-                  "
-                >
-
-                  {/* =================================================
-                      Sidebar
-                  ================================================== */}
-
-                <TaskSidebar
-  tasks={sidebarTasks}
-
-  selectedTaskId={
-    selectedTaskId ?? undefined
+<div
+  ref={workspaceRef}
+  style={
+    isSidebarFullScreen && workspaceBounds
+      ? {
+          position: "fixed",
+          top: workspaceBounds.top,
+          left: workspaceBounds.left,
+          width: workspaceBounds.width,
+          bottom: 0,
+          zIndex: 90,
+        }
+      : undefined
   }
+  className={`
+    grid
+    min-h-0
+    overflow-hidden
+    grid-cols-1
+    ${
+      isSidebarFullScreen
+        ? "rounded-none bg-white"
+        : "md:h-[680px] md:grid-cols-[280px_minmax(0,1fr)] xl:grid-cols-[280px_minmax(0,1fr)_320px]"
+    }
+  `}
+>
+  {/* ========================= Sidebar ========================= */}
 
-  onTaskSelect={
-    handleSelectTask
-  }
+  <TaskSidebar
+    tasks={sidebarTasks}
+    selectedTaskId={selectedTaskId ?? undefined}
+    onTaskSelect={handleSelectTask}
+    onCreateTask={() => {
+      setIsSidebarFullScreen(false);
+      setCreateModalOpen(true);
+    }}
+    currentPage={currentPage}
+    totalPages={totalPages}
+    onPageChange={setCurrentPage}
+    activeFilter={filters.status}
+    onFilterChange={(filter) => {
+      setFilters((currentFilters) => ({
+        ...currentFilters,
+        status: filter,
+      }));
 
-  onCreateTask={() =>
-    setCreateModalOpen(true)
-  }
+      setCurrentPage(1);
+    }}
+    isFullScreen={isSidebarFullScreen}
+    onToggleFullScreen={() => {
+      setIsSidebarFullScreen((prev) => !prev);
+    }}
+  />
 
-  currentPage={
-    currentPage
-  }
+  {/* ========================= Chat ========================= */}
 
-  totalPages={
-    totalPages
-  }
+  {!isSidebarFullScreen && (
+    <div className="min-h-0 min-w-0">
+      {!selectedTask ? (
+        <TaskEmptyState type="no-selection" />
+      ) : (
+        <TaskChat
+          task={chatData?.task}
+          messages={chatData?.messages || []}
+          onSendMessage={handleSendMessage}
+        />
+      )}
+    </div>
+  )}
 
-  onPageChange={
-    setCurrentPage
-  }
+  {/* ========================= Task Details ========================= */}
 
-  /* =========================
-     Status Filter
-  ========================= */
-
-  activeFilter={
-    filters.status
-  }
-
-  onFilterChange={(
-    filter
-  ) => {
-    setFilters((currentFilters) => ({
-      ...currentFilters,
-      status: filter,
-    }));
-
-    setCurrentPage(1);
-  }}
-/>
-
-                  {/* =================================================
-                      Center
-                  ================================================== */}
-
-                  <div className="min-h-0 min-w-0">
-                    {!selectedTask ? (
-                      <TaskEmptyState
-                        type="no-selection"
-                      />
-                    ) : (
-                    <TaskChat
-                      task={chatData?.task}
-                      messages={chatData?.messages || []}
-                      onSendMessage={handleSendMessage}
-                    />
-                    )}
-                  </div>
-
-                  {/* =================================================
-                      Right Details
-                  ================================================== */}
-
-               <div className="min-h-0 min-w-0">
-  {!selectedTask ? (
-    <TaskEmptyState
-      type="no-selection"
-    />
-  ) : (
-<TaskDetails
-  task={selectedTask}
-  onEdit={() => {
-    setEditModalOpen(true);
-  }}
-  onDelete={handleDeleteTask}
-  onStatusChange={handleStatusChange}
-  isUpdatingStatus={actionLoading}
-  isDeleting={isDeletingTask}
-  availableEmployees={employeeOptions}
-  onAssignEmployee={handleAssignEmployee}
-  isAssigningEmployee={isAssigningEmployee}
-/>
+  {!isSidebarFullScreen && (
+    <div className="min-h-0 min-w-0">
+      {!selectedTask ? (
+        <TaskEmptyState type="no-selection" />
+      ) : (
+        <TaskDetails
+          task={selectedTask}
+          onEdit={() => {
+            setEditModalOpen(true);
+          }}
+          onDelete={handleDeleteTask}
+          onStatusChange={handleStatusChange}
+          isUpdatingStatus={actionLoading}
+          isDeleting={isDeletingTask}
+          availableEmployees={employeeOptions}
+          onAssignEmployee={handleAssignEmployee}
+          isAssigningEmployee={isAssigningEmployee}
+        />
+      )}
+    </div>
   )}
 </div>
-                </div>
+
               </div>
             )}
 

@@ -3,6 +3,7 @@ import axiosInstance from "@/src/lib/axios";
 import {
   ClientSocialCalendarDashboardQuery,
   GetClientSocialCalendarDashboardResponse,
+  ApproveClientSocialCalendarPostResponse,
 } from "@/src/types/client/socialCalendar.types";
 
 /* =========================================================
@@ -24,9 +25,25 @@ const getSocialCalendarDashboard = async (
 };
 
 /* =========================================================
+   APPROVE CLIENT SOCIAL CALENDAR POST
+========================================================= */
+
+const approveSocialCalendarPost = async (
+  uuid: string
+): Promise<ApproveClientSocialCalendarPostResponse> => {
+  const response =
+    await axiosInstance.patch<ApproveClientSocialCalendarPostResponse>(
+      `/client/social-calendar/${uuid}/status`
+    );
+
+  return response.data;
+};
+
+/* =========================================================
    EXPORT
 ========================================================= */
 
 export const socialCalendarApi = {
   getSocialCalendarDashboard,
+  approveSocialCalendarPost,
 };

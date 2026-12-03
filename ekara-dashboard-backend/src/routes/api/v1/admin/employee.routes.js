@@ -1,3 +1,4 @@
+
 "use strict";
 
 const express = require("express");
@@ -6,6 +7,7 @@ const router = express.Router();
 
 const {
     adminEmployeeController,
+    employeeDeleteOtpController,
 } = require("../../../../controllers/index");
 
 const authenticate = require("../../../../middleware/authenticate");
@@ -76,13 +78,31 @@ router.patch(
     adminEmployeeController.updateEmployeeStatus
 );
 
-/* ========================= Soft Delete Employee ========================= */
+/* ========================= Resend Employee Delete OTP ========================= */
+
+router.post(
+    "/delete-otp/resend",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    employeeDeleteOtpController.resendEmployeeDeleteOtp
+);
+
+/* ========================= Send Employee Delete OTP ========================= */
+
+router.post(
+    "/delete-otp/:uuid",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    employeeDeleteOtpController.startEmployeeDeleteOtp
+);
+
+/* ========================= Verify OTP and Soft Delete Employee ========================= */
 
 router.delete(
     "/trash/:uuid",
     authenticate,
     authorize("SUPER_ADMIN", "ADMIN"),
-    adminEmployeeController.deleteEmployee
+    employeeDeleteOtpController.verifyEmployeeDeleteOtp
 );
 
 /* ========================= Restore Employee ========================= */

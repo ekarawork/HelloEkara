@@ -10,6 +10,8 @@ import {
   ListTodo,
   RefreshCw,
   Search,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 
 import EmployeeTaskSidebarItem, {
@@ -52,6 +54,11 @@ interface EmployeeTaskSidebarProps {
   onFilterChange?: (
     filter: EmployeeTaskStatusFilter
   ) => void;
+  /* ========================= Full Screen ========================= */
+
+isFullScreen?: boolean;
+
+onToggleFullScreen?: () => void;
 }
 
 /* ========================= Component ========================= */
@@ -71,6 +78,8 @@ export default function EmployeeTaskSidebar({
 
   activeFilter = "ALL",
   onFilterChange,
+  isFullScreen = false,
+onToggleFullScreen,
 }: EmployeeTaskSidebarProps) {
   /* ========================= State ========================= */
 
@@ -113,73 +122,86 @@ export default function EmployeeTaskSidebar({
 
   /* ========================= Render ========================= */
 
+
   return (
-    <aside
-      className="
-        flex
-        h-full
-        min-h-0
-        w-full
-        flex-col
-        border-r
-        border-slate-200
-        bg-white
-      "
-    >
-      {/* ========================= SIDEBAR HEADER ========================= */}
+<aside
+  className={`
+    flex
+    h-full
+    min-h-0
+    w-full
+    min-w-0
+    flex-col
+    bg-white
+    ${
+      isFullScreen
+        ? ""
+        : "border-r border-slate-200"
+    }
+  `}
+>
+      {/* SIDEBAR HEADER */}
 
-      <div className="shrink-0 border-b border-slate-200 px-4 py-4">
-        {/* FILTER DROPDOWN HEADER */}
-
-        <button
-          type="button"
-          onClick={() => setShowFilters((prev) => !prev)}
-          disabled={loading}
-          className="
-            flex
-            items-center
-            gap-2
-            rounded-lg
-            px-2
-            py-1.5
-            text-sm
-            font-semibold
-            text-slate-700
-            transition
-            hover:bg-slate-50
-            disabled:cursor-not-allowed
-            disabled:opacity-60
-          "
-        >
-          <ListTodo
-            size={17}
-            className="text-[#2E3192]"
-          />
-
-          <span>{filterLabel}</span>
-
-          <ChevronDown
-            size={15}
-            className={`text-slate-400 transition-transform ${
-              showFilters ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {/* ========================= FILTER DROPDOWN ========================= */}
-
-        {showFilters && (
-          <div
+      <div className="shrink-0 border-b border-slate-100 px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setShowFilters((prev) => !prev)}
+            disabled={loading}
             className="
-              mt-3
-              rounded-xl
-              border
-              border-slate-200
-              bg-white
-              p-1.5
-              shadow-[0_2px_8px_rgba(46,49,146,0.16)]
+              flex items-center gap-2 rounded-lg px-2 py-1.5
+              text-sm font-semibold text-slate-700 transition
+              hover:bg-slate-50 disabled:cursor-not-allowed
+              disabled:opacity-60
             "
           >
+            <ListTodo size={17} className="text-[#2E3192]" />
+            <span>{filterLabel}</span>
+            <ChevronDown
+              size={15}
+              className={`text-slate-400 transition-transform ${
+                showFilters ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+<button
+  type="button"
+  onClick={onToggleFullScreen}
+  disabled={loading}
+  title={
+    isFullScreen
+      ? "Exit workspace full screen"
+      : "View workspace full screen"
+  }
+  aria-label={
+    isFullScreen
+      ? "Exit workspace full screen"
+      : "View workspace full screen"
+  }
+  className="
+    flex h-9 w-9 shrink-0 items-center justify-center
+    rounded-lg border border-slate-200 bg-white
+    text-slate-500 transition
+    hover:border-indigo-200
+    hover:bg-indigo-50
+    hover:text-[#2E3192]
+    disabled:cursor-not-allowed
+    disabled:opacity-50
+  "
+>
+  {isFullScreen ? (
+    <Minimize2 size={17} />
+  ) : (
+    <Maximize2 size={17} />
+  )}
+</button>
+        </div>
+
+        {/* FILTER DROPDOWN */}
+
+        {showFilters && (
+          <div className="mt-3 rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_2px_8px_rgba(46,49,146,0.16)]">
             <EmployeeTaskFilterButton
               active={activeFilter === "ALL"}
               icon={<Inbox size={15} />}
@@ -201,9 +223,7 @@ export default function EmployeeTaskSidebar({
               icon={<Clock3 size={15} />}
               label="In Progress"
               count={filterCounts.inProgress}
-              onClick={() =>
-                handleFilterChange("IN_PROGRESS")
-              }
+              onClick={() => handleFilterChange("IN_PROGRESS")}
             />
 
             <EmployeeTaskFilterButton
@@ -211,9 +231,7 @@ export default function EmployeeTaskSidebar({
               icon={<Filter size={15} />}
               label="In Review"
               count={filterCounts.inReview}
-              onClick={() =>
-                handleFilterChange("IN_REVIEW")
-              }
+              onClick={() => handleFilterChange("IN_REVIEW")}
             />
 
             <EmployeeTaskFilterButton
@@ -221,76 +239,32 @@ export default function EmployeeTaskSidebar({
               icon={<CheckCircle2 size={15} />}
               label="Completed"
               count={filterCounts.completed}
-              onClick={() =>
-                handleFilterChange("COMPLETED")
-              }
+              onClick={() => handleFilterChange("COMPLETED")}
             />
           </div>
         )}
-
       </div>
 
-      {/* ========================= CONVERSATIONS HEADER ========================= */}
+      {/* CONVERSATIONS HEADER */}
 
-      <div
-        className="
-          flex
-          shrink-0
-          items-center
-          justify-between
-          border-b
-          border-slate-100
-          px-4
-          py-3
-        "
-      >
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-4 py-3">
         <div>
-          <p
-            className="
-              text-xs
-              font-semibold
-              uppercase
-              tracking-wider
-              text-slate-400
-            "
-          >
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Conversations
           </p>
 
           <p className="mt-0.5 text-xs text-slate-500">
-            {tasks.length}{" "}
-            {tasks.length === 1 ? "task" : "tasks"}
+            {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
           </p>
         </div>
       </div>
 
-      {/* ========================= TASK LIST ========================= */}
+      {/* TASK LIST */}
 
       <div className="task-scroll min-h-0 flex-1 overflow-y-auto">
         {loading ? (
-          <div
-            className="
-              flex
-              h-full
-              min-h-60
-              flex-col
-              items-center
-              justify-center
-              px-6
-              text-center
-            "
-          >
-            <div
-              className="
-                flex
-                h-12
-                w-12
-                items-center
-                justify-center
-                rounded-full
-                bg-indigo-50
-              "
-            >
+          <div className="flex h-full min-h-60 flex-col items-center justify-center px-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50">
               <RefreshCw
                 size={20}
                 className="animate-spin text-indigo-500"
@@ -306,33 +280,9 @@ export default function EmployeeTaskSidebar({
             </p>
           </div>
         ) : tasks.length === 0 ? (
-          <div
-            className="
-              flex
-              h-full
-              min-h-60
-              flex-col
-              items-center
-              justify-center
-              px-6
-              text-center
-            "
-          >
-            <div
-              className="
-                flex
-                h-12
-                w-12
-                items-center
-                justify-center
-                rounded-full
-                bg-slate-100
-              "
-            >
-              <Search
-                size={20}
-                className="text-slate-400"
-              />
+          <div className="flex h-full min-h-60 flex-col items-center justify-center px-6 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
+              <Search size={20} className="text-slate-400" />
             </div>
 
             <h3 className="mt-4 text-sm font-semibold text-slate-700">
@@ -357,19 +307,18 @@ export default function EmployeeTaskSidebar({
         )}
       </div>
 
-      {/* ========================= PAGINATION ========================= */}
+      {/* PAGINATION */}
 
-      {!loading &&
-        tasks.length > 0 &&
-        onPageChange && (
-          <EmployeeTaskPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-          />
-        )}
+      {!loading && tasks.length > 0 && onPageChange && (
+        <EmployeeTaskPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
+      )}
     </aside>
   );
+
 }
 
 /* ========================= Filter Button ========================= */

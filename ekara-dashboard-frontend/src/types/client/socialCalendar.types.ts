@@ -16,7 +16,8 @@ export type SocialCalendarStatus =
   | "draft"
   | "approved"
   | "scheduled"
-  | "published";
+  | "published"
+  | "Overdue";
 
 // =========================================================
 // Social Calendar Content Type
@@ -41,6 +42,8 @@ export interface ClientSocialCalendarPost {
   status: SocialCalendarStatus;
   content_type: SocialCalendarContentType;
   note: string | null;
+  scheduled_at: string | null;
+  published_at: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -84,3 +87,18 @@ export interface ApiResponse<T> {
 
 export type GetClientSocialCalendarDashboardResponse =
   ApiResponse<ClientSocialCalendarDashboardData>;
+
+  // =========================================================
+// APPROVE SOCIAL CALENDAR POST RESPONSE DATA
+// =========================================================
+
+export interface ApproveClientSocialCalendarPostData {
+  row: ClientSocialCalendarPost;
+}
+
+// =========================================================
+// APPROVE SOCIAL CALENDAR POST API RESPONSE
+// =========================================================
+
+export type ApproveClientSocialCalendarPostResponse =
+  ApiResponse<ApproveClientSocialCalendarPostData>;

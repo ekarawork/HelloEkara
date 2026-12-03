@@ -127,6 +127,22 @@ module.exports = (sequelize, DataTypes) => {
           foreignKey: "uploaded_by",
           as: "taskAttachments",
         });
+
+        // ========================= Email OTP =========================
+
+user.hasMany(models.user_email_otps, {
+    foreignKey: 'user_id',
+    as: 'emailOtps',
+    onDelete: 'CASCADE',
+});
+
+        // ========================= Welcome History =========================
+
+        user.hasMany(models.user_welcome_history, {
+            foreignKey: "user_id",
+            as: "welcomeHistory",
+            onDelete: "CASCADE",
+        });
     }
   }
   user.init({
@@ -168,14 +184,15 @@ module.exports = (sequelize, DataTypes) => {
       },
 
       role: {
-        type: DataTypes.ENUM(
-          'SUPER_ADMIN',
-          'ADMIN',
-          'EMPLOYEE',
-          'CLIENT'
-        ),
-        allowNull: false,
-        defaultValue: 'CLIENT',
+          type: DataTypes.ENUM(
+              'SUPER_ADMIN',
+              'ADMIN',
+              'EMPLOYEE',
+              'CLIENT',
+              'DATA_ENTRY'
+          ),
+          allowNull: false,
+          defaultValue: 'CLIENT',
       },
 
       status: {
@@ -186,6 +203,17 @@ module.exports = (sequelize, DataTypes) => {
         ),
         allowNull: false,
         defaultValue: 'ACTIVE',
+      },
+
+      is_first_login: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+
+      password_changed_at: {
+          type: DataTypes.DATE,
+          allowNull: true,
       },
 
       last_login: {

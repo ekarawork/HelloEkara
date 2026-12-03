@@ -1,6 +1,8 @@
+
 "use client";
 
 import { useMemo } from "react";
+
 import {
   ChevronLeft,
   ChevronRight,
@@ -8,25 +10,13 @@ import {
   RotateCcw,
 } from "lucide-react";
 
-/* ========================= Types ========================= */
+import type {
+  SocialCalendarPlatform,
+  SocialCalendarStatus,
+  SocialCalendarContentType,
+} from "@/src/types/admin/socialCalendar.types";
 
-export type SocialCalendarPlatform =
-  | "instagram"
-  | "facebook"
-  | "linkedin"
-  | "youtube";
-
-export type SocialCalendarStatus =
-  | "draft"
-  | "approved"
-  | "scheduled"
-  | "published";
-
-export type SocialCalendarContentType =
-  | "post"
-  | "reel"
-  | "carousel"
-  | "story";
+/* ========================= TYPES ========================= */
 
 export interface SocialCalendarClientOption {
   id: number;
@@ -62,7 +52,7 @@ interface SocialCalendarFiltersProps {
   onReset: () => void;
 }
 
-/* ========================= Helpers ========================= */
+/* ========================= HELPERS ========================= */
 
 const isSameDate = (
   firstDate: Date,
@@ -75,7 +65,7 @@ const isSameDate = (
   );
 };
 
-/* ========================= Component ========================= */
+/* ========================= COMPONENT ========================= */
 
 const SocialCalendarFilters = ({
   clients,
@@ -93,10 +83,11 @@ const SocialCalendarFilters = ({
 }: SocialCalendarFiltersProps) => {
   const today = new Date();
 
-  /* ========================= Mini Calendar Days ========================= */
+  /* ========================= MINI CALENDAR DAYS ========================= */
 
   const calendarDays = useMemo(() => {
     const year = currentDate.getFullYear();
+
     const month = currentDate.getMonth();
 
     const firstDayOfMonth = new Date(
@@ -125,7 +116,7 @@ const SocialCalendarFilters = ({
       isCurrentMonth: boolean;
     }[] = [];
 
-    /* ========================= Previous Month ========================= */
+    /* ========================= PREVIOUS MONTH ========================= */
 
     for (
       let index = firstDayWeekIndex - 1;
@@ -142,7 +133,7 @@ const SocialCalendarFilters = ({
       });
     }
 
-    /* ========================= Current Month ========================= */
+    /* ========================= CURRENT MONTH ========================= */
 
     for (
       let day = 1;
@@ -159,7 +150,7 @@ const SocialCalendarFilters = ({
       });
     }
 
-    /* ========================= Next Month ========================= */
+    /* ========================= NEXT MONTH ========================= */
 
     let nextMonthDay = 1;
 
@@ -179,7 +170,7 @@ const SocialCalendarFilters = ({
     return days;
   }, [currentDate]);
 
-  /* ========================= Month Label ========================= */
+  /* ========================= MONTH LABEL ========================= */
 
   const monthLabel = currentDate.toLocaleDateString(
     "en-IN",
@@ -189,7 +180,7 @@ const SocialCalendarFilters = ({
     }
   );
 
-  /* ========================= Previous Month ========================= */
+  /* ========================= PREVIOUS MONTH ========================= */
 
   const handlePreviousMonth = () => {
     onDateChange(
@@ -201,7 +192,7 @@ const SocialCalendarFilters = ({
     );
   };
 
-  /* ========================= Next Month ========================= */
+  /* ========================= NEXT MONTH ========================= */
 
   const handleNextMonth = () => {
     onDateChange(
@@ -213,7 +204,7 @@ const SocialCalendarFilters = ({
     );
   };
 
-  /* ========================= Date Click ========================= */
+  /* ========================= DATE CLICK ========================= */
 
   const handleDateClick = (date: Date) => {
     onDateChange(
@@ -225,13 +216,19 @@ const SocialCalendarFilters = ({
     );
   };
 
+  /* ========================= RENDER ========================= */
+
   return (
     <aside className="w-full rounded-xl border border-slate-200 bg-white">
+
       {/* ========================= HEADER ========================= */}
 
       <div className="border-b border-slate-100 p-4">
+
         <div className="flex items-center justify-between gap-3">
+
           <div className="flex items-center gap-2.5">
+
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-50">
               <Filter
                 size={15}
@@ -249,6 +246,7 @@ const SocialCalendarFilters = ({
                 Filter calendar posts.
               </p>
             </div>
+
           </div>
 
           <button
@@ -263,15 +261,19 @@ const SocialCalendarFilters = ({
               strokeWidth={1.8}
             />
           </button>
+
         </div>
+
       </div>
 
       {/* ========================= MINI CALENDAR ========================= */}
 
       <div className="border-b border-slate-100 px-4 py-4">
-        {/* ========================= MONTH NAVIGATION ========================= */}
+
+        {/* MONTH NAVIGATION */}
 
         <div className="mb-4 flex items-center justify-between">
+
           <button
             type="button"
             onClick={handlePreviousMonth}
@@ -299,11 +301,13 @@ const SocialCalendarFilters = ({
               strokeWidth={1.8}
             />
           </button>
+
         </div>
 
-        {/* ========================= WEEK DAYS ========================= */}
+        {/* WEEK DAYS */}
 
         <div className="mb-1 grid grid-cols-7">
+
           {[
             "S",
             "M",
@@ -320,11 +324,13 @@ const SocialCalendarFilters = ({
               {day}
             </div>
           ))}
+
         </div>
 
-        {/* ========================= DATE GRID ========================= */}
+        {/* DATE GRID */}
 
         <div className="grid grid-cols-7 gap-y-0.5">
+
           {calendarDays.map(
             ({ date, isCurrentMonth }, index) => {
               const isToday = isSameDate(
@@ -358,6 +364,7 @@ const SocialCalendarFilters = ({
                   <span
                     className={[
                       "flex h-6 w-6 items-center justify-center rounded-full text-[9px] transition-all",
+
                       !isCurrentMonth
                         ? "text-slate-300"
                         : "text-slate-600",
@@ -382,12 +389,15 @@ const SocialCalendarFilters = ({
               );
             }
           )}
+
         </div>
+
       </div>
 
       {/* ========================= FILTER BODY ========================= */}
 
       <div className="space-y-5 p-4">
+
         {/* ========================= CLIENT ========================= */}
 
         <FilterSelectField
@@ -395,9 +405,7 @@ const SocialCalendarFilters = ({
           label="Client"
           value={clientId}
           onChange={(event) =>
-            onClientChange(
-              event.target.value
-            )
+            onClientChange(event.target.value)
           }
         >
           <option value="">
@@ -412,6 +420,7 @@ const SocialCalendarFilters = ({
               {client.name}
             </option>
           ))}
+
         </FilterSelectField>
 
         {/* ========================= PLATFORM ========================= */}
@@ -422,9 +431,7 @@ const SocialCalendarFilters = ({
           value={platform}
           onChange={(event) =>
             onPlatformChange(
-              event.target.value as
-                | SocialCalendarPlatform
-                | ""
+              event.target.value as SocialCalendarPlatform | ""
             )
           }
         >
@@ -447,6 +454,7 @@ const SocialCalendarFilters = ({
           <option value="youtube">
             YouTube
           </option>
+
         </FilterSelectField>
 
         {/* ========================= STATUS ========================= */}
@@ -457,9 +465,7 @@ const SocialCalendarFilters = ({
           value={status}
           onChange={(event) =>
             onStatusChange(
-              event.target.value as
-                | SocialCalendarStatus
-                | ""
+              event.target.value as SocialCalendarStatus | ""
             )
           }
         >
@@ -482,6 +488,11 @@ const SocialCalendarFilters = ({
           <option value="published">
             Published
           </option>
+
+          <option value="Overdue">
+            Overdue
+          </option>
+
         </FilterSelectField>
 
         {/* ========================= CONTENT TYPE ========================= */}
@@ -492,9 +503,7 @@ const SocialCalendarFilters = ({
           value={contentType}
           onChange={(event) =>
             onContentTypeChange(
-              event.target.value as
-                | SocialCalendarContentType
-                | ""
+              event.target.value as SocialCalendarContentType | ""
             )
           }
         >
@@ -517,12 +526,15 @@ const SocialCalendarFilters = ({
           <option value="story">
             Story
           </option>
+
         </FilterSelectField>
 
         {/* ========================= CONTENT TYPES LEGEND ========================= */}
 
         <div className="border-t border-slate-100 pt-4">
+
           <div className="mb-3">
+
             <h4 className="text-[10px] font-semibold text-slate-800">
               Content types
             </h4>
@@ -530,9 +542,11 @@ const SocialCalendarFilters = ({
             <p className="mt-0.5 text-[8px] text-slate-400">
               Post content categories
             </p>
+
           </div>
 
           <div className="space-y-2.5">
+
             <ContentTypeLegend
               type="post"
               label="Post"
@@ -552,9 +566,13 @@ const SocialCalendarFilters = ({
               type="story"
               label="Story"
             />
+
           </div>
+
         </div>
+
       </div>
+
     </aside>
   );
 };
@@ -580,6 +598,7 @@ function FilterSelectField({
 }: FilterSelectFieldProps) {
   return (
     <div className="min-w-0">
+
       <label
         htmlFor={id}
         className="block text-[9px] font-medium text-slate-500"
@@ -595,6 +614,7 @@ function FilterSelectField({
       >
         {children}
       </select>
+
     </div>
   );
 }
@@ -622,6 +642,7 @@ function ContentTypeLegend({
 
   return (
     <div className="flex items-center gap-2">
+
       <span
         className={`h-2 w-2 rounded-full ${dotClass[type]}`}
       />
@@ -629,6 +650,7 @@ function ContentTypeLegend({
       <span className="text-[9px] font-medium text-slate-500">
         {label}
       </span>
+
     </div>
   );
 }

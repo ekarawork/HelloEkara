@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -5,6 +6,8 @@ import {
   FileText,
   Hash,
   User,
+  CheckCircle2,
+  Loader2,
 } from "lucide-react";
 
 import {
@@ -18,6 +21,8 @@ import {
 
 interface SocialCalendarPostDetailsProps {
   post: ClientSocialCalendarPost;
+  onApprove: (uuid: string) => void;
+  isApproving?: boolean;
 }
 
 /* ========================= Labels ========================= */
@@ -50,6 +55,7 @@ const statusLabels: Record<
   approved: "Approved",
   scheduled: "Scheduled",
   published: "Published",
+  Overdue: "Overdue",
 };
 
 /* ========================= Content Type Colors ========================= */
@@ -152,6 +158,8 @@ const getStatusClass = (
 
     default:
       return "border-slate-200 bg-slate-50 text-slate-600";
+      case "Overdue":
+  return "border-red-100 bg-red-50 text-red-600";
   }
 };
 
@@ -159,6 +167,8 @@ const getStatusClass = (
 
 export default function SocialCalendarPostDetails({
   post,
+  onApprove,
+  isApproving = false,
 }: SocialCalendarPostDetailsProps) {
   const typeColor =
     contentTypeColor[
@@ -170,13 +180,14 @@ export default function SocialCalendarPostDetails({
       post.content_type
     ];
 
+  const canApprove =
+    post.status === "draft";
+
   return (
     <div className="space-y-5">
       {/* ========================= POST HEADER ========================= */}
 
       <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 p-4">
-        {/* PLATFORM ICON */}
-
         <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#F0F0FF] text-[#2E3192]">
           <CalendarDays
             size={20}
@@ -184,41 +195,26 @@ export default function SocialCalendarPostDetails({
           />
         </div>
 
-        {/* POST INFO */}
-
         <div className="min-w-0">
           <h3 className="truncate text-sm font-semibold text-slate-900">
-            {platformLabels[
-              post.platform
-            ]}
+            {platformLabels[post.platform]}
           </h3>
 
           <p className="truncate text-xs text-slate-400">
-            {contentTypeLabels[
-              post.content_type
-            ]}
+            {contentTypeLabels[post.content_type]}
             {" • "}
-            {formatDate(
-              post.post_date
-            )}
+            {formatDate(post.post_date)}
           </p>
         </div>
-
-        {/* CONTENT TYPE */}
 
         <div
           className="ml-auto shrink-0 rounded-full px-2.5 py-1 text-[10px] font-semibold"
           style={{
             color: typeColor,
-            backgroundColor:
-              typeBackground,
+            backgroundColor: typeBackground,
           }}
         >
-          {
-            contentTypeLabels[
-              post.content_type
-            ]
-          }
+          {contentTypeLabels[post.content_type]}
         </div>
       </div>
 
@@ -228,29 +224,31 @@ export default function SocialCalendarPostDetails({
         <DetailItem
           icon={<CalendarDays size={15} />}
           label="Post date"
-          value={formatDate(
-            post.post_date
-          )}
+          value={formatDate(post.post_date)}
         />
+
+<DetailItem
+  icon={<CalendarDays size={15} />}
+  label="Scheduled at"
+  value={formatDateTime(post.scheduled_at ?? undefined)}
+/>
+
+<DetailItem
+  icon={<CheckCircle2 size={15} />}
+  label="Published at"
+  value={formatDateTime(post.published_at ?? undefined)}
+/>
 
         <DetailItem
           icon={<Hash size={15} />}
           label="Platform"
-          value={
-            platformLabels[
-              post.platform
-            ]
-          }
+          value={platformLabels[post.platform]}
         />
 
         <DetailItem
           icon={<FileText size={15} />}
           label="Content type"
-          value={
-            contentTypeLabels[
-              post.content_type
-            ]
-          }
+          value={contentTypeLabels[post.content_type]}
         />
       </DetailSection>
 
@@ -271,18 +269,64 @@ export default function SocialCalendarPostDetails({
           <span
             className={[
               "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-semibold",
-              getStatusClass(
-                post.status
-              ),
+              getStatusClass(post.status),
             ].join(" ")}
           >
-            {
-              statusLabels[
-                post.status
-              ]
-            }
+            {statusLabels[post.status]}
           </span>
         </div>
+
+        {/* ========================= APPROVE ACTION ========================= */}
+
+        {canApprove && (
+          <div className="border-t border-slate-100 bg-slate-50/50 p-3.5">
+            <div className="mb-3">
+              <p className="text-xs font-semibold text-slate-800">
+                Ready to approve this post?
+              </p>
+
+              <p className="mt-1 text-[11px] leading-5 text-slate-500">
+                Once approved, the post can move forward
+                for scheduling and publishing by the admin.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onApprove(post.uuid)}
+              disabled={isApproving}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#1E3A8A] px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#172F70] focus:outline-none focus:ring-2 focus:ring-blue-200 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isApproving ? (
+                <>
+                  <Loader2
+                    size={15}
+                    className="animate-spin"
+                  />
+                  Approving...
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={15} />
+                  Approve Post
+                </>
+              )}
+            </button>
+          </div>
+        )}
+
+        {post.status === "approved" && (
+          <div className="flex items-center gap-2 border-t border-blue-100 bg-blue-50/50 px-3.5 py-3">
+            <CheckCircle2
+              size={16}
+              className="shrink-0 text-blue-600"
+            />
+
+            <p className="text-[11px] font-medium text-blue-700">
+              You have approved this post.
+            </p>
+          </div>
+        )}
       </DetailSection>
 
       {/* ========================= NOTE ========================= */}
@@ -307,10 +351,7 @@ export default function SocialCalendarPostDetails({
         <DetailItem
           icon={<Hash size={15} />}
           label="Post ID"
-          value={
-            post.uuid ||
-            "Not available"
-          }
+          value={post.uuid || "Not available"}
         />
 
         <DetailItem
@@ -322,17 +363,13 @@ export default function SocialCalendarPostDetails({
         <DetailItem
           icon={<CalendarDays size={15} />}
           label="Created at"
-          value={formatDateTime(
-            post.createdAt
-          )}
+          value={formatDateTime(post.createdAt)}
         />
 
         <DetailItem
           icon={<CalendarDays size={15} />}
           label="Updated at"
-          value={formatDateTime(
-            post.updatedAt
-          )}
+          value={formatDateTime(post.updatedAt)}
         />
       </DetailSection>
     </div>

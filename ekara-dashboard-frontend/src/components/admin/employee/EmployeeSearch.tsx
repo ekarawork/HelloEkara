@@ -1,9 +1,11 @@
+
 "use client";
 
 import {
   Plus,
   Search,
   Trash2,
+  UsersRound,
 } from "lucide-react";
 
 /* ========================= Props ========================= */
@@ -12,6 +14,7 @@ interface EmployeeSearchProps {
   search: string;
   filter: string;
   onAddEmployee?: () => void;
+  onAddTeam?: () => void;
   onClearEmployees?: () => void;
   onSearch?: (value: string) => void;
   onFilterChange?: (value: string) => void;
@@ -40,6 +43,7 @@ export default function EmployeeSearch({
   search,
   filter,
   onAddEmployee,
+  onAddTeam,
   onClearEmployees,
   onSearch,
   onFilterChange,
@@ -65,15 +69,13 @@ export default function EmployeeSearch({
 
         {/* ========================= Employee Actions ========================= */}
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
 
           {/* Clear Employees */}
 
           <button
             type="button"
-            onClick={
-              onClearEmployees
-            }
+            onClick={onClearEmployees}
             title="Clear employees"
             aria-label="Clear employees"
             className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-500 active:scale-[0.98]"
@@ -84,13 +86,28 @@ export default function EmployeeSearch({
             />
           </button>
 
+          {/* Add Team */}
+
+          <button
+            type="button"
+            onClick={onAddTeam}
+            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-[#2E3192] bg-white px-4 text-sm font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:bg-[#2E3192]/5 hover:shadow-md active:scale-[0.98]"
+          >
+            <UsersRound
+              size={17}
+              strokeWidth={1.9}
+            />
+
+            <span>
+              Teams
+            </span>
+          </button>
+
           {/* Add Employee */}
 
           <button
             type="button"
-            onClick={
-              onAddEmployee
-            }
+            onClick={onAddEmployee}
             className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#2E3192] px-4 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#27297f] hover:shadow-md active:scale-[0.98]"
           >
             <Plus
@@ -124,9 +141,7 @@ export default function EmployeeSearch({
             type="text"
             value={search}
             onChange={(event) => {
-              onSearch?.(
-                event.target.value
-              );
+              onSearch?.(event.target.value);
             }}
             placeholder="Search employees..."
             autoComplete="off"
@@ -142,28 +157,18 @@ export default function EmployeeSearch({
           <select
             value={filter}
             onChange={(event) => {
-              onFilterChange?.(
-                event.target.value
-              );
+              onFilterChange?.(event.target.value);
             }}
             className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pr-10 text-sm font-medium text-slate-700 outline-none transition-all focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
           >
-            {filterOptions.map(
-              (option) => (
-                <option
-                  key={
-                    option.value
-                  }
-                  value={
-                    option.value
-                  }
-                >
-                  {
-                    option.label
-                  }
-                </option>
-              )
-            )}
+            {filterOptions.map((option) => (
+              <option
+                key={option.value}
+                value={option.value}
+              >
+                {option.label}
+              </option>
+            ))}
           </select>
 
           {/* Dropdown Icon */}

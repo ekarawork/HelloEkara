@@ -1,14 +1,19 @@
+
 import { socialCalendarApi } from "@/src/api/admin/socialCalendar.api";
 
-import {
+import type {
   CreateSocialCalendarPostPayload,
   SocialCalendarPost,
   SocialCalendarListQuery,
   SocialCalendarListResponseData,
   UpdateSocialCalendarPostPayload,
+  ScheduleSocialCalendarPostPayload,
 } from "@/src/types/admin/socialCalendar.types";
 
-// Create Social Calendar Post
+/* =========================================================
+   CREATE SOCIAL CALENDAR POST
+========================================================= */
+
 const createPost = async (
   payload: CreateSocialCalendarPostPayload
 ): Promise<SocialCalendarPost> => {
@@ -23,7 +28,10 @@ const createPost = async (
   return response.data;
 };
 
-// Get All Social Calendar Posts
+/* =========================================================
+   GET ALL SOCIAL CALENDAR POSTS
+========================================================= */
+
 const getPosts = async (
   query?: SocialCalendarListQuery
 ): Promise<SocialCalendarListResponseData> => {
@@ -38,7 +46,10 @@ const getPosts = async (
   return response.data;
 };
 
-// Get Social Calendar Post Details
+/* =========================================================
+   GET SOCIAL CALENDAR POST DETAILS
+========================================================= */
+
 const getPost = async (
   postUuid: string
 ): Promise<SocialCalendarPost> => {
@@ -53,7 +64,10 @@ const getPost = async (
   return response.data;
 };
 
-// Update Social Calendar Post
+/* =========================================================
+   UPDATE SOCIAL CALENDAR POST
+========================================================= */
+
 const updatePost = async (
   postUuid: string,
   payload: UpdateSocialCalendarPostPayload
@@ -72,7 +86,32 @@ const updatePost = async (
   return response.data;
 };
 
-// Permanently Delete Social Calendar Post
+/* =========================================================
+   SCHEDULE SOCIAL CALENDAR POST
+========================================================= */
+
+const schedulePost = async (
+  postUuid: string,
+  payload: ScheduleSocialCalendarPostPayload
+): Promise<SocialCalendarPost> => {
+  const response = await socialCalendarApi.schedulePost(
+    postUuid,
+    payload
+  );
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message || "Social calendar post scheduling failed."
+    );
+  }
+
+  return response.data;
+};
+
+/* =========================================================
+   DELETE SOCIAL CALENDAR POST
+========================================================= */
+
 const deletePost = async (
   postUuid: string
 ): Promise<boolean> => {
@@ -87,11 +126,34 @@ const deletePost = async (
   return true;
 };
 
-// Export
+/* =========================================================
+   PUBLISH SOCIAL CALENDAR POST
+========================================================= */
+
+const publishPost = async (
+  postUuid: string
+): Promise<SocialCalendarPost> => {
+  const response = await socialCalendarApi.publishPost(postUuid);
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message || "Social calendar post publishing failed."
+    );
+  }
+
+  return response.data;
+};
+
+/* =========================================================
+   EXPORT
+========================================================= */
+
 export const socialCalendarService = {
   createPost,
   getPosts,
   getPost,
   updatePost,
+  schedulePost,
+  publishPost,
   deletePost,
 };

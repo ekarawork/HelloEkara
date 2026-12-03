@@ -14,6 +14,8 @@ import {
   RestoreClientResponse,
   ForceDeleteClientResponse,
   ClientListQuery,
+  StartClientDeleteOtpResponse,
+  ResendClientDeleteOtpResponse,
 } from "@/src/types/admin/client.types";
 
 // Helper - Create Client FormData
@@ -200,10 +202,44 @@ const updateClientStatus = async (
   return response.data;
 };
 
-// Soft Delete Client
-const deleteClient = async (uuid: string): Promise<DeleteClientResponse> => {
+// Start Client Delete OTP
+const startClientDeleteOtp = async (
+  uuid: string
+): Promise<StartClientDeleteOtpResponse> => {
+  const response = await axiosInstance.post<StartClientDeleteOtpResponse>(
+    `/admin/client/delete-otp/${uuid}`
+  );
+
+  return response.data;
+};
+
+// Resend Client Delete OTP
+const resendClientDeleteOtp = async (
+  challenge_token: string
+): Promise<ResendClientDeleteOtpResponse> => {
+  const response = await axiosInstance.post<ResendClientDeleteOtpResponse>(
+    "/admin/client/delete-otp/resend",
+    {
+      challenge_token,
+    }
+  );
+
+  return response.data;
+};
+
+// Verify OTP and Soft Delete Client
+const deleteClient = async (
+  uuid: string,
+  payload: {
+    challenge_token: string;
+    otp: string;
+  }
+): Promise<DeleteClientResponse> => {
   const response = await axiosInstance.delete<DeleteClientResponse>(
-    `/admin/client/trash/${uuid}`
+    `/admin/client/trash/${uuid}`,
+    {
+      data: payload,
+    }
   );
 
   return response.data;
@@ -267,7 +303,12 @@ export const clientApi = {
   getClient,
   updateClient,
   updateClientStatus,
+
+  // Client Delete OTP
+  startClientDeleteOtp,
+  resendClientDeleteOtp,
   deleteClient,
+
   restoreClient,
   forceDeleteClient,
   getTrashClients,

@@ -25,6 +25,12 @@ import useDashboard from "@/src/hooks/client/useDashboard";
 import {
   ClientDashboardData,
 } from "@/src/types/client/dashboard.types";
+import WelcomePopup from "@/src/components/common/WelcomePopup";
+import useWelcome from "@/src/hooks/common/useWelcome";
+
+import {
+  WelcomeData,
+} from "@/src/types/common/welcome.types";
 
 /* =========================================================
    COMPONENT
@@ -42,6 +48,10 @@ export default function ClientDashboardPage() {
     clearError,
   } = useDashboard();
 
+  const {
+  getWelcomeData,
+} = useWelcome();
+
   /* =======================================================
      STATE
   ======================================================= */
@@ -50,6 +60,9 @@ export default function ClientDashboardPage() {
     useState<ClientDashboardData | null>(
       null
     );
+
+    const [welcomeData, setWelcomeData] =
+  useState<WelcomeData | null>(null);
 
   /* =======================================================
      FETCH DASHBOARD
@@ -72,6 +85,28 @@ export default function ClientDashboardPage() {
   useEffect(() => {
     void fetchDashboard();
   }, [fetchDashboard]);
+
+  /* =======================================================
+   FETCH WELCOME DATA
+======================================================= */
+
+useEffect(() => {
+  let isMounted = true;
+
+  const fetchWelcome = async () => {
+    const data = await getWelcomeData("CLIENT");
+
+    if (isMounted && data?.show) {
+      setWelcomeData(data);
+    }
+  };
+
+  void fetchWelcome();
+
+  return () => {
+    isMounted = false;
+  };
+}, [getWelcomeData]);
 
   /* =======================================================
      REFRESH
@@ -106,6 +141,17 @@ export default function ClientDashboardPage() {
         ================================================= */}
 
         <ClientNavbar />
+
+{/* =================================================
+    WELCOME POPUP
+================================================= */}
+
+{welcomeData?.show && (
+  <WelcomePopup
+    data={welcomeData}
+    onClose={() => setWelcomeData(null)}
+  />
+)}
 
         {/* =================================================
             HEADER

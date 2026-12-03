@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -6,6 +7,7 @@ import {
   useEffect,
   useState,
 } from "react";
+
 import { Loader2 } from "lucide-react";
 
 import {
@@ -13,7 +15,6 @@ import {
   CreateSocialCalendarPostPayload,
   SocialCalendarContentType,
   SocialCalendarPlatform,
-  SocialCalendarStatus,
 } from "@/src/types/admin/socialCalendar.types";
 
 /* ========================= TYPES ========================= */
@@ -88,28 +89,6 @@ const CONTENT_TYPE_OPTIONS: {
   },
 ];
 
-const STATUS_OPTIONS: {
-  value: SocialCalendarStatus;
-  label: string;
-}[] = [
-  {
-    value: "draft",
-    label: "Draft",
-  },
-  {
-    value: "approved",
-    label: "Approved",
-  },
-  {
-    value: "scheduled",
-    label: "Scheduled",
-  },
-  {
-    value: "published",
-    label: "Published",
-  },
-];
-
 /* ========================= HELPERS ========================= */
 
 const getTodayDate = (): string => {
@@ -134,6 +113,7 @@ export default function SocialCalendarForm({
   onCancel,
 }: SocialCalendarFormProps) {
   const [clientId, setClientId] = useState<string>("");
+
   const [postDate, setPostDate] =
     useState<string>(getTodayDate());
 
@@ -143,9 +123,6 @@ export default function SocialCalendarForm({
   const [contentType, setContentType] =
     useState<SocialCalendarContentType>("post");
 
-  const [status, setStatus] =
-    useState<SocialCalendarStatus>("draft");
-
   const [note, setNote] = useState<string>("");
 
   const [errors, setErrors] =
@@ -153,34 +130,41 @@ export default function SocialCalendarForm({
 
   /* ========================= INITIALIZE FORM ========================= */
 
-useEffect(() => {
-  if (mode === "edit" && post) {
-    setClientId(String(post.client_id));
+  useEffect(() => {
+    if (mode === "edit" && post) {
+      setClientId(String(post.client_id));
+
+      setPostDate(
+        post.post_date?.slice(0, 10) ||
+          getTodayDate()
+      );
+
+      setPlatform(post.platform);
+
+      setContentType(post.content_type);
+
+      setNote(post.note || "");
+
+      setErrors({});
+
+      return;
+    }
+
+    setClientId("");
 
     setPostDate(
-      post.post_date?.slice(0, 10) ||
-        getTodayDate()
+      defaultPostDate || getTodayDate()
     );
 
-    setPlatform(post.platform);
-    setContentType(post.content_type);
-    setStatus(post.status);
-    setNote(post.note || "");
+    setPlatform("instagram");
+
+    setContentType("post");
+
+    setNote("");
 
     setErrors({});
-    return;
-  }
+  }, [mode, post, defaultPostDate]);
 
-  setClientId("");
-  setPostDate(
-    defaultPostDate || getTodayDate()
-  );
-  setPlatform("instagram");
-  setContentType("post");
-  setStatus("draft");
-  setNote("");
-  setErrors({});
-}, [mode, post, defaultPostDate]);
   /* ========================= VALIDATION ========================= */
 
   const validateForm = (): boolean => {
@@ -206,10 +190,6 @@ useEffect(() => {
         "Content type is required.";
     }
 
-    if (!status) {
-      newErrors.status = "Status is required.";
-    }
-
     if (note.length > 5000) {
       newErrors.note =
         "Note cannot be longer than 5000 characters.";
@@ -233,10 +213,13 @@ useEffect(() => {
 
     const payload: CreateSocialCalendarPostPayload = {
       client_id: Number(clientId),
+
       post_date: postDate,
+
       platform,
+
       content_type: contentType,
-      status,
+
       note: note.trim() || undefined,
     };
 
@@ -266,9 +249,11 @@ useEffect(() => {
       {/* ========================= FORM CONTENT ========================= */}
 
       <div className="space-y-3.5">
+
         {/* ========================= CLIENT + DATE ========================= */}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
           {/* CLIENT */}
 
           <SelectField
@@ -312,11 +297,13 @@ useEffect(() => {
             error={errors.post_date}
             required
           />
+
         </div>
 
         {/* ========================= PLATFORM + CONTENT TYPE ========================= */}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+
           {/* PLATFORM */}
 
           <SelectField
@@ -370,39 +357,15 @@ useEffect(() => {
               </option>
             ))}
           </SelectField>
+
         </div>
-
-        {/* ========================= STATUS ========================= */}
-
-        <SelectField
-          label="Status"
-          name="status"
-          value={status}
-          onChange={(event) => {
-            setStatus(
-              event.target.value as SocialCalendarStatus
-            );
-
-            clearError("status");
-          }}
-          disabled={isLoading}
-          error={errors.status}
-          required
-        >
-          {STATUS_OPTIONS.map((option) => (
-            <option
-              key={option.value}
-              value={option.value}
-            >
-              {option.label}
-            </option>
-          ))}
-        </SelectField>
 
         {/* ========================= NOTE ========================= */}
 
         <div className="min-w-0">
+
           <div className="flex items-center justify-between">
+
             <FormLabel>
               Note
             </FormLabel>
@@ -410,6 +373,7 @@ useEffect(() => {
             <span className="text-[8px] text-slate-400">
               {note.length}/5000
             </span>
+
           </div>
 
           <textarea
@@ -436,11 +400,13 @@ useEffect(() => {
               {errors.note}
             </p>
           )}
+
         </div>
 
         {/* ========================= INFO ========================= */}
 
         <div className="rounded-lg border border-slate-100 bg-slate-50 px-3 py-2.5">
+
           <p className="text-[9px] font-medium text-slate-500">
             Social calendar post
           </p>
@@ -448,15 +414,19 @@ useEffect(() => {
           <p className="mt-1 text-[8px] leading-relaxed text-slate-400">
             {mode === "edit"
               ? "Update the selected social media post details and save the changes."
-              : "Create a social media post for the selected client and manage its publishing status."}
+              : "Create a social media post for the selected client. New posts are automatically saved as drafts."}
           </p>
+
         </div>
+
       </div>
 
       {/* ========================= FOOTER ========================= */}
 
       <div className="sticky bottom-0 mt-3.5 border-t border-slate-100 bg-white px-0 py-3">
+
         <div className="flex items-center justify-end gap-2">
+
           {/* CANCEL */}
 
           <button
@@ -491,8 +461,11 @@ useEffect(() => {
                 ? "Update Post"
                 : "Add Post"}
           </button>
+
         </div>
+
       </div>
+
     </form>
   );
 }
@@ -530,6 +503,7 @@ function FormField({
 }: FormFieldProps) {
   return (
     <div className="min-w-0">
+
       <FormLabel required={required}>
         {label}
       </FormLabel>
@@ -556,6 +530,7 @@ function FormField({
           {error}
         </p>
       )}
+
     </div>
   );
 }
@@ -587,6 +562,7 @@ function SelectField({
 }: SelectFieldProps) {
   return (
     <div className="min-w-0">
+
       <FormLabel required={required}>
         {label}
       </FormLabel>
@@ -611,6 +587,7 @@ function SelectField({
           {error}
         </p>
       )}
+
     </div>
   );
 }
@@ -626,6 +603,7 @@ function FormLabel({
 }) {
   return (
     <label className="block text-[9px] font-medium text-slate-500">
+
       {children}
 
       {required && (
@@ -633,6 +611,7 @@ function FormLabel({
           *
         </span>
       )}
+
     </label>
   );
 }

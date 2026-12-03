@@ -23,13 +23,19 @@ import EmployeeModal from "@/src/components/admin/employee/EmployeeModal";
 import EmployeeSkeleton from "@/src/components/admin/employee/EmployeeSkeleton";
 import EmployeeDetails from "@/src/components/admin/employee/EmployeeDetails";
 import EmployeePagination from "@/src/components/admin/employee/EmployeePagination";
-
+import EmployeeDeleteOtpModal from "@/src/components/admin/employee/EmployeeDeleteOtpModal";
 import useEmployee from "@/src/hooks/admin/useEmployee";
+import EmployeeTabs, {
+  EmployeeTabType,
+} from "@/src/components/admin/employee/EmployeeTabs";
+
+import TeamsPage from "@/src/components/admin/teams/TeamsPage";
 
 import {
   Employee,
   CreateEmployeePayload,
   UpdateEmployeePayload,
+  EmployeeDeleteOtpPayload,
 } from "@/src/types/admin/employee.types";
 
 /* ========================= Page ========================= */
@@ -88,6 +94,11 @@ export default function AdminEmployeePage() {
     setHasLoadedEmployees,
   ] = useState(false);
 
+  /* ========================= Active Tab ========================= */
+
+const [activeTab, setActiveTab] =
+  useState<EmployeeTabType>("employees");
+
   /* ========================= Employee Details ========================= */
 
   const [
@@ -96,6 +107,18 @@ export default function AdminEmployeePage() {
   ] = useState<Employee | null>(
     null
   );
+
+  /* ========================= Employee Delete OTP ========================= */
+
+const [
+  isDeleteOtpModalOpen,
+  setIsDeleteOtpModalOpen,
+] = useState(false);
+
+const [
+  deleteTargetEmployee,
+  setDeleteTargetEmployee,
+] = useState<Employee | null>(null);
 
   const [
     isEmployeeDetailsOpen,
@@ -141,20 +164,25 @@ export default function AdminEmployeePage() {
 
   /* ========================= Employee Hook ========================= */
 
-  const {
-    createEmployee,
-    getEmployees,
-    getEmployee,
-    updateEmployee,
-    updateEmployeeStatus,
-    deleteEmployee,
-    getTrashEmployees,
-    restoreEmployee,
-    forceDeleteEmployee,
-    isLoading,
-    error,
-    clearError,
-  } = useEmployee();
+const {
+  createEmployee,
+  getEmployees,
+  getEmployee,
+  updateEmployee,
+  updateEmployeeStatus,
+
+  // Employee Delete OTP
+  startEmployeeDeleteOtp,
+  resendEmployeeDeleteOtp,
+  deleteEmployee,
+
+  getTrashEmployees,
+  restoreEmployee,
+  forceDeleteEmployee,
+  isLoading,
+  error,
+  clearError,
+} = useEmployee();
 
   /* ========================= Load Employees ========================= */
 
@@ -520,35 +548,80 @@ export default function AdminEmployeePage() {
       ]
     );
 
-  /* ========================= Delete Employee ========================= */
 
-  const handleDeleteEmployee =
-    useCallback(
-      async (
-        employee: Employee
-      ) => {
-        if (!employee.uuid) {
-          return;
-        }
+/* ========================= Open Employee Delete OTP Modal ========================= */
 
-        const deleted =
-          await deleteEmployee(
-            employee.uuid
-          );
+const handleDeleteEmployee = useCallback(
+  (employee: Employee) => {
+    if (!employee.uuid) {
+      return;
+    }
 
-        if (!deleted) {
-          return;
-        }
+    setDeleteTargetEmployee(employee);
+    setIsDeleteOtpModalOpen(true);
+  },
+  []
+);
 
-        /* Refresh employee list */
+/* ========================= Start Employee Delete OTP ========================= */
 
-        await loadEmployees();
-      },
-      [
-        deleteEmployee,
-        loadEmployees,
-      ]
+const handleStartDeleteOtp = useCallback(
+  async (uuid: string) => {
+    return await startEmployeeDeleteOtp(uuid);
+  },
+  [startEmployeeDeleteOtp]
+);
+
+/* ========================= Resend Employee Delete OTP ========================= */
+
+const handleResendDeleteOtp = useCallback(
+  async (challengeToken: string) => {
+    return await resendEmployeeDeleteOtp(
+      challengeToken
     );
+  },
+  [resendEmployeeDeleteOtp]
+);
+
+/* ========================= Verify OTP And Delete Employee ========================= */
+
+const handleVerifyDeleteOtp = useCallback(
+  async (
+    uuid: string,
+    payload: EmployeeDeleteOtpPayload
+  ): Promise<boolean> => {
+    const deleted = await deleteEmployee(
+      uuid,
+      payload
+    );
+
+    if (!deleted) {
+      return false;
+    }
+
+    setIsDeleteOtpModalOpen(false);
+    setDeleteTargetEmployee(null);
+
+    await loadEmployees();
+
+    return true;
+  },
+  [
+    deleteEmployee,
+    loadEmployees,
+  ]
+);
+
+/* ========================= Close Employee Delete OTP Modal ========================= */
+
+const handleCloseDeleteOtpModal = useCallback(
+  () => {
+    setIsDeleteOtpModalOpen(false);
+    setDeleteTargetEmployee(null);
+  },
+  []
+);
+
 
   /* ========================= Close Employee Modal ========================= */
 
@@ -853,71 +926,62 @@ const getEditInitialData =
 
         <AdminNavbar />
 
-        {/* ========================= Main ========================= */}
+{/* ========================= Main ========================= */}
 
-        <main className="w-full">
-          <div className="mx-auto w-full max-w-[1700px] px-4 py-6 sm:px-5 lg:px-6 xl:px-8">
+<main className="w-full">
+  <div className="mx-auto w-full max-w-[1700px] space-y-6 px-4 py-6 sm:px-5 lg:px-6 xl:px-8">
 
-            {!hasLoadedEmployees ? (
-              <EmployeeSkeleton />
-            ) : (
-              <>
-                {/* ========================= Search ========================= */}
+    {/* ========================= Employee / Team Tabs ========================= */}
 
-                <EmployeeSearch
-                  search={search}
-                  filter={filter}
-                  onAddEmployee={
-                    handleAddEmployee
-                  }
-                  onClearEmployees={
-                    handleViewTrash
-                  }
-                  onSearch={
-                    handleSearch
-                  }
-                  onFilterChange={
-                    handleFilterChange
-                  }
-                />
+    <EmployeeTabs
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+    />
 
-                {/* ========================= Employee Table ========================= */}
+    {/* ========================= Employee Module ========================= */}
 
-                <EmployeeTable
-                  employees={
-                    employees
-                  }
-                  onView={
-                    handleViewEmployee
-                  }
-                  onEdit={
-                    handleEditEmployee
-                  }
-                  onDisable={
-                    handleToggleEmployeeStatus
-                  }
-                  onDelete={
-                    handleDeleteEmployee
-                  }
-                />
+    {activeTab === "employees" && (
+      <>
+        {!hasLoadedEmployees ? (
+          <EmployeeSkeleton />
+        ) : (
+          <>
+            <EmployeeSearch
+              search={search}
+              filter={filter}
+              onAddEmployee={handleAddEmployee}
+              onAddTeam={() => setActiveTab("teams")}
+              onClearEmployees={handleViewTrash}
+              onSearch={handleSearch}
+              onFilterChange={handleFilterChange}
+            />
 
-                {/* ========================= Employee Pagination ========================= */}
+            <EmployeeTable
+              employees={employees}
+              onView={handleViewEmployee}
+              onEdit={handleEditEmployee}
+              onDisable={handleToggleEmployeeStatus}
+              onDelete={handleDeleteEmployee}
+            />
 
-                <EmployeePagination
-                  currentPage={
-                    currentPage
-                  }
-                  totalPages={
-                    totalPages
-                  }
-                  onPageChange={
-                    setCurrentPage
-                  }
-                />
-              </>
-            )}
-          </div>
-        </main>
+            <EmployeePagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={setCurrentPage}
+            />
+          </>
+        )}
+      </>
+    )}
+
+    {/* ========================= Team Module ========================= */}
+
+    {activeTab === "teams" && (
+      <TeamsPage />
+    )}
+
+  </div>
+</main>
 
         {/* ================================================================ */}
         {/* EMPLOYEE FORM MODAL */}
@@ -1001,6 +1065,22 @@ const getEditInitialData =
             />
           )}
         </EmployeeModal>
+
+
+{/* ================================================================ */}
+{/* EMPLOYEE DELETE OTP MODAL */}
+{/* ================================================================ */}
+
+<EmployeeDeleteOtpModal
+  isOpen={isDeleteOtpModalOpen}
+  employee={deleteTargetEmployee}
+  isLoading={isLoading}
+  onClose={handleCloseDeleteOtpModal}
+  onSendOtp={handleStartDeleteOtp}
+  onResendOtp={handleResendDeleteOtp}
+  onConfirmDelete={handleVerifyDeleteOtp}
+/>
+
 
         {/* ================================================================ */}
         {/* SOFT DELETED EMPLOYEES MODAL */}

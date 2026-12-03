@@ -1,3 +1,4 @@
+
 "use strict";
 
 const express = require("express");
@@ -47,6 +48,15 @@ router.patch(
     adminSocialCalendarController.updateSocialCalendarPost
 );
 
+/* ========================= Schedule ========================= */
+
+router.patch(
+    "/schedule/:uuid",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    adminSocialCalendarController.scheduleSocialCalendarPost
+);
+
 /* ========================= Delete ========================= */
 
 router.delete(
@@ -54,6 +64,15 @@ router.delete(
     authenticate,
     authorize("SUPER_ADMIN", "ADMIN"),
     adminSocialCalendarController.deleteSocialCalendarPost
+);
+
+/* ========================= Publish ========================= */
+
+router.patch(
+    "/publish/:uuid",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    adminSocialCalendarController.publishSocialCalendarPost
 );
 
 module.exports = router;

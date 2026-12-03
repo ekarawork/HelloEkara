@@ -535,7 +535,7 @@ className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 p
 
                   <div>
                     <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                      Assign Employee
+                      Assign Teams / Employees
                       <span className="ml-1 text-red-500">
                         *
                       </span>

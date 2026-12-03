@@ -1,3 +1,8 @@
+
+/* =========================================================
+   SOCIAL CALENDAR ENUMS
+========================================================= */
+
 // Social Calendar Platform
 export type SocialCalendarPlatform =
   | "instagram"
@@ -10,7 +15,8 @@ export type SocialCalendarStatus =
   | "draft"
   | "approved"
   | "scheduled"
-  | "published";
+  | "published"
+  | "Overdue";
 
 // Social Calendar Content Type
 export type SocialCalendarContentType =
@@ -19,62 +25,110 @@ export type SocialCalendarContentType =
   | "carousel"
   | "story";
 
-// Client information included with social calendar post
+/* =========================================================
+   CLIENT INFORMATION
+========================================================= */
+
 export interface SocialCalendarClient {
   id: number;
   uuid: string;
   name: string;
+  email?: string;
+  user_id?: number;
 }
 
-// User information included with social calendar post
+/* =========================================================
+   USER INFORMATION
+========================================================= */
+
 export interface SocialCalendarUser {
   id: number;
   first_name: string;
   last_name: string;
+  email?: string;
 }
 
-// Social Calendar Post
+/* =========================================================
+   SOCIAL CALENDAR POST
+========================================================= */
+
 export interface SocialCalendarPost {
   id: number;
   uuid: string;
+
   client_id: number;
+
   post_date: string;
+
   platform: SocialCalendarPlatform;
+
   status: SocialCalendarStatus;
+
   content_type: SocialCalendarContentType;
+
   note: string | null;
+
+  scheduled_at: string | null;
+
+  published_at: string | null;
+
+  platform_post_id?: string | null;
+
+  publish_error?: string | null;
+
   created_by: number | null;
+
   updated_by: number | null;
+
   createdAt: string;
+
   updatedAt: string;
 
   client?: SocialCalendarClient;
+
   createdBy?: SocialCalendarUser;
+
   updatedBy?: SocialCalendarUser;
 }
 
-// Create Social Calendar Post Payload
-// Names must match backend field names
+/* =========================================================
+   CREATE SOCIAL CALENDAR POST
+========================================================= */
+
+// Status is automatically set to draft by backend
 export interface CreateSocialCalendarPostPayload {
   client_id: number;
   post_date: string;
   platform: SocialCalendarPlatform;
-  status?: SocialCalendarStatus;
   content_type: SocialCalendarContentType;
   note?: string | null;
 }
 
-// Update Social Calendar Post Payload
+/* =========================================================
+   UPDATE SOCIAL CALENDAR POST
+========================================================= */
+
+// Status and scheduling fields are managed by dedicated APIs
 export interface UpdateSocialCalendarPostPayload {
   client_id?: number;
   post_date?: string;
   platform?: SocialCalendarPlatform;
-  status?: SocialCalendarStatus;
   content_type?: SocialCalendarContentType;
   note?: string | null;
 }
 
-// Social Calendar List Query
+/* =========================================================
+   SCHEDULE SOCIAL CALENDAR POST
+========================================================= */
+
+export interface ScheduleSocialCalendarPostPayload {
+  scheduled_at: string;
+}
+
+/* =========================================================
+   SOCIAL CALENDAR LIST QUERY
+========================================================= */
+
 export interface SocialCalendarListQuery {
   client_id?: number;
   start_date?: string;
@@ -84,13 +138,18 @@ export interface SocialCalendarListQuery {
   content_type?: SocialCalendarContentType;
 }
 
-// Social Calendar List Response Data
+/* =========================================================
+   SOCIAL CALENDAR LIST RESPONSE DATA
+========================================================= */
+
 export interface SocialCalendarListResponseData {
-  count: number;
   rows: SocialCalendarPost[];
 }
 
-// Generic API Response
+/* =========================================================
+   GENERIC API RESPONSE
+========================================================= */
+
 export interface ApiResponse<T> {
   success: boolean;
   statusCode: number;
@@ -100,7 +159,12 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
-// API Responses
+export type PublishSocialCalendarPostResponse =
+  ApiResponse<SocialCalendarPost>;
+
+/* =========================================================
+   API RESPONSES
+========================================================= */
 
 export type CreateSocialCalendarPostResponse =
   ApiResponse<SocialCalendarPost>;
@@ -112,6 +176,9 @@ export type GetSocialCalendarPostsResponse =
   ApiResponse<SocialCalendarListResponseData>;
 
 export type UpdateSocialCalendarPostResponse =
+  ApiResponse<SocialCalendarPost>;
+
+export type ScheduleSocialCalendarPostResponse =
   ApiResponse<SocialCalendarPost>;
 
 export type DeleteSocialCalendarPostResponse =

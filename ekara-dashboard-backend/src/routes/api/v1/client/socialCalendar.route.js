@@ -19,6 +19,14 @@ router.get(
     clientSocialCalendarController.getSocialCalendarDashboard
 );
 
+/* ========================= Approve Social Calendar Post ========================= */
+
+router.patch(
+    "/social-calendar/:uuid/status",
+    clientPortalAuthenticate,
+    clientSocialCalendarController.approveSocialCalendarPost
+);
+
 /* ========================= Export ========================= */
 
 module.exports = router;

@@ -8,7 +8,9 @@ const {
     adminNotificationService,
 } = require("../services/index");
 
-
+const {
+    processOverdueSocialCalendarPosts,
+} = require("../services/admin/adminSocialCalendarOverdue.service");
 const {
     sequelize,
 } = require("../database/models");
@@ -311,22 +313,14 @@ const processReminderLog = async (
 
 
 /* =========================================================
-   PROCESS SCHEDULED REMINDERS
+   PROCESS SCHEDULED PAYMENT REMINDERS
 ========================================================= */
 
-const processScheduledPaymentReminders =
+const processScheduledPaymentRemindersInternal =
     async () => {
 
         try {
-
-            const currentDateTime =
-                new Date();
-
-
-            /*
-             * scheduled_for <= current time
-             * AND status = pending
-             */
+            const currentDateTime = new Date();
 
             const logs =
                 await adminPaymentReminderLogRepository
@@ -334,32 +328,67 @@ const processScheduledPaymentReminders =
                         currentDateTime
                     );
 
-
             if (!logs.length) {
                 return;
             }
-
 
             logger.info(
                 `Payment reminder scheduler found ${logs.length} scheduled reminder(s).`
             );
 
-
             for (const reminderLog of logs) {
-
-                await processReminderLog(
-                    reminderLog
-                );
+                await processReminderLog(reminderLog);
             }
 
         } catch (error) {
-
             logger.error(
                 "Payment reminder scheduler failed.",
                 error
             );
         }
     };
+
+
+/* =========================================================
+   PROCESS ALL SCHEDULED BACKGROUND TASKS
+========================================================= */
+
+let isProcessingScheduledTasks = false;
+
+const processScheduledPaymentReminders =
+    async () => {
+
+        if (isProcessingScheduledTasks) {
+            logger.warn(
+                "Background scheduler skipped: previous execution is still running."
+            );
+            return;
+        }
+
+        isProcessingScheduledTasks = true;
+
+        try {
+
+            // 1. Existing payment reminder processing
+            await processScheduledPaymentRemindersInternal();
+
+            // 2. Social Calendar overdue processing
+            await processOverdueSocialCalendarPosts();
+
+        } catch (error) {
+
+            logger.error(
+                "Background scheduled tasks failed.",
+                error
+            );
+
+        } finally {
+
+            isProcessingScheduledTasks = false;
+
+        }
+    };
+
 
 
 /* =========================================================

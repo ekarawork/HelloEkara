@@ -38,14 +38,15 @@ module.exports = {
       },
 
       role: {
-        type: Sequelize.ENUM(
-          'SUPER_ADMIN',
-          'ADMIN',
-          'EMPLOYEE',
-          'CLIENT'
-        ),
-        allowNull: false,
-        defaultValue: 'CLIENT',
+          type: Sequelize.ENUM(
+              'SUPER_ADMIN',
+              'ADMIN',
+              'EMPLOYEE',
+              'CLIENT',
+              'DATA_ENTRY'
+          ),
+          allowNull: false,
+          defaultValue: 'CLIENT',
       },
 
       status: {
@@ -61,6 +62,17 @@ module.exports = {
       last_login: {
         type: Sequelize.DATE,
         allowNull: true,
+      },
+
+      is_first_login: {
+        type: Sequelize.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
+
+      password_changed_at: {
+          type: Sequelize.DATE,
+          allowNull: true,
       },
 
       failed_login_attempts: {

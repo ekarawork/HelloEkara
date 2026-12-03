@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -7,6 +8,9 @@ import {
   Pencil,
   Trash2,
   User,
+  Clock3,
+  CheckCircle2,
+  AlertCircle,
 } from "lucide-react";
 
 import {
@@ -16,14 +20,21 @@ import {
   SocialCalendarStatus,
 } from "@/src/types/admin/socialCalendar.types";
 
+/* ========================= TYPES ========================= */
+
 interface SocialCalendarDetailsProps {
   post: SocialCalendarPost;
+
   onEdit?: (post: SocialCalendarPost) => void;
+
   onDelete?: (post: SocialCalendarPost) => void;
+
+  onSchedule?: (post: SocialCalendarPost) => void;
+  onPublish?: (post: SocialCalendarPost) => void;
   isLoading?: boolean;
 }
 
-/* ========================= Labels ========================= */
+/* ========================= LABELS ========================= */
 
 const platformLabels: Record<
   SocialCalendarPlatform,
@@ -53,9 +64,10 @@ const statusLabels: Record<
   approved: "Approved",
   scheduled: "Scheduled",
   published: "Published",
+  Overdue: "Overdue",
 };
 
-/* ========================= Content Type Colors ========================= */
+/* ========================= CONTENT TYPE COLORS ========================= */
 
 const contentTypeColor: Record<
   SocialCalendarContentType,
@@ -77,14 +89,16 @@ const contentTypeBg: Record<
   story: "#FFF7E8",
 };
 
-/* ========================= Helpers ========================= */
+/* ========================= HELPERS ========================= */
 
-const formatDate = (date: string): string => {
+const formatDate = (date?: string): string => {
   if (!date) {
     return "Not available";
   }
 
-  const parsedDate = new Date(`${date.slice(0, 10)}T00:00:00`);
+  const parsedDate = new Date(
+    `${date.slice(0, 10)}T00:00:00`
+  );
 
   if (Number.isNaN(parsedDate.getTime())) {
     return date;
@@ -133,6 +147,9 @@ const getStatusClass = (
     case "published":
       return "bg-green-50 text-green-600 border-green-100";
 
+    case "Overdue":
+      return "bg-red-50 text-red-600 border-red-100";
+
     default:
       return "bg-slate-50 text-slate-600 border-slate-200";
   }
@@ -154,12 +171,14 @@ const getClientInitials = (
     .toUpperCase();
 };
 
-/* ========================= Component ========================= */
+/* ========================= COMPONENT ========================= */
 
 export default function SocialCalendarDetails({
   post,
   onEdit,
   onDelete,
+  onSchedule,
+  onPublish,
   isLoading = false,
 }: SocialCalendarDetailsProps) {
   const clientName =
@@ -179,6 +198,11 @@ export default function SocialCalendarDetails({
         }`.trim()
       : "";
 
+  const canSchedule =
+    post.status === "approved";
+const canPublish =
+  post.status === "scheduled" ||
+  post.status === "Overdue";
   return (
     <div className="space-y-5">
 
@@ -217,6 +241,7 @@ export default function SocialCalendarDetails({
         >
           {contentTypeLabels[post.content_type]}
         </div>
+
       </div>
 
       {/* ========================= POST INFORMATION ========================= */}
@@ -275,7 +300,64 @@ export default function SocialCalendarDetails({
 
         </div>
 
+        {/* SCHEDULED DATE */}
+
+        {post.scheduled_at && (
+          <DetailItem
+            icon={<Clock3 size={15} />}
+            label="Scheduled at"
+            value={formatDateTime(post.scheduled_at)}
+          />
+        )}
+
+        {/* PUBLISHED DATE */}
+
+        {post.published_at && (
+          <DetailItem
+            icon={<CheckCircle2 size={15} />}
+            label="Published at"
+            value={formatDateTime(post.published_at)}
+          />
+        )}
+
       </DetailSection>
+
+      {/* ========================= PUBLISHING INFORMATION ========================= */}
+
+      {(post.platform_post_id || post.publish_error) && (
+        <DetailSection title="Publishing Information">
+
+          {post.platform_post_id && (
+            <DetailItem
+              icon={<Hash size={15} />}
+              label="Platform post ID"
+              value={post.platform_post_id}
+            />
+          )}
+
+          {post.publish_error && (
+            <div className="flex items-start gap-3 px-3.5 py-3">
+
+              <AlertCircle
+                size={15}
+                className="mt-0.5 shrink-0 text-red-500"
+              />
+
+              <div className="min-w-0">
+                <p className="text-[10px] text-red-500">
+                  Publishing error
+                </p>
+
+                <p className="mt-1 whitespace-pre-wrap break-words text-xs leading-5 text-red-600">
+                  {post.publish_error}
+                </p>
+              </div>
+
+            </div>
+          )}
+
+        </DetailSection>
+      )}
 
       {/* ========================= NOTE ========================= */}
 
@@ -331,8 +413,43 @@ export default function SocialCalendarDetails({
 
       {/* ========================= ACTIONS ========================= */}
 
-      {(onEdit || onDelete) && (
-        <div className="flex items-center justify-end gap-2 pt-1">
+      {(
+  onEdit ||
+  onDelete ||
+  (onSchedule && canSchedule) ||
+  (onPublish && canPublish)
+) && (
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
+
+          {/* SCHEDULE */}
+
+          {onSchedule && canSchedule && (
+            <button
+              type="button"
+              onClick={() => onSchedule(post)}
+              disabled={isLoading}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#2E3192] px-3 py-2 text-xs font-medium text-white transition hover:bg-[#27297f] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CalendarDays size={13} />
+              Schedule
+            </button>
+          )}
+
+          {/* MARK AS PUBLISHED */}
+
+          {onPublish && canPublish && (
+            <button
+              type="button"
+              onClick={() => onPublish(post)}
+              disabled={isLoading}
+              className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-3 py-2 text-xs font-medium text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <CheckCircle2 size={13} />
+              {isLoading ? "Publishing..." : "Mark as Published"}
+            </button>
+          )}
+          
+          {/* EDIT */}
 
           {onEdit && (
             <button
@@ -345,6 +462,8 @@ export default function SocialCalendarDetails({
               Edit
             </button>
           )}
+
+          {/* DELETE */}
 
           {onDelete && (
             <button

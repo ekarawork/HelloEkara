@@ -13,10 +13,14 @@ var indexRouter = require("./src/routes/index");
 const requestLogger = require("./src/middleware/requestLogger");
 const notFound = require("./src/middleware/notFound");
 const errorHandler = require("./src/middleware/errorHandler");
+const {
+    verifyMailConnection,
+} = require("./src/helpers/mail.helper");
 
 connectDatabase();
 
 var app = express();
+verifyMailConnection();
 
 
 const allowedOrigins = [

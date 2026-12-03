@@ -37,23 +37,27 @@ export default function ProtectedRoute({
       user &&
       !allowedRoles.includes(user.role)
     ) {
-      switch (user.role) {
-        case "SUPER_ADMIN":
-        case "ADMIN":
-          router.replace("/admin/dashboard");
-          break;
+        switch (user.role) {
+          case "SUPER_ADMIN":
+          case "ADMIN":
+            router.replace("/admin/dashboard");
+            break;
 
-        case "CLIENT":
-          router.replace("/client/dashboard");
-          break;
+          case "DATA_ENTRY":
+            router.replace("/data-entry/dashboard");
+            break;
 
-        case "EMPLOYEE":
-          router.replace("/employee/dashboard");
-          break;
+          case "CLIENT":
+            router.replace("/client/dashboard");
+            break;
 
-        default:
-          router.replace("/");
-      }
+          case "EMPLOYEE":
+            router.replace("/employee/dashboard");
+            break;
+
+          default:
+            router.replace("/");
+        }
     }
   }, [
     loading,

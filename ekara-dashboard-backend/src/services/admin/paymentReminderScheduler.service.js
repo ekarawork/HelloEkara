@@ -12,7 +12,11 @@ const {
 const {
     sendHtmlMail,
 } = require("../../helpers/mail.helper");
+const cron = require("node-cron");
 
+const {
+    processOverdueSocialCalendarPosts,
+} = require("./adminSocialCalendarOverdue.service");
 const logger = require("../../utils/winston.util");
 
 /* =========================================================
@@ -259,6 +263,74 @@ const processScheduledReminders =
         };
     };
 
+
+/* =========================================================
+   AUTOMATIC SCHEDULER
+========================================================= */
+
+let schedulerRunning = false;
+
+const startPaymentReminderScheduler = () => {
+    cron.schedule("* * * * *", async () => {
+        if (schedulerRunning) {
+            logger.info(
+                "Scheduler skipped: previous execution is still running."
+            );
+            return;
+        }
+
+        schedulerRunning = true;
+
+        try {
+            /* =========================
+               PAYMENT REMINDERS
+            ========================= */
+
+            try {
+                const result =
+                    await processScheduledReminders();
+
+                logger.info(
+                    "Payment reminder scheduler completed:",
+                    result
+                );
+            } catch (error) {
+                logger.error(
+                    "Payment reminder scheduler failed:",
+                    error
+                );
+            }
+
+            /* =========================
+               SOCIAL CALENDAR OVERDUE
+            ========================= */
+
+            try {
+                await processOverdueSocialCalendarPosts();
+
+                logger.info(
+                    "Social calendar overdue check completed."
+                );
+            } catch (error) {
+                logger.error(
+                    "Social calendar overdue scheduler failed:",
+                    error
+                );
+            }
+
+        } finally {
+            schedulerRunning = false;
+        }
+    });
+
+    logger.info(
+        "Payment reminder and social calendar scheduler started."
+    );
+};
+
+/* Start scheduler when this service is loaded */
+startPaymentReminderScheduler();
+
 /* =========================================================
    EXPORTS
 ========================================================= */
@@ -266,4 +338,5 @@ const processScheduledReminders =
 module.exports = {
     processReminderLog,
     processScheduledReminders,
+    startPaymentReminderScheduler,
 };

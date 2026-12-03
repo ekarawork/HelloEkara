@@ -12,6 +12,8 @@ import {
   EmployeeListResponseData,
   UpdateEmployeePayload,
   UpdateEmployeeStatusPayload,
+  EmployeeDeleteOtpPayload,
+  StartEmployeeDeleteOtpResponseData,
 } from "@/src/types/admin/employee.types";
 
 /* ========================= Hook Return Type ========================= */
@@ -39,8 +41,17 @@ interface UseEmployeeReturn {
     payload: UpdateEmployeeStatusPayload
   ) => Promise<Employee | null>;
 
-  deleteEmployee: (
+  startEmployeeDeleteOtp: (
     uuid: string
+  ) => Promise<StartEmployeeDeleteOtpResponseData | null>;
+
+  resendEmployeeDeleteOtp: (
+    challengeToken: string
+  ) => Promise<boolean>;
+
+  deleteEmployee: (
+    uuid: string,
+    payload: EmployeeDeleteOtpPayload
   ) => Promise<boolean>;
 
   restoreEmployee: (
@@ -328,18 +339,114 @@ const useEmployee = (): UseEmployeeReturn => {
     []
   );
 
-  /* ========================= Soft Delete Employee ========================= */
+
+  /* ========================= Start Employee Delete OTP ========================= */
+
+  const startEmployeeDeleteOtp = useCallback(
+    async (
+      uuid: string
+    ): Promise<StartEmployeeDeleteOtpResponseData | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const data =
+          await employeeService.startEmployeeDeleteOtp(
+            uuid
+          );
+
+        toast.success(
+          "Verification OTP sent",
+          {
+            description:
+              `An OTP has been sent to ${data.email}.`,
+          }
+        );
+
+        return data;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to send employee deletion OTP."
+        );
+
+        setError(message);
+
+        toast.error(
+          "OTP sending failed",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  /* ========================= Resend Employee Delete OTP ========================= */
+
+  const resendEmployeeDeleteOtp = useCallback(
+    async (
+      challengeToken: string
+    ): Promise<boolean> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        await employeeService.resendEmployeeDeleteOtp(
+          challengeToken
+        );
+
+        toast.success(
+          "OTP resent successfully",
+          {
+            description:
+              "A new verification OTP has been sent to the employee's email.",
+          }
+        );
+
+        return true;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to resend employee deletion OTP."
+        );
+
+        setError(message);
+
+        toast.error(
+          "OTP resend failed",
+          {
+            description: message,
+          }
+        );
+
+        return false;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+  /* ========================= Verify OTP And Delete Employee ========================= */
 
   const deleteEmployee = useCallback(
     async (
-      uuid: string
+      uuid: string,
+      payload: EmployeeDeleteOtpPayload
     ): Promise<boolean> => {
       try {
         setIsLoading(true);
         setError(null);
 
         await employeeService.deleteEmployee(
-          uuid
+          uuid,
+          payload
         );
 
         toast.success(
@@ -373,6 +480,7 @@ const useEmployee = (): UseEmployeeReturn => {
     },
     []
   );
+
 
   /* ========================= Restore Employee ========================= */
 
@@ -520,7 +628,12 @@ const useEmployee = (): UseEmployeeReturn => {
     getEmployee,
     updateEmployee,
     updateEmployeeStatus,
+
+    // Employee Delete OTP
+    startEmployeeDeleteOtp,
+    resendEmployeeDeleteOtp,
     deleteEmployee,
+
     restoreEmployee,
     forceDeleteEmployee,
     getTrashEmployees,

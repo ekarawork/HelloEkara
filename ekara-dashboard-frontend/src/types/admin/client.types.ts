@@ -114,6 +114,18 @@ export interface ApiResponse<T> {
 
 // API Responses
 export type CreateClientResponse = ApiResponse<Client>;
+// Client Delete OTP Responses
+export interface StartClientDeleteOtpData {
+  challenge_token: string;
+  email: string;
+  expires_in_minutes: number;
+  resend_cooldown_seconds: number;
+}
+
+export type StartClientDeleteOtpResponse =
+  ApiResponse<StartClientDeleteOtpData>;
+
+export type ResendClientDeleteOtpResponse = ApiResponse<null>;
 export type GetClientResponse = ApiResponse<Client>;
 export type GetClientsResponse = ApiResponse<ClientListResponseData>;
 export type UpdateClientResponse = ApiResponse<Client>;

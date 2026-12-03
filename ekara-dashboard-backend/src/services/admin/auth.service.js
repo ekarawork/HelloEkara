@@ -11,6 +11,7 @@ const {
     verifyRefreshToken,
 } = require("../../utils/jwt");
 const { getDeviceInfo } = require("../../utils/device");
+const firstLoginService = require("./firstLogin.service");
 const {
     MAX_LOGIN_ATTEMPTS,
     ACCOUNT_LOCK_MINUTES,
@@ -106,8 +107,18 @@ const login = async (req, payload) => {
         throw new ApiError(401, "Invalid email or password.");
     }
 
-    // Successful login
-    await authRepository.resetFailedAttempts(user);
+    // First login verification for EMPLOYEE and CLIENT
+    if (
+        ["EMPLOYEE", "CLIENT"].includes(user.role) &&
+        user.is_first_login
+    ) {
+        await authRepository.resetFailedAttempts(user);
+
+        const firstLoginResponse =
+            await firstLoginService.startFirstLogin(req, user, remember_me);
+
+        return firstLoginResponse;
+    }
 
     const jwtPayload = {
         id: user.id,

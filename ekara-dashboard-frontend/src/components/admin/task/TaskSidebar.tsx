@@ -1,5 +1,8 @@
+
 "use client";
+
 import { useState } from "react";
+
 import {
   CheckCircle2,
   ChevronDown,
@@ -7,10 +10,11 @@ import {
   Filter,
   Inbox,
   ListTodo,
-  MoreVertical,
   Plus,
   Search,
   RefreshCw,
+  Maximize2,
+  Minimize2,
 } from "lucide-react";
 
 import TaskSidebarItem, {
@@ -35,37 +39,26 @@ interface TaskSidebarProps {
 
   selectedTaskId?: number | null;
 
-  onTaskSelect?: (
-    taskId: number
-  ) => void;
+  onTaskSelect?: (taskId: number) => void;
 
   onCreateTask?: () => void;
 
   loading?: boolean;
 
-  /* ========================= Backend Pagination ========================= */
-
   currentPage?: number;
-
   totalPages?: number;
-
-  onPageChange?: (
-    page: number
-  ) => void;
-
-  /* ========================= Backend Search / Filter ========================= */
+  onPageChange?: (page: number) => void;
 
   search?: string;
-
-  onSearchChange?: (
-    value: string
-  ) => void;
+  onSearchChange?: (value: string) => void;
 
   activeFilter?: TaskSidebarStatus;
+  onFilterChange?: (filter: TaskSidebarStatus) => void;
 
-  onFilterChange?: (
-    filter: TaskSidebarStatus
-  ) => void;
+  /* ========================= Full Screen ========================= */
+
+  isFullScreen?: boolean;
+  onToggleFullScreen?: () => void;
 }
 
 /* ========================= Component ========================= */
@@ -86,126 +79,112 @@ export default function TaskSidebar({
 
   activeFilter = "ALL",
   onFilterChange,
-}: TaskSidebarProps) {
-  /* ========================= Filter Label ========================= */
 
-  const filterLabel =
-    getFilterLabel(activeFilter);
+  isFullScreen = false,
+  onToggleFullScreen,
+}: TaskSidebarProps) {
+  const filterLabel = getFilterLabel(activeFilter);
 
   /* ========================= Filter Counts ========================= */
 
-  /*
-   * These counts are for the currently
-   * fetched backend page.
-   *
-   * Pagination itself remains backend driven.
-   */
-
   const filterCounts = {
     all: tasks.length,
-
-    todo: tasks.filter(
-      (task) =>
-        task.status === "TODO"
-    ).length,
-
+    todo: tasks.filter((task) => task.status === "TODO").length,
     inProgress: tasks.filter(
-      (task) =>
-        task.status ===
-        "IN_PROGRESS"
+      (task) => task.status === "IN_PROGRESS"
     ).length,
-
     inReview: tasks.filter(
-      (task) =>
-        task.status ===
-        "IN_REVIEW"
+      (task) => task.status === "IN_REVIEW"
     ).length,
-
     completed: tasks.filter(
-      (task) =>
-        task.status ===
-        "COMPLETED"
+      (task) => task.status === "COMPLETED"
     ).length,
   };
 
   /* ========================= Filter Dropdown ========================= */
 
-  const [showFilters, setShowFilters] =
-  useState(false);
+  const [showFilters, setShowFilters] = useState(false);
 
-  const handleFilterChange = (
-    filter: TaskSidebarStatus
-  ) => {
+  const handleFilterChange = (filter: TaskSidebarStatus) => {
     onFilterChange?.(filter);
-
     setShowFilters(false);
   };
 
   /* ========================= Render ========================= */
 
   return (
-<aside className="flex h-full min-h-0 w-full flex-col border-r border-slate-200 bg-white">
-        {/* ========================= Sidebar Header ========================= */}
+<aside
+  className="
+    flex
+    h-full
+    min-h-0
+    w-full
+    min-w-0
+    flex-col
+    border-r
+    border-slate-200
+    bg-white
+  "
+>
+      {/* ========================= Sidebar Header ========================= */}
 
       <div className="shrink-0 border-b border-slate-200 px-4 py-4">
         <div className="flex items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() =>
-              setShowFilters(
-                (prev) => !prev
-              )
-            }
+            onClick={() => setShowFilters((prev) => !prev)}
             disabled={loading}
             className="
-              flex
-              items-center
-              gap-2
-              rounded-lg
-              px-2
-              py-1.5
-              text-sm
-              font-semibold
-              text-slate-700
-              transition
-              hover:bg-slate-50
-              disabled:cursor-not-allowed
-              disabled:opacity-60
+              flex items-center gap-2 rounded-lg
+              px-2 py-1.5 text-sm font-semibold
+              text-slate-700 transition hover:bg-slate-50
+              disabled:cursor-not-allowed disabled:opacity-60
             "
           >
-         <ListTodo
-              size={17}
-              className="text-[#2E3192]"
-            />
+            <ListTodo size={17} className="text-[#2E3192]" />
 
-            <span>
-              {filterLabel}
-            </span>
+            <span>{filterLabel}</span>
 
             <ChevronDown
               size={15}
               className={`text-slate-400 transition-transform ${
-                showFilters
-                  ? "rotate-180"
-                  : ""
+                showFilters ? "rotate-180" : ""
               }`}
             />
           </button>
 
-          {/* <button
+          {/* ========================= Full Screen Button ========================= */}
+
+          <button
             type="button"
+            onClick={onToggleFullScreen}
+           title={
+  isFullScreen
+    ? "Exit workspace full screen"
+    : "View workspace full screen"
+}
+aria-label={
+  isFullScreen
+    ? "Exit workspace full screen"
+    : "View workspace full screen"
+}
             className="
-              rounded-lg
-              p-2
-              text-slate-400
+              flex h-9 w-9 shrink-0 items-center
+              justify-center rounded-lg
+              border border-slate-200
+              bg-white text-slate-500
               transition
-              hover:bg-slate-100
-              hover:text-slate-700
+              hover:border-indigo-200
+              hover:bg-indigo-50
+              hover:text-[#2E3192]
             "
-            aria-label="Task options"
           >
-            <MoreVertical size={18} />
-          </button> */}
+            {isFullScreen ? (
+              <Minimize2 size={17} />
+            ) : (
+              <Maximize2 size={17} />
+            )}
+          </button>
         </div>
 
         {/* ========================= Filter Dropdown ========================= */}
@@ -264,49 +243,33 @@ export default function TaskSidebar({
           </p>
 
           <p className="mt-0.5 text-xs text-slate-500">
-            {tasks.length}{" "}
-            {tasks.length === 1
-              ? "task"
-              : "tasks"}
+            {tasks.length} {tasks.length === 1 ? "task" : "tasks"}
           </p>
         </div>
 
-
-<button
-  type="button"
-  onClick={onCreateTask}
-  disabled={loading}
-  className="
-    inline-flex
-    items-center
-    gap-1.5
-    rounded-lg
-    bg-[#2E3192]
-    px-3
-    py-2
-    text-xs
-    font-semibold
-    text-white
-    shadow-sm
-    transition-all
-    duration-200
-    hover:bg-[#27297f]
-    hover:shadow-md
-    active:scale-[0.98]
-    disabled:cursor-not-allowed
-    disabled:opacity-60
-  "
->
-  <Plus size={15} />
-
-  New Task
-</button>
+        <button
+          type="button"
+          onClick={onCreateTask}
+          disabled={loading}
+          className="
+            inline-flex items-center gap-1.5
+            rounded-lg bg-[#2E3192]
+            px-3 py-2 text-xs font-semibold text-white
+            shadow-sm transition-all duration-200
+            hover:bg-[#27297f] hover:shadow-md
+            active:scale-[0.98]
+            disabled:cursor-not-allowed disabled:opacity-60
+          "
+        >
+          <Plus size={15} />
+          New Task
+        </button>
       </div>
 
       {/* ========================= Task List ========================= */}
 
-<div className="task-scroll min-h-0 flex-1 overflow-y-auto">
-          {loading ? (
+      <div className="task-scroll min-h-0 flex-1 overflow-y-auto">
+        {loading ? (
           <div className="flex h-full min-h-60 flex-col items-center justify-center px-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50">
               <RefreshIcon />
@@ -317,17 +280,13 @@ export default function TaskSidebar({
             </h3>
 
             <p className="mt-1 text-xs leading-5 text-slate-500">
-              Please wait while tasks are
-              being loaded.
+              Please wait while tasks are being loaded.
             </p>
           </div>
         ) : tasks.length === 0 ? (
           <div className="flex h-full min-h-60 flex-col items-center justify-center px-6 text-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100">
-              <Search
-                size={20}
-                className="text-slate-400"
-              />
+              <Search size={20} className="text-slate-400" />
             </div>
 
             <h3 className="mt-4 text-sm font-semibold text-slate-700">
@@ -335,8 +294,7 @@ export default function TaskSidebar({
             </h3>
 
             <p className="mt-1 text-xs leading-5 text-slate-500">
-              Try changing your search
-              or task filter.
+              Try changing your search or task filter.
             </p>
           </div>
         ) : (
@@ -345,15 +303,8 @@ export default function TaskSidebar({
               <TaskSidebarItem
                 key={task.id}
                 task={task}
-                selected={
-                  selectedTaskId ===
-                  task.id
-                }
-                onClick={() =>
-                  onTaskSelect?.(
-                    task.id
-                  )
-                }
+                selected={selectedTaskId === task.id}
+                onClick={() => onTaskSelect?.(task.id)}
               />
             ))}
           </div>
@@ -362,15 +313,13 @@ export default function TaskSidebar({
 
       {/* ========================= Backend Pagination ========================= */}
 
-      {!loading &&
-        tasks.length > 0 &&
-        onPageChange && (
-          <TaskPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            onPageChange={onPageChange}
-          />
-        )}
+      {!loading && tasks.length > 0 && onPageChange && (
+        <TaskPagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={onPageChange}
+        />
+      )}
     </aside>
   );
 }
@@ -433,9 +382,7 @@ function RefreshIcon() {
 
 /* ========================= Filter Label ========================= */
 
-function getFilterLabel(
-  filter: TaskSidebarStatus
-) {
+function getFilterLabel(filter: TaskSidebarStatus) {
   switch (filter) {
     case "TODO":
       return "To Do";

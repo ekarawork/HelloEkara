@@ -9,7 +9,9 @@ const ApiError = require("../../utils/ApiError");
 const {
     sequelize,
 } = require("../../database/models");
-
+const {
+    sendNewTaskEmails,
+} = require("./taskNotification.service");
 const logger = require("../../utils/winston.util");
 
 /* ========================= Helpers ========================= */
@@ -450,16 +452,22 @@ const createTask = async (
 
         await transaction.commit();
 
-        /* ========================= Get Created Task ========================= */
+/* ========================= Get Created Task ========================= */
 
-        const createdTask =
-            await adminTaskRepository.getTaskDetails(
-                task.uuid
-            );
+const createdTask =
+    await adminTaskRepository.getTaskDetails(
+        task.uuid
+    );
 
-        return sanitizeTask(
-            createdTask
-        );
+/* ========================= Send New Task Emails ========================= */
+
+// Send email to all assigned employees
+// Email failure will not affect task creation
+await sendNewTaskEmails(createdTask);
+
+return sanitizeTask(
+    createdTask
+);
     } catch (error) {
         if (
             !transaction.finished
