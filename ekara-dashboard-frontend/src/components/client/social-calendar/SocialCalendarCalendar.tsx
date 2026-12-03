@@ -404,15 +404,16 @@ const SocialCalendarPostPreview = ({
     youtube: "YouTube",
   };
 
-  const statusLabel: Record<
-    SocialCalendarStatus,
-    string
-  > = {
-    draft: "Draft",
-    approved: "Approved",
-    scheduled: "Scheduled",
-    published: "Published",
-  };
+const statusLabel: Record<
+  SocialCalendarStatus,
+  string
+> = {
+  draft: "Draft",
+  approved: "Approved",
+  scheduled: "Scheduled",
+  published: "Published",
+  Overdue: "Overdue",
+};
 
   const contentTypeLabel: Record<
     SocialCalendarContentType,
