@@ -10,6 +10,8 @@ import {
 
 import {
   RefreshCw,
+  ChevronDown,
+  LoaderCircle,
 } from "lucide-react";
 
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
@@ -21,12 +23,14 @@ import TaskSidebar from "@/src/components/employee/task/EmployeeTaskSidebar";
 import TaskChat from "@/src/components/employee/task/EmployeeTaskChat";
 import TaskEmptyState from "@/src/components/employee/task/EmployeeTaskEmptyState";
 import TaskSearch from "@/src/components/employee/task/EmployeeTaskSearch";
+import EmployeeTaskCalendar from "@/src/components/employee/task/EmployeeTaskCalendar";
 import TaskFilters, {
   DEFAULT_TASK_FILTERS,
   EmployeeTaskFiltersValue,
 } from "@/src/components/employee/task/EmployeeTaskFilters";
 import TaskSkeleton from "@/src/components/employee/task/EmployeeTaskSkeleton";
 import TaskPagination from "@/src/components/employee/task/EmployeeTaskPagination";
+import EmployeeTaskOverdueReason from "@/src/components/employee/task/EmployeeTaskOverdueReason";
 
 /* ========================= Hooks ========================= */
 
@@ -67,8 +71,14 @@ interface EmployeeTaskViewModel {
   clientId: number;
   clientName: string;
 
-  status: TaskStatus;
-  priority: Task["priority"];
+// Individual employee assignment
+status: TaskStatus;
+
+// Parent task aggregate
+parentStatus: TaskStatus;
+parentProgress: number;
+
+priority: Task["priority"];
 
   startDate: string;
   dueDate: string;
@@ -111,6 +121,12 @@ const getInitials = (
   return `${parts[0][0]}${
     parts[parts.length - 1][0]
   }`.toUpperCase();
+};
+
+/* ========================= Employee Assignment ========================= */
+
+const getMyAssignment = (task: Task) => {
+  return task.assignments?.[0] ?? null;
 };
 
 /* ========================= Message Mapper ========================= */
@@ -182,7 +198,7 @@ const mapTaskToViewModel = (
     task.messages?.map(
       mapMessageToViewModel
     ) || [];
-
+    const myAssignment = getMyAssignment(task);
   const latestMessage =
     messages.length > 0
       ? messages[messages.length - 1]
@@ -205,7 +221,11 @@ const mapTaskToViewModel = (
       task.client?.name ||
       "Unknown Client",
 
-    status: task.status as TaskStatus,
+    // Individual employee assignment
+status: myAssignment?.status ?? task.status,
+
+// Parent task aggregate
+parentStatus: task.status,
 
     priority: task.priority,
 
@@ -217,9 +237,15 @@ const mapTaskToViewModel = (
       task.estimated_hours || 0
     ),
 
-    progress: Number(
-      task.progress || 0
-    ),
+// Individual employee progress
+progress: Number(
+  myAssignment?.progress ?? 0
+),
+
+// Parent task aggregate progress
+parentProgress: Number(
+  task.progress || 0
+),
 
     createdAt: task.createdAt,
 
@@ -248,12 +274,14 @@ export default function EmployeeTasksPage() {
   /* =======================================================
      Task Hook
   ======================================================== */
-
 const {
   getTasks,
   getTask,
   createMessage,
   uploadAttachment,
+  submitOverdueReason,
+  updateTaskStatus,
+  updateTaskProgress,
   isLoading,
 } = useTask();
   /* =======================================================
@@ -455,6 +483,16 @@ const [workspaceBounds, setWorkspaceBounds] =
     loadSelectedTask,
   ]);
 
+  /* ========================= Selected Employee Assignment ========================= */
+
+const selectedAssignment = useMemo(() => {
+  if (!selectedTask) {
+    return null;
+  }
+
+  return getMyAssignment(selectedTask);
+}, [selectedTask]);
+
   /* =======================================================
      View Models
   ======================================================== */
@@ -559,13 +597,18 @@ const handleWorkspaceFullScreen = useCallback(() => {
     []
   );
 
+  /* ========================= Calendar Task Selection ========================= */
+
+const handleCalendarTaskSelect = useCallback(
+  (task: Task) => {
+    handleSelectTask(task.id);
+  },
+  [handleSelectTask]
+);
+
     /* =======================================================
       Send Message / Attachment
     ======================================================== */
-
-    /* =========================================================
-      Send Message / Attachment
-    ========================================================= */
 
     const handleSendMessage = useCallback(
       async (
@@ -657,6 +700,163 @@ const handleWorkspaceFullScreen = useCallback(() => {
         getTask,
       ]
     );
+
+    /* =======================================================
+   Submit Overdue Reason
+======================================================= */
+
+const handleSubmitOverdueReason = useCallback(
+  async (
+    taskUuid: string,
+    reason: string
+  ): Promise<boolean> => {
+    try {
+      const updatedTask =
+        await submitOverdueReason(
+          taskUuid,
+          { reason }
+        );
+
+      if (!updatedTask) {
+        return false;
+      }
+
+      // Fetch latest task details from backend
+      const refreshedTask =
+        await getTask(taskUuid);
+
+      const latestTask =
+        refreshedTask || updatedTask;
+
+      // Update selected task details
+      setSelectedTask(latestTask);
+
+      // Update sidebar task list
+      setTasks((currentTasks) =>
+        currentTasks.map((task) =>
+          task.uuid === taskUuid
+            ? latestTask
+            : task
+        )
+      );
+
+      return true;
+    } catch (error) {
+      console.error(
+        "Failed to submit overdue reason:",
+        error
+      );
+
+      return false;
+    }
+  },
+  [
+    submitOverdueReason,
+    getTask,
+  ]
+);
+
+
+/* =======================================================
+   Update Individual Assignment Status
+======================================================= */
+
+const handleUpdateAssignmentStatus = useCallback(
+  async (status: TaskStatus) => {
+    if (!selectedTask || !selectedAssignment) {
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+
+      await updateTaskStatus(
+        selectedTask.uuid,
+        { status }
+      );
+
+      const refreshedTask = await getTask(
+        selectedTask.uuid
+      );
+
+      if (refreshedTask) {
+        setSelectedTask(refreshedTask);
+
+        setTasks((currentTasks) =>
+          currentTasks.map((task) =>
+            task.uuid === refreshedTask.uuid
+              ? refreshedTask
+              : task
+          )
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Failed to update assignment status:",
+        error
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  },
+  [
+    selectedTask,
+    selectedAssignment,
+    updateTaskStatus,
+    getTask,
+  ]
+);
+
+/* =======================================================
+   Update Individual Assignment Progress
+======================================================= */
+
+const handleUpdateAssignmentProgress = useCallback(
+  async (progress: number) => {
+    if (!selectedTask || !selectedAssignment) {
+      return;
+    }
+
+    try {
+      setActionLoading(true);
+
+      await updateTaskProgress(
+        selectedTask.uuid,
+        { progress }
+      );
+
+      const refreshedTask = await getTask(
+        selectedTask.uuid
+      );
+
+      if (refreshedTask) {
+        setSelectedTask(refreshedTask);
+
+        setTasks((currentTasks) =>
+          currentTasks.map((task) =>
+            task.uuid === refreshedTask.uuid
+              ? refreshedTask
+              : task
+          )
+        );
+      }
+    } catch (error) {
+      console.error(
+        "Failed to update assignment progress:",
+        error
+      );
+    } finally {
+      setActionLoading(false);
+    }
+  },
+  [
+    selectedTask,
+    selectedAssignment,
+    updateTaskProgress,
+    getTask,
+  ]
+);
+
 
     /* =======================================================
       Refresh
@@ -757,6 +957,11 @@ const handleWorkspaceFullScreen = useCallback(() => {
         label: "Completed",
         className: "bg-emerald-50 text-emerald-600",
         dotClassName: "bg-emerald-500",
+      },
+      OVERDUE: {
+        label: "Overdue",
+        className: "bg-red-50 text-red-600",
+        dotClassName: "bg-red-500",
       },
     };
 
@@ -1008,7 +1213,7 @@ const handleWorkspaceFullScreen = useCallback(() => {
 
                           {/* ========================= Details Content ========================= */}
 
-                          <div className="space-y-5 px-5 py-5">
+                          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5">
                             <div>
                               <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                                 Client
@@ -1030,6 +1235,98 @@ const handleWorkspaceFullScreen = useCallback(() => {
                                   "No description available."}
                               </p>
                             </div>
+
+{/* ========================= Assignment Status ========================= */}
+
+<div>
+  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+    My Assignment Status
+  </p>
+
+  <div className="relative mt-2">
+    <select
+      value={selectedAssignment?.status ?? "TODO"}
+      onChange={(e) =>
+        handleUpdateAssignmentStatus(
+          e.target.value as TaskStatus
+        )
+      }
+      disabled={
+        !selectedAssignment ||
+        actionLoading ||
+        selectedAssignment.status === "OVERDUE" ||
+        selectedAssignment.status === "COMPLETED"
+      }
+      className="
+        w-full
+        appearance-none
+        rounded-xl
+        border
+        border-slate-200
+        bg-white
+        px-3
+        py-2.5
+        pr-10
+        text-sm
+        font-semibold
+        text-slate-700
+        outline-none
+        transition-all
+        focus:border-indigo-400
+        focus:ring-2
+        focus:ring-indigo-100
+        disabled:cursor-not-allowed
+        disabled:bg-slate-50
+        disabled:opacity-70
+      "
+    >
+      <option value="TODO">To Do</option>
+      <option value="IN_PROGRESS">In Progress</option>
+      <option value="IN_REVIEW">In Review</option>
+      <option value="COMPLETED">Completed</option>
+    </select>
+
+    <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+      {actionLoading ? (
+        <LoaderCircle
+          size={16}
+          className="animate-spin text-indigo-600"
+        />
+      ) : (
+        <ChevronDown
+          size={16}
+          className="text-slate-400"
+        />
+      )}
+    </div>
+  </div>
+
+  {selectedAssignment?.status === "OVERDUE" && (
+    <p className="mt-2 text-[11px] text-red-500">
+      This assignment is overdue. Please submit the overdue reason.
+    </p>
+  )}
+
+  {selectedAssignment?.status === "COMPLETED" && (
+    <p className="mt-2 text-[11px] text-emerald-600">
+      This assignment has been completed.
+    </p>
+  )}
+
+  <div className="mt-4 border-t border-slate-100 pt-4">
+    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      Overall Task Status
+    </p>
+
+    <div className="mt-2">
+      <TaskStatusBadge status={selectedTask.status} />
+    </div>
+
+    <p className="mt-2 text-[10px] leading-5 text-slate-400">
+      Overall status is calculated from all employee assignments.
+    </p>
+  </div>
+</div>
 
                             <div className="grid grid-cols-2 gap-4">
                               <div>
@@ -1067,49 +1364,77 @@ const handleWorkspaceFullScreen = useCallback(() => {
                               </p>
                             </div>
 
-                            <div>
-                              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                Status
-                              </p>
+                        {/* ========================= Overdue Reason ========================= */}
 
-                              <div className="mt-2">
-                                <TaskStatusBadge
-                                  status={selectedTask.status}
-                                />
-                              </div>
-                            </div>
+                       {selectedAssignment?.status === "OVERDUE" && (
+                        <div className="rounded-xl border border-red-100 bg-red-50/50 p-4">
+                          <EmployeeTaskOverdueReason
+                            task={selectedTask}
+                            isSubmitting={isLoading}
+                            onSubmit={handleSubmitOverdueReason}
+                          />
+                        </div>
+                      )}
 
-                            <div>
-                              <div className="flex items-center justify-between">
-                                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                  Progress
-                                </p>
+                         
+{/* ========================= My Assignment Progress ========================= */}
 
-                                <p className="text-xs font-semibold text-slate-600">
-                                  {Number(
-                                    selectedTask.progress || 0
-                                  )}
-                                  %
-                                </p>
-                              </div>
+<div>
+  <div className="flex items-center justify-between">
+    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      My Assignment Progress
+    </p>
 
-                              <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
-                                <div
-                                  className="h-full rounded-full bg-[#2E3192] transition-all"
-                                  style={{
-                                    width: `${Math.min(
-                                      100,
-                                      Math.max(
-                                        0,
-                                        Number(
-                                          selectedTask.progress || 0
-                                        )
-                                      )
-                                    )}%`,
-                                  }}
-                                />
-                              </div>
-                            </div>
+    <p className="text-xs font-semibold text-[#2E3192]">
+      {Number(selectedAssignment?.progress || 0)}%
+    </p>
+  </div>
+
+  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+    <div
+      className="h-full rounded-full bg-[#2E3192] transition-all"
+      style={{
+        width: `${Math.min(
+          100,
+          Math.max(
+            0,
+            Number(selectedAssignment?.progress || 0)
+          )
+        )}%`,
+      }}
+    />
+  </div>
+</div>
+
+{/* ========================= Overall Task Progress ========================= */}
+
+<div className="mt-5 border-t border-slate-100 pt-4">
+  <div className="flex items-center justify-between">
+    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      Overall Task Progress
+    </p>
+
+    <p className="text-xs font-semibold text-indigo-600">
+      {Number(selectedTask.progress || 0)}%
+    </p>
+  </div>
+
+  <div className="mt-2 h-2 overflow-hidden rounded-full bg-slate-100">
+    <div
+      className="h-full rounded-full bg-indigo-500 transition-all"
+      style={{
+        width: `${Math.min(
+          100,
+          Math.max(
+            0,
+            Number(selectedTask.progress || 0)
+          )
+        )}%`,
+      }}
+    />
+  </div>
+</div>
+
 
                             <div className="grid grid-cols-2 gap-4">
                               <div>
@@ -1141,6 +1466,7 @@ const handleWorkspaceFullScreen = useCallback(() => {
                       )}
                     </div>
                   )}
+
                   </div>
                 </div>
               )}
@@ -1163,6 +1489,11 @@ const handleWorkspaceFullScreen = useCallback(() => {
               )}
             </div>
           </main>
+
+          <EmployeeTaskCalendar
+  tasks={tasks}
+  onViewTask={handleCalendarTaskSelect}
+/>
         </div>
       </ProtectedRoute>
     );

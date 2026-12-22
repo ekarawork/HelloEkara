@@ -18,12 +18,9 @@ import {
 } from "lucide-react";
 
 import TaskAssignment from "@/src/components/admin/task/TaskAssignment";
-import TaskStatus from "@/src/components/admin/task/TaskStatus";
-
 import type {
   TaskEmployee,
   TaskPriority,
-  TaskStatus as TaskStatusType,
 } from "@/src/types/admin/task.types";
 
 /* ========================= Types ========================= */
@@ -34,11 +31,9 @@ export interface TaskFormData {
   clientId: number | null;
   employeeIds: number[];
   priority: TaskPriority;
-  status: TaskStatusType;
   startDate: string;
   dueDate: string;
   estimatedHours: string;
-  progress: number;
 }
 
 export interface TaskFormClient {
@@ -74,11 +69,9 @@ const DEFAULT_FORM_DATA: TaskFormData = {
   clientId: null,
   employeeIds: [],
   priority: "MEDIUM",
-  status: "TODO",
   startDate: "",
   dueDate: "",
   estimatedHours: "",
-  progress: 0,
 };
 
 /* ========================= Component ========================= */
@@ -214,16 +207,6 @@ export default function TaskForm({
         nextErrors.estimatedHours =
           "Estimated hours must be valid.";
       }
-    }
-
-    /* ========================= Progress ========================= */
-
-    if (
-      formData.progress < 0 ||
-      formData.progress > 100
-    ) {
-      nextErrors.progress =
-        "Progress must be between 0 and 100.";
     }
 
     setErrors(nextErrors);
@@ -569,7 +552,7 @@ className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 p
                 </div>
               </div>
 
-              {/* ========================= Priority & Status ========================= */}
+              {/* ========================= Task Settings ========================= */}
 
               <div>
                 <div className="mb-3 flex items-center gap-2">
@@ -580,90 +563,44 @@ className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 p
                   </h3>
                 </div>
 
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {/* Priority */}
 
-                  {/* Priority */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-slate-700">
+                    Priority
+                  </label>
 
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                      Priority
-                    </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        "LOW",
+                        "MEDIUM",
+                        "HIGH",
+                        "URGENT",
+                      ] as TaskPriority[]
+                    ).map((priority) => {
+                      const active =
+                        formData.priority === priority;
 
-                    <div className="grid grid-cols-2 gap-2">
-                      {(
-                        [
-                          "LOW",
-                          "MEDIUM",
-                          "HIGH",
-                          "URGENT",
-                        ] as TaskPriority[]
-                      ).map(
-                        (
-                          priority
-                        ) => {
-                          const active =
-                            formData.priority ===
-                            priority;
-
-                          return (
-                            <button
-                              key={
-                                priority
-                              }
-                              type="button"
-                              onClick={() =>
-                                updateField(
-                                  "priority",
-                                  priority
-                                )
-                              }
-                              disabled={
-                                isLoading
-                              }
-                              className={`rounded-lg border px-3 py-2 text-[10px] font-medium transition ${
-                                active
-                                  ? getPriorityActiveClass(
-                                      priority
-                                    )
-                                  : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-                              }`}
-                            >
-                              {
-                                priority
-                              }
-                            </button>
-                          );
-                        }
-                      )}
-                    </div>
+                      return (
+                        <button
+                          key={priority}
+                          type="button"
+                          onClick={() =>
+                            updateField("priority", priority)
+                          }
+                          disabled={isLoading}
+                          className={`rounded-lg border px-3 py-2 text-[10px] font-medium transition ${
+                            active
+                              ? getPriorityActiveClass(priority)
+                              : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+                          }`}
+                        >
+                          {priority}
+                        </button>
+                      );
+                    })}
                   </div>
-
-                  {/* Status */}
-
-                  <div>
-                    <label className="mb-1.5 block text-xs font-medium text-slate-700">
-                      Initial Status
-                    </label>
-
-                    <TaskStatus
-                      status={
-                        formData.status
-                      }
-                      onChange={(
-                        status
-                      ) =>
-                        updateField(
-                          "status",
-                          status
-                        )
-                      }
-                      disabled={
-                        isLoading
-                      }
-                      compact
-                    />
-                  </div>
-
                 </div>
               </div>
 
@@ -797,60 +734,6 @@ className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-x
                   </div>
 
                 </div>
-              </div>
-
-              {/* ========================= Progress ========================= */}
-
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <div>
-                    <label className="text-xs font-medium text-slate-700">
-                      Initial Progress
-                    </label>
-
-                    <p className="mt-0.5 text-[10px] text-slate-400">
-                      New tasks normally start
-                      at 0%.
-                    </p>
-                  </div>
-
-                 <span className="text-xs font-semibold text-[#2E3192]">
-  {formData.progress}%
-</span>
-                </div>
-
-                <input
-                  type="range"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={
-                    formData.progress
-                  }
-                  onChange={(
-                    event
-                  ) =>
-                    updateField(
-                      "progress",
-                      Number(
-                        event.target
-                          .value
-                      )
-                    )
-                  }
-                  disabled={
-                    isLoading
-                  }
-                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-[#2E3192]"
-                />
-
-                {errors.progress && (
-                  <p className="mt-1 text-[10px] text-red-500">
-                    {
-                      errors.progress
-                    }
-                  </p>
-                )}
               </div>
 
             </div>

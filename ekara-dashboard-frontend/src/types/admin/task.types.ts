@@ -6,8 +6,15 @@ export type TaskStatus =
   | "TODO"
   | "IN_PROGRESS"
   | "IN_REVIEW"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "OVERDUE";
 
+/* ========================= Overdue Review Status ========================= */
+
+export type OverdueReviewStatus =
+  | "PENDING"
+  | "VALID"
+  | "INVALID";
 /* ========================= Task Priority ========================= */
 
 export type TaskPriority =
@@ -84,6 +91,9 @@ export interface TaskUser {
 
 /* ========================= Task Assignment ========================= */
 
+
+/* ========================= Task Assignment ========================= */
+
 export interface TaskAssignment {
   id: number;
   uuid: string;
@@ -95,13 +105,36 @@ export interface TaskAssignment {
 
   assigned_at: string;
 
+  // Individual Employee Workflow
+  status: TaskStatus;
+
+  progress: number;
+
+  completed_at: string | null;
+
+  // Overdue Reason
+  overdue_reason?: string | null;
+
+  overdue_reason_submitted_at?: string | null;
+
+  overdue_review_status?: OverdueReviewStatus | null;
+
+  overdue_admin_remark?: string | null;
+
+  overdue_reviewed_by?: number | null;
+
+  overdue_reviewed_at?: string | null;
+
   createdAt: string;
   updatedAt: string;
 
   employee?: TaskEmployee;
 
   assignedBy?: TaskUser | null;
+
+  overdueReviewedBy?: TaskUser | null;
 }
+
 
 /* ========================= Task Message Attachment ========================= */
 
@@ -266,7 +299,6 @@ export interface TaskListItem {
   updatedAt: string;
 }
 
-/* ========================= Create Task Payload ========================= */
 
 /* ========================= Create Task Payload ========================= */
 
@@ -281,18 +313,31 @@ export interface TaskCreatePayload {
 
   priority?: TaskPriority;
 
-  status?: TaskStatus;
+  start_date?: string | null;
+
+  due_date?: string | null;
+
+  estimated_hours?: number | null;
+}
+
+
+/* ========================= Monthly Task Item ========================= */
+
+export interface MonthlyTaskItem {
+  title: string;
+
+  description?: string | null;
+
+  priority?: TaskPriority;
 
   start_date?: string | null;
 
   due_date?: string | null;
 
   estimated_hours?: number | null;
-
-  progress?: number;
 }
 
-/* ========================= Update Task Payload ========================= */
+
 
 /* ========================= Update Task Payload ========================= */
 
@@ -307,16 +352,30 @@ export interface TaskUpdatePayload {
 
   priority?: TaskPriority;
 
-  status?: TaskStatus;
-
   start_date?: string | null;
 
   due_date?: string | null;
 
   estimated_hours?: number | null;
-
-  progress?: number;
 }
+
+
+/* ========================= Create Monthly Tasks Payload ========================= */
+
+export interface MonthlyTaskCreatePayload {
+  // Selected month in YYYY-MM format
+  month: string;
+
+  // Common client for all tasks
+  client_id: number;
+
+  // Common employees assigned to all tasks
+  employee_ids: number[];
+
+  // Multiple task entries
+  tasks: MonthlyTaskItem[];
+}
+
 
 /* ========================= Update Task Priority ========================= */
 
@@ -324,16 +383,21 @@ export interface TaskPriorityUpdatePayload {
   priority: TaskPriority;
 }
 
-/* ========================= Update Task Status ========================= */
-
-export interface TaskStatusUpdatePayload {
-  status: TaskStatus;
-}
-
 /* ========================= Task Assignment Payload ========================= */
 
 export interface TaskAssignmentPayload {
   employee_id: number;
+}
+
+/* ========================= Overdue Reason Review Payload ========================= */
+
+export interface OverdueReasonReviewPayload {
+  review_status: Exclude<
+    OverdueReviewStatus,
+    "PENDING"
+  >;
+
+  admin_remark?: string | null;
 }
 
 /* ========================= Create Task Message Payload ========================= */
@@ -575,6 +639,13 @@ export interface ApiResponse<T> {
 export type CreateTaskResponse =
   ApiResponse<Task>;
 
+
+/* ========================= Monthly Task API Response ========================= */
+
+export type CreateMonthlyTasksResponse =
+  ApiResponse<Task[]>;
+
+  
 export type GetTaskResponse =
   ApiResponse<Task>;
 
@@ -586,10 +657,7 @@ export type UpdateTaskResponse =
 
 export type UpdateTaskPriorityResponse =
   ApiResponse<Task>;
-
-export type UpdateTaskStatusResponse =
-  ApiResponse<Task>;
-
+  
 export type DeleteTaskResponse =
   ApiResponse<null>;
 
@@ -644,6 +712,9 @@ export type GetTaskMessageCountByTypeResponse =
     Record<TaskMessageType, number>
   >;
 
+  export type ReviewOverdueReasonResponse =
+  ApiResponse<TaskAssignment>;
+  
 /* ========================= Task Attachment Responses ========================= */
 
 export type UploadTaskAttachmentResponse =

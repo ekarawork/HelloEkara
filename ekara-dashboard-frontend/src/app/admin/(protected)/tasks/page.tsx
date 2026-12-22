@@ -36,7 +36,7 @@ import TaskPagination from "@/src/components/admin/task/TaskPagination";
 import TaskForm, {
   TaskFormData,
 } from "@/src/components/admin/task/TaskForm";
-
+import MonthlyTaskForm from "@/src/components/admin/task/MonthlyTaskForm";
 import TaskDetailsModal, {
   TaskDetailsModalData,
 } from "@/src/components/admin/task/TaskDetailsModal";
@@ -57,7 +57,9 @@ import {
 import {
   TaskChatHeaderData,
 } from "@/src/components/admin/task/TaskChatHeader";
-
+import TaskCalendar, {
+  TaskCalendarItem,
+} from "@/src/components/admin/task/TaskCalendar";
 import useTask from "@/src/hooks/admin/useTask";
 import useClient from "@/src/hooks/admin/useClient";
 import useEmployee from "@/src/hooks/admin/useEmployee";
@@ -69,6 +71,8 @@ import type {
   TaskMessage,
   TaskStatus,
   TaskPriority,
+  OverdueReasonReviewPayload,
+    MonthlyTaskCreatePayload,
 } from "@/src/types/admin/task.types";
 
 import taskApi from "@/src/api/admin/task.api";
@@ -420,14 +424,15 @@ const {
   getTask,
   getMessages,
   createTask,
+    createMonthlyTasks,
   updateTask,
-  updateTaskStatus,
   deleteTask,
   getTrashTasks,
   restoreTask,
   forceDeleteTask,
   createMessage,
   uploadAttachment,
+  reviewOverdueReason,
   isLoading,
 } = useTask();
 
@@ -506,6 +511,11 @@ const [isDeletingTask, setIsDeletingTask] =
 
 const [isAssigningEmployee, setIsAssigningEmployee] =
   useState(false);
+
+  const [
+  reviewingAssignmentId,
+  setReviewingAssignmentId,
+] = useState<number | null>(null);
     /* =======================================================
    Trash
 ======================================================== */
@@ -555,6 +565,8 @@ const [
   const [detailsModalOpen, setDetailsModalOpen] =
     useState(false);
 
+    const [monthlyTaskModalOpen, setMonthlyTaskModalOpen] =
+  useState(false);
     
   /* =======================================================
      Master Data State
@@ -1054,64 +1066,6 @@ const handleSendMessage = async (
 };
 
 /* =======================================================
-   Status Change
-======================================================== */
-
-const handleStatusChange =
-  useCallback(
-    async (
-      status: TaskStatus
-    ) => {
-      if (!selectedTask) {
-        return;
-      }
-
-      const updated =
-        await updateTaskStatus(
-          selectedTask.uuid,
-          {
-            status,
-          }
-        );
-
-      if (!updated) {
-        return;
-      }
-
-      /*
-       * Update selected task immediately
-       */
-      setSelectedTask(updated);
-
-      /*
-       * Update current sidebar task immediately
-       */
-      setTasks(
-        (currentTasks) =>
-          currentTasks.map(
-            (task) =>
-              task.id === updated.id
-                ? updated
-                : task
-          )
-      );
-
-      /*
-       * Refresh backend pagination/filter state
-       *
-       * This is important because the task may no longer
-       * belong to the currently selected status filter.
-       */
-      await loadTasks(false);
-    },
-    [
-      selectedTask,
-      updateTaskStatus,
-      loadTasks,
-    ]
-  );
-
-/* =======================================================
    Delete Task
 ======================================================== */
 
@@ -1349,37 +1303,17 @@ useEffect(() => {
         try {
           const created =
             await createTask({
-              title:
-                data.title,
-
-              description:
-                data.description,
-
-              client_id:
-                Number(data.clientId),
-
-              employee_ids:
-                data.employeeIds,
-
-              priority:
-                data.priority,
-
-              status:
-                data.status,
-
-              start_date:
-                data.startDate,
-
-              due_date:
-                data.dueDate,
-
+              title: data.title,
+              description: data.description,
+              client_id: Number(data.clientId),
+              employee_ids: data.employeeIds,
+              priority: data.priority,
+              start_date: data.startDate,
+              due_date: data.dueDate,
               estimated_hours:
                 data.estimatedHours === ""
                   ? null
                   : Number(data.estimatedHours),
-
-              progress:
-                data.progress,
             });
 
           if (!created) {
@@ -1447,6 +1381,72 @@ useEffect(() => {
       ]
     );
 
+    /* =======================================================
+   Create Monthly Tasks
+======================================================= */
+
+const handleCreateMonthlyTasks = useCallback(
+  async (
+    data: MonthlyTaskCreatePayload
+  ) => {
+    setActionLoading(true);
+
+    try {
+      const createdTasks =
+        await createMonthlyTasks(data);
+
+      if (!createdTasks || createdTasks.length === 0) {
+        return;
+      }
+
+      setMonthlyTaskModalOpen(false);
+
+      // Refresh task list
+      await loadTasks(false);
+
+      // Select first created task
+      const firstCreatedTask = createdTasks[0];
+
+      setSelectedTaskId(firstCreatedTask.id);
+
+      // Load complete task details
+      const detail = await getTask(
+        firstCreatedTask.uuid
+      );
+
+      if (detail) {
+        setSelectedTask(detail);
+
+        setTasks((currentTasks) => {
+          const exists = currentTasks.some(
+            (task) => task.id === detail.id
+          );
+
+          if (exists) {
+            return currentTasks.map((task) =>
+              task.id === detail.id
+                ? detail
+                : task
+            );
+          }
+
+          return [
+            detail,
+            ...currentTasks,
+          ];
+        });
+      }
+    } finally {
+      setActionLoading(false);
+    }
+  },
+  [
+    createMonthlyTasks,
+    loadTasks,
+    getTask,
+  ]
+);
+
   /* =======================================================
      Edit Task
   ======================================================== */
@@ -1484,9 +1484,6 @@ useEffect(() => {
                 priority:
                   data.priority,
 
-                status:
-                  data.status,
-
                 start_date:
                   data.startDate,
 
@@ -1497,9 +1494,6 @@ useEffect(() => {
                   data.estimatedHours === ""
                     ? null
                     : Number(data.estimatedHours),
-
-                progress:
-                  data.progress,
               }
             );
 
@@ -1583,6 +1577,96 @@ const handleAssignEmployee = async (
     );
   } finally {
     setIsAssigningEmployee(false);
+  }
+};
+
+/* =======================================================
+   Task Calendar Handlers
+======================================================= */
+
+// Add task from calendar date
+const handleAddTask = useCallback(
+  (taskDate: string) => {
+    setCreateModalOpen(true);
+  },
+  []
+);
+
+// View task from calendar
+const handleViewTask = useCallback(
+  (calendarTask: TaskCalendarItem) => {
+    const matchedTask = tasks.find(
+      (task) => task.uuid === calendarTask.uuid
+    );
+
+    if (!matchedTask) {
+      return;
+    }
+
+    setSelectedTaskId(matchedTask.id);
+
+    setIsSidebarFullScreen(false);
+    setWorkspaceBounds(null);
+  },
+  [tasks]
+);
+
+/* =======================================================
+   Review Overdue Reason
+======================================================= */
+
+const handleReviewOverdueReason = async (
+  assignmentId: number,
+  payload: OverdueReasonReviewPayload
+): Promise<boolean> => {
+  if (!selectedTask) {
+    return false;
+  }
+
+  try {
+    setReviewingAssignmentId(assignmentId);
+
+    const reviewed =
+      await reviewOverdueReason(
+        selectedTask.uuid,
+        assignmentId,
+        payload
+      );
+
+    if (!reviewed) {
+      return false;
+    }
+
+    /*
+     * Refresh complete task details
+     * so reviewer and review status are updated.
+     */
+
+    const refreshedTask =
+      await getTask(selectedTask.uuid);
+
+    if (refreshedTask) {
+      setSelectedTask(refreshedTask);
+
+      setTasks((currentTasks) =>
+        currentTasks.map((task) =>
+          task.id === refreshedTask.id
+            ? refreshedTask
+            : task
+        )
+      );
+    }
+
+    return true;
+  } catch (error) {
+    console.error(
+      "Failed to review overdue reason:",
+      error
+    );
+
+    return false;
+  } finally {
+    setReviewingAssignmentId(null);
   }
 };
   /* =======================================================
@@ -1765,9 +1849,6 @@ const chatHeaderData:
         priority:
           selectedTaskViewModel.priority,
 
-        status:
-          selectedTaskViewModel.status,
-
         startDate:
           selectedTaskViewModel.startDate,
 
@@ -1776,9 +1857,6 @@ const chatHeaderData:
 
         estimatedHours:
           selectedTaskViewModel.estimatedHours.toString(),
-
-        progress:
-          selectedTaskViewModel.progress,
       }
     : undefined;
 /* =======================================================
@@ -1968,7 +2046,39 @@ const detailsData:
     strokeWidth={1.8}
   />
 </button>
+<button
+  type="button"
+  onClick={() =>
+    setMonthlyTaskModalOpen(true)
+  }
+  disabled={masterDataLoading}
+  className="
+    inline-flex
+    items-center
+    gap-2
+    rounded-xl
+    border
+    border-[#2E3192]
+    bg-white
+    px-4
+    py-2.5
+    text-sm
+    font-medium
+    text-[#2E3192]
+    shadow-sm
+    transition-all
+    duration-200
+    hover:bg-indigo-50
+    hover:shadow-md
+    active:scale-[0.98]
+    disabled:cursor-not-allowed
+    disabled:opacity-60
+  "
+>
+  <ClipboardList size={17} />
 
+  Monthly Tasks
+</button>
 <button
   type="button"
   onClick={() =>
@@ -2174,18 +2284,18 @@ const detailsData:
       {!selectedTask ? (
         <TaskEmptyState type="no-selection" />
       ) : (
-        <TaskDetails
+       <TaskDetails
           task={selectedTask}
           onEdit={() => {
             setEditModalOpen(true);
           }}
           onDelete={handleDeleteTask}
-          onStatusChange={handleStatusChange}
-          isUpdatingStatus={actionLoading}
           isDeleting={isDeletingTask}
           availableEmployees={employeeOptions}
           onAssignEmployee={handleAssignEmployee}
           isAssigningEmployee={isAssigningEmployee}
+          onReviewOverdueReason={handleReviewOverdueReason}
+          reviewingAssignmentId={reviewingAssignmentId}
         />
       )}
     </div>
@@ -2353,6 +2463,24 @@ const detailsData:
           />
         )}
 
+{/* =====================================================
+    Monthly Tasks Modal
+====================================================== */}
+
+{monthlyTaskModalOpen && (
+  <MonthlyTaskForm
+    clients={clientOptions}
+    employees={employeeOptions}
+    isLoading={actionLoading}
+    onClose={() => {
+      if (!actionLoading) {
+        setMonthlyTaskModalOpen(false);
+      }
+    }}
+    onSubmit={handleCreateMonthlyTasks}
+  />
+)}
+
         {/* Edit Task Modal */}
        {editModalOpen && (
         <TaskForm
@@ -2378,9 +2506,14 @@ const detailsData:
           onEdit={() => {setDetailsModalOpen(false);
                         setEditModalOpen(true);
             }}
-          onStatusChange={handleStatusChange}
         />
+        <TaskCalendar
+  tasks={tasks}
+  onAddTask={handleAddTask}
+  onViewTask={handleViewTask}
+/>
       </div>
+      
     </ProtectedRoute>
   );
 }

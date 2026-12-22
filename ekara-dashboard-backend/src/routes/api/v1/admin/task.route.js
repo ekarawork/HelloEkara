@@ -59,15 +59,6 @@ router.patch(
     adminTaskController.updateTaskPriority
 );
 
-/* ========================= Update Task Status ========================= */
-
-router.patch(
-    "/status/:uuid",
-    authenticate,
-    authorize("SUPER_ADMIN", "ADMIN"),
-    adminTaskController.updateTaskStatus
-);
-
 /* ========================= Soft Delete Task ========================= */
 
 router.delete(
@@ -130,5 +121,29 @@ router.get(
     authorize("SUPER_ADMIN", "ADMIN"),
     adminTaskController.getTaskAssignments
 );
+
+/* ========================= Review Overdue Reason ========================= */
+
+/*
+   PATCH /admin/tasks/:uuid/assignments/:assignment_id/overdue-review
+*/
+
+router.patch(
+    "/:uuid/assignments/:assignment_id/overdue-review",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    adminTaskController.reviewOverdueReason
+);
+
+
+/* ========================= Create Monthly Tasks ========================= */
+
+router.post(
+    "/monthly",
+    authenticate,
+    authorize("SUPER_ADMIN", "ADMIN"),
+    adminTaskController.createMonthlyTasks
+);
+
 
 module.exports = router;

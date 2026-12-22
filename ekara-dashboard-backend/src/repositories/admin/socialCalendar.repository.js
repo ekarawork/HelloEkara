@@ -5,8 +5,10 @@ const { Op } = require("sequelize");
 
 const {
     social_calendar_post,
+    social_calendar_post_media,
     client,
     user,
+    client_social_account,
 } = require("../../database/models");
 
 /* ========================= Social Calendar Post ========================= */
@@ -54,6 +56,58 @@ const deleteSocialCalendarPost = async (
     });
 };
 
+/* ========================= Social Calendar Post Media ========================= */
+
+// Create single media record
+const createSocialCalendarPostMedia = async (
+    payload,
+    transaction
+) => {
+    return await social_calendar_post_media.create(payload, {
+        transaction,
+    });
+};
+
+// Create multiple media records
+const bulkCreateSocialCalendarPostMedia = async (
+    payload,
+    transaction
+) => {
+    return await social_calendar_post_media.bulkCreate(payload, {
+        transaction,
+    });
+};
+
+// Find media records by post ID
+const getSocialCalendarPostMedia = async (
+    socialCalendarPostId,
+    transaction
+) => {
+    return await social_calendar_post_media.findAll({
+        where: {
+            social_calendar_post_id: socialCalendarPostId,
+        },
+        order: [
+            ["sort_order", "ASC"],
+            ["id", "ASC"],
+        ],
+        transaction,
+    });
+};
+
+// Delete all media records belonging to a post
+const deleteSocialCalendarPostMedia = async (
+    socialCalendarPostId,
+    transaction
+) => {
+    return await social_calendar_post_media.destroy({
+        where: {
+            social_calendar_post_id: socialCalendarPostId,
+        },
+        transaction,
+    });
+};
+
 /* ========================= Social Calendar List ========================= */
 
 const getSocialCalendarPosts = async ({
@@ -66,12 +120,10 @@ const getSocialCalendarPosts = async ({
 }) => {
     const where = {};
 
-    // Client filter
     if (client_id) {
         where.client_id = client_id;
     }
 
-    // Date range filter
     if (start_date && end_date) {
         where.post_date = {
             [Op.between]: [start_date, end_date],
@@ -86,17 +138,14 @@ const getSocialCalendarPosts = async ({
         };
     }
 
-    // Platform filter
     if (platform) {
         where.platform = platform;
     }
 
-    // Status filter
     if (status) {
         where.status = status;
     }
 
-    // Content type filter
     if (content_type) {
         where.content_type = content_type;
     }
@@ -114,6 +163,46 @@ const getSocialCalendarPosts = async ({
                     "uuid",
                     "name",
                     "email",
+                ],
+            },
+            {
+                model: client_social_account,
+                as: "socialAccount",
+                required: false,
+                attributes: [
+                    "id",
+                    "uuid",
+                    "platform",
+                    "platform_user_id",
+                    "username",
+                    "display_name",
+                    "profile_url",
+                    "profile_picture_url",
+                    "status",
+                    "is_primary",
+                ],
+            },
+            {
+                model: social_calendar_post_media,
+                as: "media",
+                required: false,
+                separate: true,
+                attributes: [
+                    "id",
+                    "uuid",
+                    "social_calendar_post_id",
+                    "media_type",
+                    "file_url",
+                    "public_id",
+                    "mime_type",
+                    "file_size",
+                    "sort_order",
+                    "createdAt",
+                    "updatedAt",
+                ],
+                order: [
+                    ["sort_order", "ASC"],
+                    ["id", "ASC"],
                 ],
             },
         ],
@@ -143,7 +232,25 @@ const getSocialCalendarPostDetails = async (id) => {
                     "user_id",
                 ],
             },
-
+            {
+                model: client_social_account,
+                as: "socialAccount",
+                required: false,
+                attributes: [
+                    "id",
+                    "uuid",
+                    "platform",
+                    "platform_user_id",
+                    "username",
+                    "display_name",
+                    "profile_url",
+                    "profile_picture_url",
+                    "status",
+                    "is_primary",
+                    "connected_at",
+                    "last_synced_at",
+                ],
+            },
             {
                 model: user,
                 as: "createdBy",
@@ -155,7 +262,6 @@ const getSocialCalendarPostDetails = async (id) => {
                     "email",
                 ],
             },
-
             {
                 model: user,
                 as: "updatedBy",
@@ -165,6 +271,29 @@ const getSocialCalendarPostDetails = async (id) => {
                     "first_name",
                     "last_name",
                     "email",
+                ],
+            },
+            {
+                model: social_calendar_post_media,
+                as: "media",
+                required: false,
+                separate: true,
+                attributes: [
+                    "id",
+                    "uuid",
+                    "social_calendar_post_id",
+                    "media_type",
+                    "file_url",
+                    "public_id",
+                    "mime_type",
+                    "file_size",
+                    "sort_order",
+                    "createdAt",
+                    "updatedAt",
+                ],
+                order: [
+                    ["sort_order", "ASC"],
+                    ["id", "ASC"],
                 ],
             },
         ],
@@ -178,13 +307,11 @@ const getScheduledPostsForPublishing = async (currentDate = new Date()) => {
     return await social_calendar_post.findAll({
         where: {
             status: "scheduled",
-
             scheduled_at: {
                 [Op.lte]: currentDate,
                 [Op.not]: null,
             },
         },
-
         order: [
             ["scheduled_at", "ASC"],
             ["id", "ASC"],
@@ -199,13 +326,11 @@ const getOverduePosts = async (currentDate = new Date()) => {
     return await social_calendar_post.findAll({
         where: {
             status: "scheduled",
-
             scheduled_at: {
                 [Op.lt]: currentDate,
                 [Op.not]: null,
             },
         },
-
         order: [
             ["scheduled_at", "ASC"],
             ["id", "ASC"],
@@ -224,7 +349,6 @@ const markOverduePosts = async (currentDate = new Date()) => {
         {
             where: {
                 status: "scheduled",
-
                 scheduled_at: {
                     [Op.lte]: currentDate,
                     [Op.not]: null,
@@ -261,22 +385,25 @@ const markPostAsOverdue = async (
 /* ========================= Export ========================= */
 
 module.exports = {
-    // Social Calendar Post
     createSocialCalendarPost,
     findById,
     findByUuid,
     updateSocialCalendarPost,
     deleteSocialCalendarPost,
 
-    // Social Calendar List
-    getSocialCalendarPosts,
+    // Media
+    createSocialCalendarPostMedia,
+    bulkCreateSocialCalendarPostMedia,
+    getSocialCalendarPostMedia,
+    deleteSocialCalendarPostMedia,
 
-    // Social Calendar Details
+    // List and Details
+    getSocialCalendarPosts,
     getSocialCalendarPostDetails,
 
-    // Scheduled Posts
+    // Publishing
     getScheduledPostsForPublishing,
     getOverduePosts,
     markOverduePosts,
-    markPostAsOverdue
+    markPostAsOverdue,
 };

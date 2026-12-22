@@ -8,46 +8,94 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-import { DataEntryDashboardData } from "@/src/types/dataEntry/dashboard.types";
+import { Poppins } from "next/font/google";
 
-/* =========================================================
-   PROPS
-========================================================= */
+import {
+  DataEntryDashboardData,
+} from "@/src/types/dataEntry/dashboard.types";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
 
 interface DashboardProgressProps {
   dashboard: DataEntryDashboardData | null;
   isLoading: boolean;
 }
 
-/* =========================================================
-   COMPONENT
-========================================================= */
-
 export default function DashboardProgress({
   dashboard,
   isLoading,
 }: DashboardProgressProps) {
-  /* =======================================================
-     LOADING SKELETON
-  ======================================================= */
+  const summary = dashboard?.summary;
+
+  const totalEntries = summary?.total_entries ?? 0;
+  const todayEntries = summary?.today_entries ?? 0;
+  const monthlyEntries = summary?.monthly_entries ?? 0;
+
+  const getPercentage = (value: number) => {
+    if (totalEntries <= 0) return 0;
+    return Math.min((value / totalEntries) * 100, 100);
+  };
+
+  const chartItems = [
+    {
+      title: "Today's Entries",
+      value: todayEntries,
+      percentage: getPercentage(todayEntries),
+      color: "#2E3192",
+      icon: CalendarCheck,
+      iconBg: "bg-indigo-50",
+      iconColor: "text-[#2E3192]",
+    },
+    {
+      title: "Monthly Entries",
+      value: monthlyEntries,
+      percentage: getPercentage(monthlyEntries),
+      color: "#10B981",
+      icon: CalendarDays,
+      iconBg: "bg-emerald-50",
+      iconColor: "text-emerald-700",
+    },
+    {
+      title: "Total Entries",
+      value: totalEntries,
+      percentage: totalEntries > 0 ? 100 : 0,
+      color: "#8B5CF6",
+      icon: ClipboardList,
+      iconBg: "bg-violet-50",
+      iconColor: "text-violet-700",
+    },
+  ];
+
+  const rings = [
+    { radius: 60, percentage: chartItems[2].percentage, color: chartItems[2].color },
+    { radius: 44, percentage: chartItems[1].percentage, color: chartItems[1].color },
+    { radius: 28, percentage: chartItems[0].percentage, color: chartItems[0].color },
+  ];
 
   if (isLoading) {
     return (
-      <section className="w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] animate-pulse">
-        <div className="mb-6 space-y-2">
-          <div className="h-4 w-36 rounded bg-slate-200" />
-          <div className="h-3 w-52 rounded bg-slate-100" />
+      <section
+className={`${poppins.className} group relative h-full w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow duration-300 hover:shadow-[0_8px_28px_rgba(15,23,42,0.07)] sm:p-6`}
+      >
+        <div className="mb-6 flex items-center gap-3">
+          <div className="h-11 w-11 rounded-xl bg-slate-200" />
+          <div className="space-y-2">
+            <div className="h-4 w-32 rounded bg-slate-200" />
+            <div className="h-3 w-40 rounded bg-slate-100" />
+          </div>
         </div>
 
-        <div className="space-y-5">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <div key={index} className="space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="h-3 w-28 rounded bg-slate-200" />
-                <div className="h-3 w-12 rounded bg-slate-200" />
-              </div>
+        <div className="mx-auto h-40 w-40 rounded-full border-[14px] border-slate-100" />
 
-              <div className="h-2.5 w-full rounded-full bg-slate-100" />
+        <div className="mt-6 space-y-4">
+          {[1, 2, 3].map((item) => (
+            <div key={item} className="flex items-center gap-3">
+              <div className="h-8 w-8 rounded-lg bg-slate-200" />
+              <div className="h-3 flex-1 rounded bg-slate-100" />
+              <div className="h-4 w-8 rounded bg-slate-200" />
             </div>
           ))}
         </div>
@@ -55,136 +103,129 @@ export default function DashboardProgress({
     );
   }
 
-  /* =======================================================
-     DASHBOARD SUMMARY
-  ======================================================= */
-
-  const summary = dashboard?.summary;
-
-  const progressItems = [
-    {
-      title: "Today's Entries",
-      value: summary?.today_entries ?? 0,
-      description: "Entries recorded today",
-      icon: CalendarCheck,
-      iconBg: "bg-blue-50",
-      iconColor: "text-blue-700",
-      barBg: "bg-blue-500",
-    },
-    {
-      title: "Monthly Entries",
-      value: summary?.monthly_entries ?? 0,
-      description: "Entries recorded this month",
-      icon: CalendarDays,
-      iconBg: "bg-emerald-50",
-      iconColor: "text-emerald-700",
-      barBg: "bg-emerald-500",
-    },
-    {
-      title: "Total Entries",
-      value: summary?.total_entries ?? 0,
-      description: "All your recorded entries",
-      icon: ClipboardList,
-      iconBg: "bg-purple-50",
-      iconColor: "text-purple-700",
-      barBg: "bg-purple-500",
-    },
-  ];
-
-  /* =======================================================
-     RENDER
-  ======================================================= */
-
   return (
-    <section className="w-full rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
+    <section
+      className={`${poppins.className} group relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-shadow duration-300 hover:shadow-[0_8px_28px_rgba(15,23,42,0.07)] sm:p-6`}
+    >
+      <div className="pointer-events-none absolute -right-12 -top-16 h-36 w-36 rounded-full bg-indigo-50/70 blur-3xl" />
 
       {/* Header */}
 
-      <div className="mb-6 flex items-start justify-between gap-3">
-        <div>
-          <h3 className="text-base font-bold text-slate-900">
+      <div className="relative mb-5 flex items-center gap-3">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+          <TrendingUp size={21} strokeWidth={1.8} />
+        </div>
+
+        <div className="min-w-0">
+          <h3 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
             Entry Overview
           </h3>
 
-          <p className="mt-1 text-xs text-slate-500">
-            Your daily and monthly work summary.
+          <p className="mt-1 text-[11px] text-slate-500 sm:text-xs">
+            Your entry performance summary
           </p>
         </div>
-
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-          <TrendingUp size={20} strokeWidth={1.8} />
-        </div>
       </div>
 
-      {/* Progress Items */}
+      {/* Circular Chart */}
 
-      <div className="space-y-6">
-        {progressItems.map((item) => {
-          const Icon = item.icon;
+      <div className="relative flex h-[190px] items-center justify-center overflow-visible">
+        <svg
+          viewBox="0 0 160 160"
+          className="h-48 w-48 max-w-full overflow-visible"
+          role="img"
+          aria-label="Circular entry progress chart"
+        >
+          {rings.map((ring, index) => {
+            const circumference = 2 * Math.PI * ring.radius;
+            const offset =
+              circumference - (ring.percentage / 100) * circumference;
 
-          return (
-            <div key={item.title}>
-
-              {/* Title and Value */}
-
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-3">
-
-                  <div
-                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.iconBg} ${item.iconColor}`}
-                  >
-                    <Icon size={17} strokeWidth={1.8} />
-                  </div>
-
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-semibold text-slate-800">
-                      {item.title}
-                    </h4>
-
-                    <p className="mt-0.5 text-[11px] text-slate-500">
-                      {item.description}
-                    </p>
-                  </div>
-
-                </div>
-
-                <span className="shrink-0 text-lg font-bold tabular-nums text-slate-900">
-                  {item.value.toLocaleString("en-IN")}
-                </span>
-              </div>
-
-              {/* Visual Indicator (not a target percentage) */}
-
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className={`h-full rounded-full ${item.barBg} transition-all duration-500`}
-                  style={{
-                    width:
-                      item.value > 0
-                        ? `${Math.min(
-                            (item.value /
-                              Math.max(summary?.total_entries ?? 0, 1)) *
-                              100,
-                            100
-                          )}%`
-                        : "0%",
-                  }}
+            return (
+              <g key={index}>
+                <circle
+                  cx="80"
+                  cy="80"
+                  r={ring.radius}
+                  fill="none"
+                  stroke="#F1F5F9"
+                  strokeWidth="8"
                 />
-              </div>
 
-            </div>
-          );
-        })}
+                <circle
+                  cx="80"
+                  cy="80"
+                  r={ring.radius}
+                  fill="none"
+                  stroke={ring.color}
+                  strokeWidth="8"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={offset}
+                  transform="rotate(-90 80 80)"
+                  className="transition-all duration-700 ease-out"
+                />
+              </g>
+            );
+          })}
+
+          <text
+            x="80"
+            y="75"
+            textAnchor="middle"
+            className="fill-slate-900 text-[21px] font-bold"
+          >
+            {totalEntries.toLocaleString("en-IN")}
+          </text>
+
+          <text
+            x="80"
+            y="91"
+            textAnchor="middle"
+            className="fill-slate-500 text-[8px] font-medium"
+          >
+            Entries
+          </text>
+        </svg>
       </div>
 
-      {/* Footer */}
 
-      <div className="mt-6 rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
-        <p className="text-xs leading-5 text-slate-600">
-          Keep your daily performance records updated to maintain an accurate
-          overview of your work.
-        </p>
+{/* Chart Legend */}
+
+<div className="relative mt-2 space-y-2">
+  {chartItems.map((item) => {
+    const Icon = item.icon;
+
+    return (
+      <div
+        key={item.title}
+        className="flex items-center justify-between gap-2 rounded-lg border border-slate-100 bg-slate-50/60 px-2.5 py-2 transition-colors hover:bg-slate-50"
+      >
+        <div className="flex min-w-0 items-center gap-2">
+          <div
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBg} ${item.iconColor}`}
+          >
+            <Icon size={13} />
+          </div>
+
+          <div className="min-w-0">
+            <p className="truncate text-[9px] font-semibold text-slate-700 sm:text-[10px]">
+              {item.title}
+            </p>
+
+            <p className="text-[8px] text-slate-400 sm:text-[9px]">
+              {item.percentage.toFixed(0)}% of total
+            </p>
+          </div>
+        </div>
+
+        <span className="shrink-0 text-xs font-bold tabular-nums text-slate-900">
+          {item.value.toLocaleString("en-IN")}
+        </span>
       </div>
+    );
+  })}
+</div>
 
     </section>
   );

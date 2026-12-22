@@ -59,6 +59,16 @@ module.exports = (sequelize, DataTypes) => {
         as: "tasks",
         onDelete: "RESTRICT",
       });
+      client.hasMany(models.client_social_account, {
+        foreignKey: "client_id",
+        as: "socialAccounts",
+      });
+      // Client monthly Facebook reviews
+client.hasMany(models.client_monthly_facebook_review, {
+    foreignKey: "client_id",
+    as: "monthlyFacebookReviews",
+    onDelete: "CASCADE",
+});
     }
   }
   client.init({

@@ -69,14 +69,15 @@ module.exports = {
       // ========================= STATUS =========================
 
       status: {
-        type: Sequelize.ENUM(
-          "TODO",
-          "IN_PROGRESS",
-          "IN_REVIEW",
-          "COMPLETED"
-        ),
-        allowNull: false,
-        defaultValue: "TODO",
+          type: Sequelize.ENUM(
+              "TODO",
+              "IN_PROGRESS",
+              "IN_REVIEW",
+              "COMPLETED",
+              "OVERDUE"
+          ),
+          allowNull: false,
+          defaultValue: "TODO",
       },
 
       // ========================= SCHEDULE =========================

@@ -69,9 +69,65 @@ const getEmployeeTask = asyncHandler(async (req, res) => {
     );
 });
 
+/* ========================= Get Overdue Reason Tasks ========================= */
+
+const getOverdueReasonTasks = asyncHandler(async (req, res) => {
+    const tasks =
+        await adminEmployeeTaskService.getOverdueReasonTasks({
+            page: Number(req.query.page) || 1,
+            limit: Number(req.query.limit) || 10,
+            search: req.query.search || "",
+            employee_id: req.query.employee_id,
+            review_status: req.query.review_status,
+        });
+
+    return ResponseHelper.success(
+        res,
+        "Overdue reason tasks fetched successfully.",
+        tasks
+    );
+});
+
+/* ========================= Get Overdue Reason Task Details ========================= */
+
+const getOverdueReasonTask = asyncHandler(async (req, res) => {
+    const task =
+        await adminEmployeeTaskService.getOverdueReasonTask(
+            req.params.uuid
+        );
+
+    return ResponseHelper.success(
+        res,
+        "Overdue reason task details fetched successfully.",
+        task
+    );
+});
+
+/* ========================= Review Overdue Reason ========================= */
+
+const reviewOverdueReason = asyncHandler(async (req, res) => {
+    const task =
+        await adminEmployeeTaskService.reviewOverdueReason(
+            req.params.uuid,
+            req.body?.review_status,
+            req.body?.admin_remark,
+            req.user.id
+        );
+
+    return ResponseHelper.success(
+        res,
+        "Overdue reason reviewed successfully.",
+        task
+    );
+});
+
 /* ========================= Exports ========================= */
 
 module.exports = {
     getEmployeeTasks,
     getEmployeeTask,
+
+    getOverdueReasonTasks,
+    getOverdueReasonTask,
+    reviewOverdueReason,
 };

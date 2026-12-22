@@ -10,7 +10,26 @@ const {
 } = require("../../database/models");
 
 /* =========================================================
-   EMPLOYEE SOCIAL CALENDAR LIVE
+   CREATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+/**
+ * Create a new Live record for the authenticated employee.
+ */
+const createEmployeeSocialCalendarLive = async (
+    payload,
+    transaction
+) => {
+    return await social_calendar_live.create(
+        payload,
+        {
+            transaction,
+        }
+    );
+};
+
+/* =========================================================
+   GET EMPLOYEE SOCIAL CALENDAR LIVES
 ========================================================= */
 
 /**
@@ -150,6 +169,52 @@ const getEmployeeSocialCalendarLiveByUuid = async ({
 };
 
 /* =========================================================
+   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+/**
+ * Update an existing Live record.
+ *
+ * Employee can edit only their own record.
+ */
+const updateEmployeeSocialCalendarLive = async (
+    live,
+    payload,
+    transaction
+) => {
+    return await live.update(
+        payload,
+        {
+            transaction,
+        }
+    );
+};
+
+/* =========================================================
+   FIND EMPLOYEE SOCIAL CALENDAR LIVE FOR EDIT
+========================================================= */
+
+/**
+ * Find a record using both UUID and employee_id.
+ *
+ * This prevents employees from editing another employee's record.
+ */
+const findEmployeeSocialCalendarLiveByUuid = async ({
+    employee_id,
+    uuid,
+    transaction,
+}) => {
+    return await social_calendar_live.findOne({
+        where: {
+            uuid,
+            employee_id,
+        },
+
+        transaction,
+    });
+};
+
+/* =========================================================
    UPDATE EMPLOYEE SOCIAL CALENDAR LIVE STATUS
 ========================================================= */
 
@@ -263,7 +328,19 @@ const updateEmployeeSocialCalendarLiveStatus = async ({
 ========================================================= */
 
 module.exports = {
+    // Create
+    createEmployeeSocialCalendarLive,
+
+    // List
     getEmployeeSocialCalendarLives,
+
+    // Details
     getEmployeeSocialCalendarLiveByUuid,
+
+    // Edit
+    findEmployeeSocialCalendarLiveByUuid,
+    updateEmployeeSocialCalendarLive,
+
+    // Status
     updateEmployeeSocialCalendarLiveStatus,
 };

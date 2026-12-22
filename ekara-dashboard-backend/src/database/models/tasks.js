@@ -123,14 +123,15 @@ module.exports = (sequelize, DataTypes) => {
       // ========================= STATUS =========================
 
       status: {
-        type: DataTypes.ENUM(
-          "TODO",
-          "IN_PROGRESS",
-          "IN_REVIEW",
-          "COMPLETED"
-        ),
-        allowNull: false,
-        defaultValue: "TODO",
+          type: DataTypes.ENUM(
+              "TODO",
+              "IN_PROGRESS",
+              "IN_REVIEW",
+              "COMPLETED",
+              "OVERDUE"
+          ),
+          allowNull: false,
+          defaultValue: "TODO",
       },
 
       // ========================= SCHEDULE =========================

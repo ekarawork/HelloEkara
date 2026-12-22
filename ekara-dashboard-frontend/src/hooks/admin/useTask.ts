@@ -12,6 +12,7 @@ import {
   TaskAttachmentListQuery,
   TaskAttachmentListResponseData,
   TaskCreatePayload,
+    MonthlyTaskCreatePayload,
   TaskListQuery,
   TaskListResponseData,
   TaskMessage,
@@ -20,8 +21,9 @@ import {
   TaskMessageListResponseData,
   TaskMessageUpdatePayload,
   TaskPriorityUpdatePayload,
-  TaskStatusUpdatePayload,
   TaskUpdatePayload,
+  OverdueReasonReviewPayload,
+  OverdueReviewStatus,
 } from "@/src/types/admin/task.types";
 
 /* ========================= Hook Return Type ========================= */
@@ -32,6 +34,10 @@ interface UseTaskReturn {
   createTask: (
     payload: TaskCreatePayload
   ) => Promise<Task | null>;
+
+    createMonthlyTasks: (
+    payload: MonthlyTaskCreatePayload
+  ) => Promise<Task[] | null>;
 
   getTasks: (
     query?: TaskListQuery
@@ -49,11 +55,6 @@ interface UseTaskReturn {
   updateTaskPriority: (
     uuid: string,
     payload: TaskPriorityUpdatePayload
-  ) => Promise<Task | null>;
-
-  updateTaskStatus: (
-    uuid: string,
-    payload: TaskStatusUpdatePayload
   ) => Promise<Task | null>;
 
   deleteTask: (
@@ -87,6 +88,12 @@ interface UseTaskReturn {
   getAssignments: (
     taskUuid: string
   ) => Promise<TaskAssignment[] | null>;
+
+    reviewOverdueReason: (
+    taskUuid: string,
+    assignmentId: number,
+    payload: OverdueReasonReviewPayload
+  ) => Promise<TaskAssignment | null>;
 
   /* Messages */
 
@@ -303,6 +310,53 @@ const useTask = (): UseTaskReturn => {
     []
   );
 
+    /* ========================= Create Monthly Tasks ========================= */
+
+  const createMonthlyTasks = useCallback(
+    async (
+      payload: MonthlyTaskCreatePayload
+    ): Promise<Task[] | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const data =
+          await taskService.createMonthlyTasks(
+            payload
+          );
+
+        toast.success(
+          "Monthly tasks created successfully",
+          {
+            description:
+              `${data.length} tasks have been created successfully.`,
+          }
+        );
+
+        return data;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to create monthly tasks. Please try again."
+        );
+
+        setError(message);
+
+        toast.error(
+          "Monthly task creation failed",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
   /* ========================= Get Tasks ========================= */
 
   const getTasks = useCallback(
@@ -466,55 +520,6 @@ const useTask = (): UseTaskReturn => {
 
         toast.error(
           "Priority update failed",
-          {
-            description: message,
-          }
-        );
-
-        return null;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
-
-  /* ========================= Update Task Status ========================= */
-
-  const updateTaskStatus = useCallback(
-    async (
-      uuid: string,
-      payload: TaskStatusUpdatePayload
-    ): Promise<Task | null> => {
-      try {
-        setIsLoading(true);
-        setError(null);
-
-        const data =
-          await taskService.updateTaskStatus(
-            uuid,
-            payload
-          );
-
-        toast.success(
-          "Task status updated",
-          {
-            description:
-              "The task status has been updated successfully.",
-          }
-        );
-
-        return data;
-      } catch (error: unknown) {
-        const message = getErrorMessage(
-          error,
-          "Unable to update task status."
-        );
-
-        setError(message);
-
-        toast.error(
-          "Status update failed",
           {
             description: message,
           }
@@ -829,6 +834,61 @@ const useTask = (): UseTaskReturn => {
 
         toast.error(
           "Failed to load task assignments",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+    /* ========================= Review Overdue Reason ========================= */
+
+  const reviewOverdueReason = useCallback(
+    async (
+      taskUuid: string,
+      assignmentId: number,
+      payload: OverdueReasonReviewPayload
+    ): Promise<TaskAssignment | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const data =
+          await taskService.reviewOverdueReason(
+            taskUuid,
+            assignmentId,
+            payload
+          );
+
+        toast.success(
+          payload.review_status === "VALID"
+            ? "Overdue reason approved"
+            : "Overdue reason rejected",
+          {
+            description:
+              payload.review_status === "VALID"
+                ? "The employee's overdue reason has been approved successfully."
+                : "The employee's overdue reason has been rejected successfully.",
+          }
+        );
+
+        return data;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to review overdue reason."
+        );
+
+        setError(message);
+
+        toast.error(
+          "Overdue reason review failed",
           {
             description: message,
           }
@@ -1712,11 +1772,11 @@ const useTask = (): UseTaskReturn => {
     /* Task */
 
     createTask,
+        createMonthlyTasks,
     getTasks,
     getTask,
     updateTask,
     updateTaskPriority,
-    updateTaskStatus,
     deleteTask,
     restoreTask,
     forceDeleteTask,
@@ -1727,7 +1787,7 @@ const useTask = (): UseTaskReturn => {
     assignEmployee,
     removeEmployee,
     getAssignments,
-
+    reviewOverdueReason,
     /* Messages */
 
     createMessage,

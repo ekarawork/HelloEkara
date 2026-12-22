@@ -16,6 +16,8 @@ import {
   EmployeeSocialCalendarLiveDashboardQuery,
   EmployeeSocialCalendarLiveDashboardData,
   EmployeeSocialCalendarLive,
+  CreateEmployeeSocialCalendarLivePayload,
+  UpdateEmployeeSocialCalendarLivePayload,
   UpdateEmployeeSocialCalendarLiveStatusPayload,
 } from "@/src/types/employee/socialCalendarLive.types";
 
@@ -24,12 +26,21 @@ import {
 ========================================================= */
 
 interface UseSocialCalendarLiveReturn {
+  createSocialCalendarLive: (
+    payload: CreateEmployeeSocialCalendarLivePayload
+  ) => Promise<EmployeeSocialCalendarLive | null>;
+
   getSocialCalendarLiveDashboard: (
     query?: EmployeeSocialCalendarLiveDashboardQuery
   ) => Promise<EmployeeSocialCalendarLiveDashboardData | null>;
 
   getSocialCalendarLive: (
     uuid: string
+  ) => Promise<EmployeeSocialCalendarLive | null>;
+
+  updateSocialCalendarLive: (
+    uuid: string,
+    payload: UpdateEmployeeSocialCalendarLivePayload
   ) => Promise<EmployeeSocialCalendarLive | null>;
 
   updateSocialCalendarLiveStatus: (
@@ -39,8 +50,12 @@ interface UseSocialCalendarLiveReturn {
 
   isLoading: boolean;
   isDetailsLoading: boolean;
+  isCreating: boolean;
+  isEditing: boolean;
   isUpdating: boolean;
 
+  creatingLive: boolean;
+  editingLiveUuid: string | null;
   updatingLiveUuid: string | null;
 
   error: string | null;
@@ -91,6 +106,7 @@ const getErrorMessage = (
 
 const useSocialCalendarLive =
   (): UseSocialCalendarLiveReturn => {
+
     /* =======================================================
        STATE
     ======================================================= */
@@ -101,14 +117,78 @@ const useSocialCalendarLive =
     const [isDetailsLoading, setIsDetailsLoading] =
       useState<boolean>(false);
 
+    const [isCreating, setIsCreating] =
+      useState<boolean>(false);
+
+    const [isEditing, setIsEditing] =
+      useState<boolean>(false);
+
     const [isUpdating, setIsUpdating] =
       useState<boolean>(false);
+
+    const [creatingLive, setCreatingLive] =
+      useState<boolean>(false);
+
+    const [editingLiveUuid, setEditingLiveUuid] =
+      useState<string | null>(null);
 
     const [updatingLiveUuid, setUpdatingLiveUuid] =
       useState<string | null>(null);
 
     const [error, setError] =
       useState<string | null>(null);
+
+    /* =======================================================
+       CREATE SOCIAL CALENDAR LIVE
+    ======================================================= */
+
+    const createSocialCalendarLive =
+      useCallback(
+        async (
+          payload: CreateEmployeeSocialCalendarLivePayload
+        ): Promise<EmployeeSocialCalendarLive | null> => {
+          if (isCreating) {
+            return null;
+          }
+
+          try {
+            setIsCreating(true);
+            setCreatingLive(true);
+            setError(null);
+
+            const createdLive =
+              await socialCalendarLiveService
+                .createSocialCalendarLive(payload);
+
+            toast.success(
+              "Social Calendar Live created successfully."
+            );
+
+            return createdLive;
+          } catch (error: unknown) {
+            const message =
+              getErrorMessage(
+                error,
+                "Unable to create Social Calendar Live."
+              );
+
+            setError(message);
+
+            toast.error(
+              "Failed to create Social Calendar Live",
+              {
+                description: message,
+              }
+            );
+
+            return null;
+          } finally {
+            setIsCreating(false);
+            setCreatingLive(false);
+          }
+        },
+        [isCreating]
+      );
 
     /* =======================================================
        GET SOCIAL CALENDAR LIVE DASHBOARD
@@ -195,6 +275,62 @@ const useSocialCalendarLive =
       );
 
     /* =======================================================
+       UPDATE SOCIAL CALENDAR LIVE
+    ======================================================= */
+
+    const updateSocialCalendarLive =
+      useCallback(
+        async (
+          uuid: string,
+          payload: UpdateEmployeeSocialCalendarLivePayload
+        ): Promise<EmployeeSocialCalendarLive | null> => {
+          if (isEditing) {
+            return null;
+          }
+
+          try {
+            setIsEditing(true);
+            setEditingLiveUuid(uuid);
+            setError(null);
+
+            const updatedLive =
+              await socialCalendarLiveService
+                .updateSocialCalendarLive(
+                  uuid,
+                  payload
+                );
+
+            toast.success(
+              "Social Calendar Live updated successfully."
+            );
+
+            return updatedLive;
+          } catch (error: unknown) {
+            const message =
+              getErrorMessage(
+                error,
+                "Unable to update Social Calendar Live."
+              );
+
+            setError(message);
+
+            toast.error(
+              "Failed to update Social Calendar Live",
+              {
+                description: message,
+              }
+            );
+
+            return null;
+          } finally {
+            setIsEditing(false);
+            setEditingLiveUuid(null);
+          }
+        },
+        [isEditing]
+      );
+
+    /* =======================================================
        UPDATE SOCIAL CALENDAR LIVE STATUS
     ======================================================= */
 
@@ -268,14 +404,20 @@ const useSocialCalendarLive =
     ======================================================= */
 
     return {
+      createSocialCalendarLive,
       getSocialCalendarLiveDashboard,
       getSocialCalendarLive,
+      updateSocialCalendarLive,
       updateSocialCalendarLiveStatus,
 
       isLoading,
       isDetailsLoading,
+      isCreating,
+      isEditing,
       isUpdating,
 
+      creatingLive,
+      editingLiveUuid,
       updatingLiveUuid,
 
       error,

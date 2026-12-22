@@ -8,6 +8,13 @@ export type EmployeeTaskStatus =
   | "OVERDUE"
   | "CANCELLED";
 
+  /* ========================= Employee Task Overdue Review Status ========================= */
+
+export type EmployeeTaskOverdueReviewStatus =
+  | "PENDING"
+  | "VALID"
+  | "INVALID";
+
 /* ========================= Employee Task Priority ========================= */
 
 export type EmployeeTaskPriority =
@@ -56,6 +63,17 @@ export interface EmployeeTask {
 
   notes: string | null;
 
+    /* Overdue Reason Review */
+
+  overdue_reason: string | null;
+  overdue_reason_submitted_at: string | null;
+
+  overdue_review_status: EmployeeTaskOverdueReviewStatus | null;
+
+  overdue_admin_remark: string | null;
+  overdue_reviewed_by: number | null;
+  overdue_reviewed_at: string | null;
+
   created_by: number | null;
   updated_by: number | null;
 
@@ -63,6 +81,13 @@ export interface EmployeeTask {
   updatedAt: string;
 
   employee: EmployeeTaskEmployee;
+}
+
+/* ========================= Employee Task Overdue Review Payload ========================= */
+
+export interface ReviewEmployeeTaskOverdueReasonPayload {
+  review_status: "VALID" | "INVALID";
+  admin_remark?: string | null;
 }
 
 /* ========================= Employee Task List Query ========================= */
@@ -125,4 +150,7 @@ export type GetEmployeeTasksResponse =
   ApiResponse<EmployeeTaskListResponseData>;
 
 export type GetEmployeeTaskResponse =
+  ApiResponse<EmployeeTask>;
+
+  export type ReviewEmployeeTaskOverdueReasonResponse =
   ApiResponse<EmployeeTask>;

@@ -5,6 +5,7 @@ import {
   EmployeeTask,
   EmployeeTaskListQuery,
   EmployeeTaskListResponseData,
+  ReviewEmployeeTaskOverdueReasonPayload,
 } from "@/src/types/admin/employeeTask.types";
 
 /* ========================= Get Employee Tasks ========================= */
@@ -43,9 +44,32 @@ const getEmployeeTask = async (
   return response.data;
 };
 
+/* ========================= Review Employee Task Overdue Reason ========================= */
+
+const reviewEmployeeTaskOverdueReason = async (
+  uuid: string,
+  payload: ReviewEmployeeTaskOverdueReasonPayload
+): Promise<EmployeeTask> => {
+  const response =
+    await employeeTaskApi.reviewEmployeeTaskOverdueReason(
+      uuid,
+      payload
+    );
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message ||
+        "Failed to review employee task overdue reason."
+    );
+  }
+
+  return response.data;
+};
+
 /* ========================= Export ========================= */
 
 export const employeeTaskService = {
   getEmployeeTasks,
   getEmployeeTask,
+  reviewEmployeeTaskOverdueReason,
 };

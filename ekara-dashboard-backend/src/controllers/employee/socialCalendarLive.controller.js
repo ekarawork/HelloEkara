@@ -8,34 +8,93 @@ const {
     employeeSocialCalendarLiveService,
 } = require("../../services/index");
 
+const {
+    createSocialCalendarLiveSchema,
+    updateSocialCalendarLiveSchema,
+    getSocialCalendarLiveByUuidSchema,
+    getSocialCalendarLiveListSchema,
+    updateSocialCalendarLiveStatusSchema,
+} = require("../../validations/employee/socialCalendarLive.validation");
+
+/* =========================================================
+   CREATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+const createSocialCalendarLive =
+    asyncHandler(async (req, res) => {
+
+        // Validate request body
+        const { error, value } =
+            createSocialCalendarLiveSchema.validate(
+                req.body,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (error) {
+            return ResponseHelper.error(
+                res,
+                error.details[0].message,
+                null,
+                422
+            );
+        }
+
+        const employeeId = req.employee?.id;
+        const userId = req.user?.id;
+
+        const result =
+            await employeeSocialCalendarLiveService
+                .createEmployeeSocialCalendarLive(
+                    employeeId,
+                    value,
+                    userId
+                );
+
+        return ResponseHelper.success(
+            res,
+            "Social calendar live created successfully.",
+            result,
+            201
+        );
+    });
+
 /* =========================================================
    GET EMPLOYEE SOCIAL CALENDAR LIVE DASHBOARD
 ========================================================= */
 
-// Get Live records assigned to authenticated employee
 const getSocialCalendarLiveDashboard =
     asyncHandler(async (req, res) => {
-        /* ========================= AUTHENTICATED EMPLOYEE ========================= */
+
+        // Validate query parameters
+        const { error, value } =
+            getSocialCalendarLiveListSchema.validate(
+                req.query,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (error) {
+            return ResponseHelper.error(
+                res,
+                error.details[0].message,
+                null,
+                422
+            );
+        }
 
         const employeeId = req.employee?.id;
 
-        /* ========================= QUERY ========================= */
-
         const query = {
-            startDate:
-                req.query.startDate || undefined,
-
-            endDate:
-                req.query.endDate || undefined,
-
-            platform:
-                req.query.platform || undefined,
-
-            status:
-                req.query.status || undefined,
+            startDate: value.startDate,
+            endDate: value.endDate,
+            platform: value.platform,
+            status: value.status,
         };
-
-        /* ========================= SERVICE ========================= */
 
         const dashboard =
             await employeeSocialCalendarLiveService
@@ -43,8 +102,6 @@ const getSocialCalendarLiveDashboard =
                     employeeId,
                     query
                 );
-
-        /* ========================= RESPONSE ========================= */
 
         return ResponseHelper.success(
             res,
@@ -57,27 +114,36 @@ const getSocialCalendarLiveDashboard =
    GET EMPLOYEE SOCIAL CALENDAR LIVE DETAILS
 ========================================================= */
 
-// Get a specific Live record assigned to authenticated employee
 const getSocialCalendarLive =
     asyncHandler(async (req, res) => {
-        /* ========================= AUTHENTICATED EMPLOYEE ========================= */
+
+        // Validate UUID
+        const { error, value } =
+            getSocialCalendarLiveByUuidSchema.validate(
+                req.params,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (error) {
+            return ResponseHelper.error(
+                res,
+                error.details[0].message,
+                null,
+                422
+            );
+        }
 
         const employeeId = req.employee?.id;
-
-        /* ========================= LIVE UUID ========================= */
-
-        const { uuid } = req.params;
-
-        /* ========================= SERVICE ========================= */
 
         const result =
             await employeeSocialCalendarLiveService
                 .getEmployeeSocialCalendarLive(
                     employeeId,
-                    uuid
+                    value.uuid
                 );
-
-        /* ========================= RESPONSE ========================= */
 
         return ResponseHelper.success(
             res,
@@ -87,41 +153,129 @@ const getSocialCalendarLive =
     });
 
 /* =========================================================
-   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE STATUS
+   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE
 ========================================================= */
 
-// Employee updates their assigned Live status
-const updateSocialCalendarLiveStatus =
+const updateSocialCalendarLive =
     asyncHandler(async (req, res) => {
-        /* ========================= AUTHENTICATED EMPLOYEE ========================= */
+
+        // Validate request body
+        const { error, value } =
+            updateSocialCalendarLiveSchema.validate(
+                req.body,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (error) {
+            return ResponseHelper.error(
+                res,
+                error.details[0].message,
+                null,
+                422
+            );
+        }
+
+        // Validate UUID
+        const uuidValidation =
+            getSocialCalendarLiveByUuidSchema.validate(
+                req.params,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (uuidValidation.error) {
+            return ResponseHelper.error(
+                res,
+                uuidValidation.error.details[0].message,
+                null,
+                422
+            );
+        }
 
         const employeeId = req.employee?.id;
         const userId = req.user?.id;
 
-        /* ========================= LIVE UUID ========================= */
+        const result =
+            await employeeSocialCalendarLiveService
+                .updateEmployeeSocialCalendarLive(
+                    employeeId,
+                    uuidValidation.value.uuid,
+                    value,
+                    userId
+                );
 
-        const { uuid } = req.params;
+        return ResponseHelper.success(
+            res,
+            "Social calendar live updated successfully.",
+            result
+        );
+    });
 
-        /* ========================= REQUEST BODY ========================= */
+/* =========================================================
+   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE STATUS
+========================================================= */
 
-        const { status } = req.body;
+const updateSocialCalendarLiveStatus =
+    asyncHandler(async (req, res) => {
 
-        /* ========================= SERVICE ========================= */
+        // Validate request body
+        const { error, value } =
+            updateSocialCalendarLiveStatusSchema.validate(
+                req.body,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (error) {
+            return ResponseHelper.error(
+                res,
+                error.details[0].message,
+                null,
+                422
+            );
+        }
+
+        // Validate UUID
+        const uuidValidation =
+            getSocialCalendarLiveByUuidSchema.validate(
+                req.params,
+                {
+                    abortEarly: true,
+                    convert: true,
+                }
+            );
+
+        if (uuidValidation.error) {
+            return ResponseHelper.error(
+                res,
+                uuidValidation.error.details[0].message,
+                null,
+                422
+            );
+        }
+
+        const employeeId = req.employee?.id;
+        const userId = req.user?.id;
 
         const result =
             await employeeSocialCalendarLiveService
                 .updateEmployeeSocialCalendarLiveStatus(
                     employeeId,
-                    uuid,
-                    status,
+                    uuidValidation.value.uuid,
+                    value.status,
                     userId
                 );
 
-        /* ========================= RESPONSE ========================= */
-
         return ResponseHelper.success(
             res,
-            status === "live"
+            value.status === "live"
                 ? "Social calendar live status updated to live successfully."
                 : "Social calendar live marked as completed successfully.",
             result
@@ -129,11 +283,13 @@ const updateSocialCalendarLiveStatus =
     });
 
 /* =========================================================
-   EXPORT
+   EXPORTS
 ========================================================= */
 
 module.exports = {
+    createSocialCalendarLive,
     getSocialCalendarLiveDashboard,
     getSocialCalendarLive,
+    updateSocialCalendarLive,
     updateSocialCalendarLiveStatus,
 };

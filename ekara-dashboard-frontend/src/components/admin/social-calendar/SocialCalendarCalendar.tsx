@@ -77,11 +77,8 @@ const WEEK_DAYS = [
 
 const formatDate = (date: Date): string => {
   const year = date.getFullYear();
-
   const month = String(date.getMonth() + 1).padStart(2, "0");
-
   const day = String(date.getDate()).padStart(2, "0");
-
   return `${year}-${month}-${day}`;
 };
 
@@ -115,14 +112,11 @@ const SocialCalendarCalendar = ({
   currentDate,
   posts,
   lives = [],
-
   onAddPost,
   onAddLive,
-
   onViewPost,
   onEditPost,
   onDeletePost,
-
   onViewLive,
   onEditLive,
   onDeleteLive,
@@ -146,17 +140,11 @@ const SocialCalendarCalendar = ({
 
   const calendarDays = useMemo<CalendarDay[]>(() => {
     const year = currentDate.getFullYear();
-
     const month = currentDate.getMonth();
-
     const firstDayOfMonth = new Date(year, month, 1);
-
     const lastDayOfMonth = new Date(year, month + 1, 0);
-
     const firstDayWeekIndex = firstDayOfMonth.getDay();
-
     const totalDaysInMonth = lastDayOfMonth.getDate();
-
     const previousMonthLastDate = new Date(
       year,
       month,
@@ -362,14 +350,14 @@ const SocialCalendarCalendar = ({
                       <Plus size={14} strokeWidth={1.8} />
                     </button>
 
-                    {/* ADD LIVE */}
+                    {/* ADS LIVE */}
 
                     <button
                       type="button"
                       onClick={() => onAddLive?.(dateString)}
                       disabled={!onAddLive}
-                      aria-label={`Add live for ${dateString}`}
-                      title="Add live"
+                      aria-label={`Ads live for ${dateString}`}
+                      title="Ads live"
                       className={[
                         "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
                         "border border-transparent bg-emerald-50 text-emerald-600",

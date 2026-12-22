@@ -34,13 +34,14 @@ interface SocialCalendarCalendarProps {
   posts: SocialCalendarPost[];
   lives?: EmployeeSocialCalendarLive[];
 
-  onAddPost?: (postDate: string) => void;
+  onAddLive?: (liveDate: string) => void;
 
   onViewPost?: (post: SocialCalendarPost) => void;
   onEditPost?: (post: SocialCalendarPost) => void;
   onDeletePost?: (post: SocialCalendarPost) => void;
 
   onViewLive?: (live: EmployeeSocialCalendarLive) => void;
+  onEditLive?: (live: EmployeeSocialCalendarLive) => void;
 }
 
 interface CalendarDay {
@@ -111,13 +112,14 @@ const SocialCalendarCalendar = ({
   posts,
   lives = [],
 
-  onAddPost,
+  onAddLive,
 
   onViewPost,
   onEditPost,
   onDeletePost,
 
   onViewLive,
+  onEditLive,
 }: SocialCalendarCalendarProps) => {
   const today = new Date();
 
@@ -330,26 +332,26 @@ const SocialCalendarCalendar = ({
                     {date.getDate()}
                   </span>
 
-                  {/* ADD POST */}
+                  {/* ADD LIVE */}
 
                   <div className="flex items-center gap-1">
 
-                    {onAddPost && (
+                    {onAddLive && (
                       <button
                         type="button"
-                        onClick={() => onAddPost(dateString)}
-                        aria-label={`Add post for ${dateString}`}
-                        title="Add post"
+                        onClick={() => onAddLive(dateString)}
+                        aria-label={`Add live for ${dateString}`}
+                        title="Add live"
                         className={[
                           "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md",
-                          "border border-transparent bg-slate-50 text-slate-400",
+                          "border border-transparent bg-emerald-50 text-emerald-600",
                           "transition-all duration-200",
-                          "hover:border-slate-200 hover:bg-white hover:text-[#2E3192]",
+                          "hover:border-emerald-200 hover:bg-white hover:text-emerald-700",
                           "active:scale-95",
-                          "focus:outline-none focus:ring-2 focus:ring-[#2E3192]/10",
+                          "focus:outline-none focus:ring-2 focus:ring-emerald-500/10",
                         ].join(" ")}
                       >
-                        <Plus size={14} strokeWidth={1.8} />
+                        <Radio size={13} strokeWidth={1.8} />
                       </button>
                     )}
 
@@ -383,47 +385,53 @@ const SocialCalendarCalendar = ({
 
                 <div className="space-y-1.5">
 
-                  {visibleItems.map((item) => {
-                    if (item.type === "post") {
-                      const post = item.data;
 
-                      return (
-                        <SocialCalendarPostPreview
-                          key={`post-${post.uuid}`}
-                          post={post}
-                          onView={
-                            onViewPost
-                              ? () => onViewPost(post)
-                              : undefined
-                          }
-                          onEdit={
-                            onEditPost
-                              ? () => onEditPost(post)
-                              : undefined
-                          }
-                          onDelete={
-                            onDeletePost
-                              ? () => onDeletePost(post)
-                              : undefined
-                          }
-                        />
-                      );
-                    }
-
-                    const live = item.data;
+                {visibleItems.map((item) => {
+                  if (item.type === "post") {
+                    const post = item.data;
 
                     return (
-                      <SocialCalendarLivePreview
-                        key={`live-${live.uuid}`}
-                        live={live}
+                      <SocialCalendarPostPreview
+                        key={`post-${post.uuid}`}
+                        post={post}
                         onView={
-                          onViewLive
-                            ? () => onViewLive(live)
+                          onViewPost
+                            ? () => onViewPost(post)
+                            : undefined
+                        }
+                        onEdit={
+                          onEditPost
+                            ? () => onEditPost(post)
+                            : undefined
+                        }
+                        onDelete={
+                          onDeletePost
+                            ? () => onDeletePost(post)
                             : undefined
                         }
                       />
                     );
-                  })}
+                  }
+
+                  const live = item.data;
+
+                  return (
+                    <SocialCalendarLivePreview
+                      key={`live-${live.uuid}`}
+                      live={live}
+                      onView={
+                        onViewLive
+                          ? () => onViewLive(live)
+                          : undefined
+                      }
+                      onEdit={
+                        onEditLive
+                          ? () => onEditLive(live)
+                          : undefined
+                      }
+                    />
+                  );
+                })}
 
                   {/* ========================= MORE / LESS ========================= */}
 
@@ -695,6 +703,7 @@ const SocialCalendarPostPreview = ({
 interface SocialCalendarLivePreviewProps {
   live: EmployeeSocialCalendarLive;
   onView?: () => void;
+  onEdit?: () => void;
 }
 
 /* ========================= LIVE STATUS CONFIG ========================= */
@@ -717,9 +726,11 @@ const liveStatusClasses: Record<SocialCalendarLiveStatus, string> = {
 
 /* ========================= LIVE PREVIEW COMPONENT ========================= */
 
+
 const SocialCalendarLivePreview = ({
   live,
   onView,
+  onEdit,
 }: SocialCalendarLivePreviewProps) => {
   const platformName =
     live.platform === "meta" ? "Meta" : "Google";
@@ -777,7 +788,7 @@ const SocialCalendarLivePreview = ({
 
         </button>
 
-        {/* STATUS + VIEW ACTION */}
+        {/* STATUS + ACTIONS */}
 
         <div className="mt-1 flex items-center justify-between gap-1">
 
@@ -787,17 +798,37 @@ const SocialCalendarLivePreview = ({
             {statusName}
           </span>
 
-          {onView && (
-            <button
-              type="button"
-              onClick={onView}
-              aria-label="View live"
-              title="View live"
-              className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-400 transition-all hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 focus:outline-none"
-            >
-              <Eye size={10} strokeWidth={1.8} />
-            </button>
-          )}
+          <div className="flex items-center gap-0.5">
+
+            {/* VIEW */}
+
+            {onView && (
+              <button
+                type="button"
+                onClick={onView}
+                aria-label="View live"
+                title="View live"
+                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-400 transition-all hover:bg-emerald-50 hover:text-emerald-700 active:scale-95 focus:outline-none"
+              >
+                <Eye size={10} strokeWidth={1.8} />
+              </button>
+            )}
+
+            {/* EDIT */}
+
+            {onEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                aria-label="Edit live"
+                title="Edit live"
+                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-400 transition-all hover:bg-blue-50 hover:text-[#2E3192] active:scale-95 focus:outline-none"
+              >
+                <Pencil size={10} strokeWidth={1.8} />
+              </button>
+            )}
+
+          </div>
 
         </div>
 
@@ -806,5 +837,6 @@ const SocialCalendarLivePreview = ({
     </div>
   );
 };
+
 
 export default SocialCalendarCalendar;

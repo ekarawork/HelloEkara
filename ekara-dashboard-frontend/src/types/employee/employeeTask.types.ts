@@ -8,6 +8,13 @@ export type EmployeeTaskStatus =
   | "OVERDUE"
   | "CANCELLED";
 
+  /* ========================= Employee Task Overdue Review Status ========================= */
+
+export type EmployeeTaskOverdueReviewStatus =
+  | "PENDING"
+  | "VALID"
+  | "INVALID";
+
 /* ========================= Employee Task Priority ========================= */
 
 export type EmployeeTaskPriority =
@@ -89,6 +96,20 @@ export interface EmployeeTask {
 
   notes: string | null;
 
+    /* Overdue Reason Review */
+
+  overdue_reason: string | null;
+
+  overdue_reason_submitted_at: string | null;
+
+  overdue_review_status: EmployeeTaskOverdueReviewStatus | null;
+
+  overdue_admin_remark: string | null;
+
+  overdue_reviewed_by: number | null;
+
+  overdue_reviewed_at: string | null;
+
   created_by: number | null;
 
   updated_by: number | null;
@@ -134,6 +155,20 @@ export interface EmployeeTaskListItem {
   completed_at: string | null;
 
   notes?: string | null;
+
+    /* Overdue Reason Review */
+
+  overdue_reason?: string | null;
+
+  overdue_reason_submitted_at?: string | null;
+
+  overdue_review_status?: EmployeeTaskOverdueReviewStatus | null;
+
+  overdue_admin_remark?: string | null;
+
+  overdue_reviewed_by?: number | null;
+
+  overdue_reviewed_at?: string | null;
 
   createdAt: string;
 
@@ -195,6 +230,12 @@ export interface EmployeeTaskStatusPayload {
 
 export interface CompleteEmployeeTaskPayload {
   notes?: string | null;
+}
+
+/* ========================= Submit Overdue Reason Payload ========================= */
+
+export interface SubmitEmployeeTaskOverdueReasonPayload {
+  reason: string;
 }
 
 /* ========================= Employee Task Filters ========================= */
@@ -421,6 +462,9 @@ export type UpdateEmployeeTaskStatusResponse =
 export type CompleteEmployeeTaskResponse =
   EmployeeTaskApiResponse<EmployeeTask>;
 
+  export type SubmitEmployeeTaskOverdueReasonResponse =
+  EmployeeTaskApiResponse<EmployeeTask>;
+  
 export type DeleteEmployeeTaskResponse =
   EmployeeTaskApiResponse<null>;
 

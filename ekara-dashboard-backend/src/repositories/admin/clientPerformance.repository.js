@@ -1,4 +1,8 @@
-const { Op } = require("sequelize");
+const {
+    Op,
+    fn,
+    col,
+} = require("sequelize");
 const {
     client,
     client_service,
@@ -260,11 +264,6 @@ const getClientPerformances = async (
     });
 };
 
-/* ========================= Dashboard Data ========================= */
-
-// Get performance records between dates
-/* ========================= Dashboard Data ========================= */
-
 // Get performance dashboard data
 const getDashboardPerformance = async ({
     startDate,
@@ -413,10 +412,186 @@ const getDashboardPerformance = async ({
             raw: true,
         });
 
-    return {
-        summary,
-        dailyLeads,
+
+    /* ========================= Monthly Comparison ========================= */
+
+    const now = new Date();
+
+    // Current month boundaries
+    const currentYear = now.getFullYear();
+    const currentMonth = now.getMonth();
+
+    const currentMonthStart = new Date(
+        currentYear,
+        currentMonth,
+        1
+    );
+
+    const currentMonthEnd = new Date(
+        currentYear,
+        currentMonth + 1,
+        0
+    );
+
+    // Previous month boundaries
+    const previousMonthStart = new Date(
+        currentYear,
+        currentMonth - 1,
+        1
+    );
+
+    const previousMonthEnd = new Date(
+        currentYear,
+        currentMonth,
+        0
+    );
+
+    const formatDate = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+
+        return `${year}-${month}-${day}`;
     };
+
+    const previousStart = formatDate(previousMonthStart);
+    const previousEnd = formatDate(previousMonthEnd);
+
+    const currentStart = formatDate(currentMonthStart);
+    const currentEnd = formatDate(currentMonthEnd);
+
+    // Monthly records
+    const monthlyRecords =
+        await client_performance_daily.findAll({
+            where: {
+                performance_date: {
+                    [Op.between]: [
+                        previousStart,
+                        currentEnd,
+                    ],
+                },
+            },
+
+            attributes: [
+                "performance_date",
+                [
+                    fn("SUM", col("leads")),
+                    "leads",
+                ],
+            ],
+
+            include: serviceName
+                ? [
+                      {
+                          model: client_service,
+                          as: "clientService",
+                          required: true,
+                          where: serviceWhere,
+                          attributes: [],
+                      },
+                  ]
+                : [],
+
+            group: ["performance_date"],
+
+            order: [
+                ["performance_date", "ASC"],
+            ],
+
+            raw: true,
+        });
+
+    // Prepare day-wise comparison
+    const previousMonthMap = {};
+    const currentMonthMap = {};
+
+    monthlyRecords.forEach((record) => {
+        const date = String(record.performance_date);
+        const day = Number(date.slice(8, 10));
+        const leads = Number(record.leads || 0);
+
+        if (
+            date >= previousStart &&
+            date <= previousEnd
+        ) {
+            previousMonthMap[day] = leads;
+        }
+
+        if (
+            date >= currentStart &&
+            date <= currentEnd
+        ) {
+            currentMonthMap[day] = leads;
+        }
+    });
+
+    const previousMonthTotal = Object.values(
+        previousMonthMap
+    ).reduce((total, leads) => total + leads, 0);
+
+    const currentMonthTotal = Object.values(
+        currentMonthMap
+    ).reduce((total, leads) => total + leads, 0);
+
+    const difference =
+        currentMonthTotal - previousMonthTotal;
+
+    const growthPercentage =
+        previousMonthTotal > 0
+            ? Number(
+                  (
+                      (difference / previousMonthTotal) *
+                      100
+                  ).toFixed(1)
+              )
+            : 0;
+
+    const daysInCurrentMonth =
+        currentMonthEnd.getDate();
+
+    const monthlyComparison = {
+        comparison: Array.from(
+            { length: daysInCurrentMonth },
+            (_, index) => {
+                const day = index + 1;
+
+                return {
+                    day,
+                    previousMonth:
+                        previousMonthMap[day] || 0,
+                    currentMonth:
+                        currentMonthMap[day] || 0,
+                };
+            }
+        ),
+
+        summary: {
+            previousMonth: {
+                name: previousMonthStart.toLocaleString(
+                    "en-US",
+                    { month: "long" }
+                ),
+                totalLeads: previousMonthTotal,
+            },
+
+            currentMonth: {
+                name: currentMonthStart.toLocaleString(
+                    "en-US",
+                    { month: "long" }
+                ),
+                totalLeads: currentMonthTotal,
+            },
+
+            difference,
+            growthPercentage,
+        },
+    };
+
+return {
+    summary,
+    dailyLeads,
+    monthlyComparison,
+};
 };
 
 /* ========================= Trash / Restore ========================= */

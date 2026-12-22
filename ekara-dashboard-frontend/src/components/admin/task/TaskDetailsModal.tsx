@@ -10,9 +10,6 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-
-import TaskStatus from "@/src/components/admin/task/TaskStatus";
-
 import type {
   Task,
   TaskPriority,
@@ -48,6 +45,7 @@ export interface TaskDetailsModalData {
 
   estimatedHours?: string | number | null;
   progress?: number | null;
+  assignments?: Task["assignments"];
 
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -61,8 +59,6 @@ interface TaskDetailsModalProps {
   onClose: () => void;
 
   onEdit?: (task: TaskDetailsModalData) => void;
-
-  onStatusChange?: (status: TaskStatusType) => void;
 }
 
 /* ========================= Component ========================= */
@@ -73,7 +69,6 @@ export default function TaskDetailsModal({
   isLoading = false,
   onClose,
   onEdit,
-  onStatusChange,
 }: TaskDetailsModalProps) {
   if (!open || !task) {
     return null;
@@ -170,15 +165,7 @@ export default function TaskDetailsModal({
             {/* ========================= Status / Priority ========================= */}
 
             <div className="flex flex-wrap items-center gap-2">
-              <TaskStatus
-                status={normalizedTask.status}
-                onChange={onStatusChange}
-                disabled={
-                  isLoading ||
-                  !onStatusChange
-                }
-                compact
-              />
+              <ParentTaskStatusBadge status={normalizedTask.status} />
 
               <PriorityBadge
                 priority={
@@ -301,6 +288,95 @@ export default function TaskDetailsModal({
                 </div>
               </div>
             </section>
+
+{/* ========================= Employee Assignment Status ========================= */}
+
+<section>
+  <SectionTitle
+    icon={<UserRound className="h-4 w-4" />}
+    title={`Employee Status & Progress (${normalizedTask.assignments?.length ?? 0})`}
+  />
+
+  <div className="space-y-3">
+    {normalizedTask.assignments?.length ? (
+      normalizedTask.assignments.map((assignment) => {
+        const employeeName =
+          assignment.employee?.name ||
+          "Unknown Employee";
+
+        const progress = clampProgress(
+          assignment.progress
+        );
+
+        return (
+          <div
+            key={assignment.id}
+            className="rounded-xl border border-slate-200 bg-white p-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <EmployeeAvatar
+                  name={employeeName}
+                  initials={getInitials(employeeName)}
+                  avatar={
+                    assignment.employee?.profile_image
+                  }
+                />
+
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-slate-700">
+                    {employeeName}
+                  </p>
+
+                  <p className="mt-0.5 text-[10px] text-slate-400">
+                    {assignment.employee?.designation || "Employee"}
+                  </p>
+                </div>
+              </div>
+
+              <AssignmentStatusBadge
+                status={assignment.status}
+              />
+            </div>
+
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-[10px] font-medium text-slate-500">
+                  Individual Progress
+                </span>
+
+                <span className="text-xs font-semibold text-blue-600">
+                  {progress}%
+                </span>
+              </div>
+
+              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-blue-500 transition-all"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            </div>
+
+            {assignment.completed_at && (
+              <p className="mt-3 text-[10px] text-emerald-600">
+                Completed: {formatDate(
+                  assignment.completed_at
+                )}
+              </p>
+            )}
+          </div>
+        );
+      })
+    ) : (
+      <div className="rounded-xl border border-dashed border-slate-200 p-5 text-center">
+        <p className="text-xs text-slate-400">
+          No employee assignments found.
+        </p>
+      </div>
+    )}
+  </div>
+</section>
 
             {/* ========================= Schedule ========================= */}
 
@@ -629,6 +705,95 @@ function PriorityBadge({
   );
 }
 
+/* ========================= Parent Task Status Badge ========================= */
+
+function ParentTaskStatusBadge({
+  status,
+}: {
+  status: TaskStatusType;
+}) {
+  const config: Record<
+    TaskStatusType,
+    { label: string; className: string }
+  > = {
+    TODO: {
+      label: "To Do",
+      className: "bg-slate-100 text-slate-600",
+    },
+    IN_PROGRESS: {
+      label: "In Progress",
+      className: "bg-blue-50 text-blue-600",
+    },
+    IN_REVIEW: {
+      label: "In Review",
+      className: "bg-amber-50 text-amber-600",
+    },
+    COMPLETED: {
+      label: "Completed",
+      className: "bg-emerald-50 text-emerald-600",
+    },
+    OVERDUE: {
+      label: "Overdue",
+      className: "bg-red-50 text-red-600",
+    },
+  };
+
+  const current = config[status];
+
+  return (
+    <span
+      className={`rounded-md px-2.5 py-1.5 text-[10px] font-semibold ${current.className}`}
+      title="Automatically calculated from employee assignments"
+    >
+      {current.label}
+    </span>
+  );
+}
+
+
+/* ========================= Assignment Status Badge ========================= */
+
+function AssignmentStatusBadge({
+  status,
+}: {
+  status: TaskStatusType;
+}) {
+  const config: Record<
+    TaskStatusType,
+    { label: string; className: string }
+  > = {
+    TODO: {
+      label: "To Do",
+      className: "bg-slate-100 text-slate-600",
+    },
+    IN_PROGRESS: {
+      label: "In Progress",
+      className: "bg-blue-50 text-blue-600",
+    },
+    IN_REVIEW: {
+      label: "In Review",
+      className: "bg-amber-50 text-amber-600",
+    },
+    COMPLETED: {
+      label: "Completed",
+      className: "bg-emerald-50 text-emerald-600",
+    },
+    OVERDUE: {
+      label: "Overdue",
+      className: "bg-red-50 text-red-600",
+    },
+  };
+
+  const current = config[status];
+
+  return (
+    <span
+      className={`shrink-0 rounded-md px-2.5 py-1.5 text-[10px] font-semibold ${current.className}`}
+    >
+      {current.label}
+    </span>
+  );
+}
 /* ========================= Normalize Task ========================= */
 
 function normalizeTask(
@@ -682,7 +847,7 @@ function normalizeTask(
         task.estimated_hours,
 
       progress: task.progress,
-
+      assignments: task.assignments,
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
     };
@@ -761,6 +926,9 @@ function formatStatus(
     case "COMPLETED":
       return "Completed";
 
+      case "OVERDUE":
+  return "Overdue";
+  
     default:
       return status;
   }

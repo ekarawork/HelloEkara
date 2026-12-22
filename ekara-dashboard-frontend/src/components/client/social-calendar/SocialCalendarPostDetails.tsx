@@ -156,10 +156,11 @@ const getStatusClass = (
     case "published":
       return "border-emerald-100 bg-emerald-50 text-emerald-600";
 
+    case "Overdue":
+      return "border-red-100 bg-red-50 text-red-600";
+
     default:
       return "border-slate-200 bg-slate-50 text-slate-600";
-      case "Overdue":
-  return "border-red-100 bg-red-50 text-red-600";
   }
 };
 
@@ -251,6 +252,48 @@ export default function SocialCalendarPostDetails({
           value={contentTypeLabels[post.content_type]}
         />
       </DetailSection>
+
+{/* ========================= POST MEDIA ========================= */}
+
+<DetailSection title="Post Media">
+  <div className="p-3.5">
+    {post.media?.length > 0 ? (
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {post.media
+          .filter(
+            (media) =>
+              media.media_type === "image" ||
+              media.media_type === "video"
+          )
+          .map((media) => (
+            <div
+              key={media.uuid}
+              className="group relative aspect-square overflow-hidden rounded-xl border border-slate-100 bg-slate-50"
+            >
+              {media.media_type === "video" ? (
+                <video
+                  src={media.file_url}
+                  controls
+                  preload="metadata"
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <img
+                  src={media.file_url}
+                  alt="Social calendar post media"
+                  className="h-full w-full object-cover"
+                />
+              )}
+            </div>
+          ))}
+      </div>
+    ) : (
+      <p className="text-xs italic text-slate-400">
+        No media uploaded for this post.
+      </p>
+    )}
+  </div>
+</DetailSection>
 
       {/* ========================= STATUS ========================= */}
 

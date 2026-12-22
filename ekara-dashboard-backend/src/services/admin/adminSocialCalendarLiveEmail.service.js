@@ -404,7 +404,57 @@ const sendLiveCancelledEmailToEmployee = async (live) => {
 };
 
 /* =========================================================
-   4. LIVE STATUS UPDATED - EMAIL TO ADMIN
+   4. EMPLOYEE LIVE CREATED - EMAIL TO ADMIN
+========================================================= */
+
+const sendEmployeeLiveCreatedEmailToAdmin = async (live) => {
+    return await sendSocialCalendarLiveEmail({
+        to: process.env.SOCIAL_CALENDAR_ADMIN_EMAIL,
+
+        subject:
+            "New Social Media Live Created by Employee - Hello Ekara",
+
+        title: "New Social Media Live Created",
+
+        greeting: "Hello Admin,",
+
+        message:
+            `${getEmployeeName(live)} has created a new social media live activity. Please review the submitted details.`,
+
+        details: getLiveDetailsRows(live),
+
+        footerMessage:
+            "You can review this employee-created live activity from the admin dashboard.",
+    });
+};
+
+/* =========================================================
+   5. EMPLOYEE LIVE UPDATED - EMAIL TO ADMIN
+========================================================= */
+
+const sendEmployeeLiveUpdatedEmailToAdmin = async (live) => {
+    return await sendSocialCalendarLiveEmail({
+        to: process.env.SOCIAL_CALENDAR_ADMIN_EMAIL,
+
+        subject:
+            "Social Media Live Updated by Employee - Hello Ekara",
+
+        title: "Social Media Live Updated",
+
+        greeting: "Hello Admin,",
+
+        message:
+            `${getEmployeeName(live)} has updated the details of a social media live activity. Please review the latest information.`,
+
+        details: getLiveDetailsRows(live),
+
+        footerMessage:
+            "You can review the updated live activity from the admin dashboard.",
+    });
+};
+
+/* =========================================================
+   6. LIVE STATUS UPDATED - EMAIL TO ADMIN
 ========================================================= */
 
 const sendLiveStatusUpdatedEmailToAdmin = async (live) => {
@@ -433,7 +483,7 @@ const sendLiveStatusUpdatedEmailToAdmin = async (live) => {
 };
 
 /* =========================================================
-   5. LIVE COMPLETED - EMAIL TO ADMIN
+   7. LIVE COMPLETED - EMAIL TO ADMIN
 ========================================================= */
 
 const sendLiveCompletedEmailToAdmin = async (live) => {
@@ -462,7 +512,7 @@ const sendLiveCompletedEmailToAdmin = async (live) => {
 };
 
 /* =========================================================
-   6. LIVE OVERDUE - EMAIL TO EMPLOYEE
+   8. LIVE OVERDUE - EMAIL TO EMPLOYEE
 ========================================================= */
 
 const sendLiveOverdueEmailToEmployee = async (live) => {
@@ -489,7 +539,7 @@ const sendLiveOverdueEmailToEmployee = async (live) => {
 };
 
 /* =========================================================
-   7. LIVE OVERDUE - EMAIL TO ADMIN
+   9. LIVE OVERDUE - EMAIL TO ADMIN
 ========================================================= */
 
 const sendLiveOverdueEmailToAdmin = async (live) => {
@@ -522,11 +572,20 @@ const sendLiveOverdueEmailToAdmin = async (live) => {
 ========================================================= */
 
 module.exports = {
+    // Admin -> Employee
     sendLiveCreatedEmailToEmployee,
     sendLiveUpdatedEmailToEmployee,
     sendLiveCancelledEmailToEmployee,
+
+    // Employee -> Admin
+    sendEmployeeLiveCreatedEmailToAdmin,
+    sendEmployeeLiveUpdatedEmailToAdmin,
+
+    // Status workflow -> Admin
     sendLiveStatusUpdatedEmailToAdmin,
     sendLiveCompletedEmailToAdmin,
+
+    // Overdue
     sendLiveOverdueEmailToEmployee,
     sendLiveOverdueEmailToAdmin,
 };

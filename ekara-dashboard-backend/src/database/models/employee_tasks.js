@@ -32,6 +32,13 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "updated_by",
         as: "updatedBy",
       });
+
+            // ========================= OVERDUE REVIEWED BY =========================
+
+      employee_task.belongsTo(models.user, {
+        foreignKey: "overdue_reviewed_by",
+        as: "overdueReviewedBy",
+      });
     }
   }
 
@@ -135,6 +142,43 @@ module.exports = (sequelize, DataTypes) => {
 
       notes: {
         type: DataTypes.TEXT,
+        allowNull: true,
+      },
+
+            // ========================= OVERDUE REVIEW =========================
+
+      overdue_reason: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+
+      overdue_reason_submitted_at: {
+        type: DataTypes.DATE,
+        allowNull: true,
+      },
+
+      overdue_review_status: {
+        type: DataTypes.ENUM(
+          "PENDING",
+          "VALID",
+          "INVALID"
+        ),
+        allowNull: true,
+        defaultValue: null,
+      },
+
+      overdue_admin_remark: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+
+      overdue_reviewed_by: {
+        type: DataTypes.BIGINT.UNSIGNED,
+        allowNull: true,
+      },
+
+      overdue_reviewed_at: {
+        type: DataTypes.DATE,
         allowNull: true,
       },
 

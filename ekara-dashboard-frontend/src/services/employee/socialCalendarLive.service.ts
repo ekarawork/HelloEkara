@@ -5,8 +5,35 @@ import {
   EmployeeSocialCalendarLiveDashboardQuery,
   EmployeeSocialCalendarLiveDashboardData,
   EmployeeSocialCalendarLive,
+  CreateEmployeeSocialCalendarLivePayload,
+  UpdateEmployeeSocialCalendarLivePayload,
   UpdateEmployeeSocialCalendarLiveStatusPayload,
 } from "@/src/types/employee/socialCalendarLive.types";
+
+/* =========================================================
+   CREATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+const createSocialCalendarLive = async (
+  payload: CreateEmployeeSocialCalendarLivePayload
+): Promise<EmployeeSocialCalendarLive> => {
+  const response =
+    await socialCalendarLiveApi.createSocialCalendarLive(
+      payload
+    );
+
+  if (
+    !response.success ||
+    !response.data?.row
+  ) {
+    throw new Error(
+      response.message ||
+        "Failed to create Social Calendar Live."
+    );
+  }
+
+  return response.data.row;
+};
 
 /* =========================================================
    GET EMPLOYEE SOCIAL CALENDAR LIVE DASHBOARD
@@ -56,6 +83,33 @@ const getSocialCalendarLive = async (
 };
 
 /* =========================================================
+   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+const updateSocialCalendarLive = async (
+  uuid: string,
+  payload: UpdateEmployeeSocialCalendarLivePayload
+): Promise<EmployeeSocialCalendarLive> => {
+  const response =
+    await socialCalendarLiveApi.updateSocialCalendarLive(
+      uuid,
+      payload
+    );
+
+  if (
+    !response.success ||
+    !response.data?.row
+  ) {
+    throw new Error(
+      response.message ||
+        "Failed to update Social Calendar Live."
+    );
+  }
+
+  return response.data.row;
+};
+
+/* =========================================================
    UPDATE EMPLOYEE SOCIAL CALENDAR LIVE STATUS
 ========================================================= */
 
@@ -87,7 +141,9 @@ const updateSocialCalendarLiveStatus = async (
 ========================================================= */
 
 export const socialCalendarLiveService = {
+  createSocialCalendarLive,
   getSocialCalendarLiveDashboard,
   getSocialCalendarLive,
+  updateSocialCalendarLive,
   updateSocialCalendarLiveStatus,
 };

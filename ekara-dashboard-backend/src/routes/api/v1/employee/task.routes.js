@@ -96,4 +96,19 @@ router.get(
     employeeTaskController.countTaskMessages
 );
 
+/* =========================================================
+   EMPLOYEE TASK OVERDUE REASON
+========================================================= */
+
+/*
+   POST /employee/tasks/:uuid/overdue-reason
+*/
+
+router.post(
+    "/:uuid/overdue-reason",
+    authenticate,
+    authorize("EMPLOYEE"),
+    employeeTaskController.submitOverdueReason
+);
+
 module.exports = router;

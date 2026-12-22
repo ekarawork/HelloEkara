@@ -85,12 +85,82 @@ const note = Joi.string()
   });
 
 // =========================
+// Media Validation
+// =========================
+
+const postMediaItem = Joi.object({
+  media_type: Joi.string()
+    .valid("thumbnail", "image", "video")
+    .required()
+    .messages({
+      "any.only":
+        "Media type must be thumbnail, image, or video.",
+      "any.required": "Media type is required.",
+    }),
+
+  file_url: Joi.string()
+    .uri({
+      scheme: ["http", "https"],
+    })
+    .max(2048)
+    .required()
+    .messages({
+      "string.uri": "Please provide a valid media URL.",
+      "string.max": "Media URL cannot exceed 2048 characters.",
+      "any.required": "Media URL is required.",
+    }),
+
+  public_id: Joi.string()
+    .trim()
+    .max(255)
+    .required()
+    .messages({
+      "string.max": "Cloudinary public ID cannot exceed 255 characters.",
+      "any.required": "Cloudinary public ID is required.",
+    }),
+
+  mime_type: Joi.string()
+    .max(100)
+    .allow(null)
+    .optional(),
+
+  file_size: Joi.number()
+    .integer()
+    .positive()
+    .allow(null)
+    .optional(),
+
+  sort_order: Joi.number()
+    .integer()
+    .min(0)
+    .optional(),
+});
+
+const media = Joi.array()
+  .items(postMediaItem)
+  .optional()
+  .messages({
+    "array.base": "Media must be an array.",
+  });
+
+// =========================
 // Create Social Calendar Post
 // =========================
 
 const createSocialCalendarSchema = Joi.object({
   client_id: clientId,
 
+  social_account_id: Joi.number()
+    .integer()
+    .positive()
+    .allow(null)
+    .optional()
+    .messages({
+      "number.base": "Social account ID must be a number.",
+      "number.integer": "Social account ID must be an integer.",
+      "number.positive": "Social account ID must be greater than 0.",
+    }),
+    media,
   post_date: postDate,
 
   platform,
@@ -117,6 +187,17 @@ const updateSocialCalendarSchema = Joi.object({
       "number.positive": "Client ID must be greater than 0.",
     }),
 
+    social_account_id: Joi.number()
+  .integer()
+  .positive()
+  .allow(null)
+  .optional()
+  .messages({
+    "number.base": "Social account ID must be a number.",
+    "number.integer": "Social account ID must be an integer.",
+    "number.positive": "Social account ID must be greater than 0.",
+  }),
+  media,
   post_date: Joi.string()
     .pattern(/^\d{4}-\d{2}-\d{2}$/)
     .optional()
@@ -255,6 +336,31 @@ const scheduleSocialCalendarSchema = Joi.object({
     }),
 });
 
+/* =========================
+   Get Client Social Accounts
+========================= */
+
+const getClientSocialAccountsSchema = Joi.object({
+  client_id: Joi.number()
+    .integer()
+    .positive()
+    .required()
+    .messages({
+      "number.base": "Client ID must be a number.",
+      "number.integer": "Client ID must be an integer.",
+      "number.positive": "Client ID must be greater than 0.",
+      "any.required": "Client ID is required.",
+    }),
+
+  platform: Joi.string()
+    .valid(...PLATFORM_VALUES)
+    .optional()
+    .messages({
+      "any.only":
+        "Platform must be one of instagram, facebook, linkedin, or youtube.",
+    }),
+});
+
 // =========================
 // Export
 // =========================
@@ -266,4 +372,5 @@ module.exports = {
   deleteSocialCalendarSchema,
   getSocialCalendarListSchema,
   scheduleSocialCalendarSchema,
+  getClientSocialAccountsSchema,
 };

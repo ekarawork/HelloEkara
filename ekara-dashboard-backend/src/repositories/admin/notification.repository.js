@@ -400,6 +400,30 @@ const deleteUserNotifications = async (
 };
 
 /* =========================================================
+   GET ACTIVE ADMIN USERS
+========================================================= */
+
+const getActiveAdminUsers = async () => {
+    return await user.findAll({
+        where: {
+            role: {
+                [Op.in]: [
+                    "ADMIN",
+                    "SUPER_ADMIN",
+                ],
+            },
+            status: "ACTIVE",
+        },
+        attributes: [
+            "id",
+        ],
+        order: [
+            ["id", "ASC"],
+        ],
+    });
+};
+
+/* =========================================================
    EXPORTS
 ========================================================= */
 
@@ -431,4 +455,6 @@ module.exports = {
     // Delete
     deleteNotification,
     deleteUserNotifications,
+    // Admin Recipients
+getActiveAdminUsers,
 };

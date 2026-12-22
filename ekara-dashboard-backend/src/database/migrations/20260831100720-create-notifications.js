@@ -38,11 +38,14 @@ module.exports = {
             },
 
             type: {
-                type: Sequelize.ENUM(
+               type: Sequelize.ENUM(
                     "PAYMENT_REMINDER",
                     "PAYMENT",
                     "CLIENT",
                     "SOCIAL_CALENDAR",
+                    "EMPLOYEE_TASK_OVERDUE",
+                    "EMPLOYEE_LEAVE",
+                    "TASK",
                     "SYSTEM"
                 ),
                 allowNull: false,

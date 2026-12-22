@@ -14,15 +14,11 @@ import {
   UserRound,
   CheckCircle2,
   CalendarCheck,
+  MessageSquareText,
 } from "lucide-react";
 
 import type { EmployeeTask } from "@/src/types/employee/employeeTask.types";
-
 import EmployeeTaskStatusBadge from "./EmployeeTaskStatusBadge";
-
-/* =========================================================
-   PROPS
-========================================================= */
 
 interface EmployeeTaskDetailsProps {
   task: EmployeeTask;
@@ -75,6 +71,27 @@ const formatDateTime = (
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+/* =========================================================
+   OVERDUE REVIEW CONFIG
+========================================================= */
+
+const OVERDUE_REVIEW_CONFIG = {
+  PENDING: {
+    label: "Awaiting Admin Review",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+
+  VALID: {
+    label: "Reason Approved",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+
+  INVALID: {
+    label: "Reason Rejected",
+    className: "bg-red-50 text-red-700 border-red-200",
+  },
 };
 
 /* =========================================================
@@ -148,6 +165,16 @@ export default function EmployeeTaskDetails({
   const isCompleted = task.status === "COMPLETED";
   const isCancelled = task.status === "CANCELLED";
   const canEdit = !isCompleted && !isCancelled;
+const overdueReviewStatus = task.overdue_review_status;
+
+const overdueReview =
+  overdueReviewStatus
+    ? OVERDUE_REVIEW_CONFIG[overdueReviewStatus]
+    : null;
+
+const hasOverdueReason =
+  task.status === "OVERDUE" &&
+  Boolean(task.overdue_reason);
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-[2px] sm:p-5">
@@ -349,6 +376,121 @@ export default function EmployeeTaskDetails({
               </p>
             </div>
           </section>
+
+{/* ========================= OVERDUE REASON & REVIEW ========================= */}
+
+{hasOverdueReason && (
+  <section>
+    <SectionHeader
+      icon={MessageSquareText}
+      title="Overdue Reason & Admin Review"
+    />
+
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3.5">
+
+      {/* Review Status */}
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+          Review Status
+        </p>
+
+        {overdueReview && (
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-bold ${overdueReview.className}`}
+          >
+            {overdueReview.label}
+          </span>
+        )}
+
+        {!overdueReview && (
+          <span className="rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+            Not Reviewed
+          </span>
+        )}
+      </div>
+
+      {/* Submitted Reason */}
+
+      <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+        <p className="text-[10px] font-bold text-slate-700">
+          Your Submitted Reason
+        </p>
+
+        <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600">
+          {task.overdue_reason}
+        </p>
+      </div>
+
+      {/* Submitted Date */}
+
+      <div className="flex items-center gap-2 text-[10px] text-slate-500">
+        <CalendarCheck size={13} className="shrink-0" />
+
+        <span>
+          Submitted At:{" "}
+          <span className="font-semibold text-slate-700">
+            {formatDateTime(task.overdue_reason_submitted_at)}
+          </span>
+        </span>
+      </div>
+
+      {/* Admin Review Date */}
+
+      {task.overdue_reviewed_at && (
+        <div className="flex items-center gap-2 text-[10px] text-slate-500">
+          <Clock3 size={13} className="shrink-0" />
+
+          <span>
+            Reviewed At:{" "}
+            <span className="font-semibold text-slate-700">
+              {formatDateTime(task.overdue_reviewed_at)}
+            </span>
+          </span>
+        </div>
+      )}
+
+      {/* Admin Remark */}
+
+      {task.overdue_admin_remark && (
+        <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-3">
+          <p className="text-[10px] font-bold text-indigo-800">
+            Admin Remark
+          </p>
+
+          <p className="mt-1.5 whitespace-pre-wrap break-words text-xs leading-5 text-slate-600">
+            {task.overdue_admin_remark}
+          </p>
+        </div>
+      )}
+
+      {/* Pending Information */}
+
+      {task.overdue_review_status === "PENDING" && (
+        <p className="text-[10px] leading-5 text-amber-700">
+          Your reason has been submitted successfully and is waiting for admin review.
+        </p>
+      )}
+
+      {/* Valid Information */}
+
+      {task.overdue_review_status === "VALID" && (
+        <p className="text-[10px] leading-5 text-emerald-700">
+          Your reason has been approved by admin. This overdue task will be exempted from the applicable overdue performance penalty.
+        </p>
+      )}
+
+      {/* Invalid Information */}
+
+      {task.overdue_review_status === "INVALID" && (
+        <p className="text-[10px] leading-5 text-red-700">
+          Your reason has been rejected by admin. This task will remain subject to the applicable overdue performance penalty.
+        </p>
+      )}
+
+    </div>
+  </section>
+)}
 
         </div>
 

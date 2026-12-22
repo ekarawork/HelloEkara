@@ -16,6 +16,21 @@ const authorize =
     require("../../../../middleware/authorize");
 
 /* =========================================================
+   CREATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+/*
+   POST /employee/social-calendar-lives
+*/
+
+router.post(
+    "/",
+    authenticate,
+    authorize("EMPLOYEE"),
+    employeeSocialCalendarLiveController.createSocialCalendarLive
+);
+
+/* =========================================================
    EMPLOYEE SOCIAL CALENDAR LIVE DASHBOARD
 ========================================================= */
 
@@ -43,6 +58,21 @@ router.get(
     authenticate,
     authorize("EMPLOYEE"),
     employeeSocialCalendarLiveController.getSocialCalendarLive
+);
+
+/* =========================================================
+   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+/*
+   PATCH /employee/social-calendar-lives/:uuid
+*/
+
+router.patch(
+    "/:uuid",
+    authenticate,
+    authorize("EMPLOYEE"),
+    employeeSocialCalendarLiveController.updateSocialCalendarLive
 );
 
 /* =========================================================

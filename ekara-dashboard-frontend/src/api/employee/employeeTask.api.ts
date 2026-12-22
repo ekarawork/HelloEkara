@@ -4,6 +4,8 @@ import axiosInstance from "@/src/lib/axios";
 import {
   CreateEmployeeTaskPayload,
   CompleteEmployeeTaskPayload,
+    SubmitEmployeeTaskOverdueReasonPayload,
+  SubmitEmployeeTaskOverdueReasonResponse,
   EmployeeTaskListQuery,
   EmployeeTaskApiResponse,
   EmployeeTask,
@@ -101,6 +103,21 @@ const completeEmployeeTask = async (
   const response =
     await axiosInstance.patch<EmployeeTaskApiResponse<EmployeeTask>>(
       `${BASE_URL}/${uuid}/complete`,
+      payload
+    );
+
+  return response.data;
+};
+
+/* ========================= Submit Employee Task Overdue Reason ========================= */
+
+const submitEmployeeTaskOverdueReason = async (
+  uuid: string,
+  payload: SubmitEmployeeTaskOverdueReasonPayload
+): Promise<SubmitEmployeeTaskOverdueReasonResponse> => {
+  const response =
+    await axiosInstance.post<SubmitEmployeeTaskOverdueReasonResponse>(
+      `${BASE_URL}/${uuid}/overdue-reason`,
       payload
     );
 
@@ -211,6 +228,7 @@ export const employeeTaskApi = {
   updateEmployeeTask,
   updateEmployeeTaskStatus,
   completeEmployeeTask,
+    submitEmployeeTaskOverdueReason,
   getOverdueEmployeeTasks,
   refreshEmployeeTasks,
   deleteEmployeeTask,

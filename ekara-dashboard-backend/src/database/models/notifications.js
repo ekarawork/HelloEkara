@@ -53,6 +53,9 @@ module.exports = (sequelize, DataTypes) => {
                     "PAYMENT",
                     "CLIENT",
                     "SOCIAL_CALENDAR",
+                    "EMPLOYEE_LEAVE",
+                    "EMPLOYEE_TASK_OVERDUE",
+                    "TASK",
                     "SYSTEM"
                 ),
                 allowNull: false,

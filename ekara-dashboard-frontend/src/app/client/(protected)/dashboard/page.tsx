@@ -31,6 +31,13 @@ import useWelcome from "@/src/hooks/common/useWelcome";
 import {
   WelcomeData,
 } from "@/src/types/common/welcome.types";
+import ClientMonthlyFacebookReviewPopup from "@/src/components/client/ClientMonthlyFacebookReviewPopup";
+
+import useClientMonthlyFacebookReview from "@/src/hooks/client/useClientMonthlyFacebookReview";
+
+import {
+  GetMonthlyFacebookReviewStatusData,
+} from "@/src/types/client/clientMonthlyFacebookReview.types";
 
 /* =========================================================
    COMPONENT
@@ -52,6 +59,9 @@ export default function ClientDashboardPage() {
   getWelcomeData,
 } = useWelcome();
 
+const {
+  getMonthlyFacebookReviewStatus,
+} = useClientMonthlyFacebookReview();
   /* =======================================================
      STATE
   ======================================================= */
@@ -64,6 +74,10 @@ export default function ClientDashboardPage() {
     const [welcomeData, setWelcomeData] =
   useState<WelcomeData | null>(null);
 
+  const [
+  monthlyFacebookReviewData,
+  setMonthlyFacebookReviewData,
+] = useState<GetMonthlyFacebookReviewStatusData | null>(null);
   /* =======================================================
      FETCH DASHBOARD
   ======================================================= */
@@ -108,6 +122,29 @@ useEffect(() => {
   };
 }, [getWelcomeData]);
 
+/* =======================================================
+   FETCH MONTHLY FACEBOOK REVIEW STATUS
+======================================================= */
+
+useEffect(() => {
+  let isMounted = true;
+
+  const fetchMonthlyFacebookReview = async () => {
+    const data =
+      await getMonthlyFacebookReviewStatus();
+
+    if (isMounted && data?.show) {
+      setMonthlyFacebookReviewData(data);
+    }
+  };
+
+  void fetchMonthlyFacebookReview();
+
+  return () => {
+    isMounted = false;
+  };
+}, [getMonthlyFacebookReviewStatus]);
+
   /* =======================================================
      REFRESH
   ======================================================= */
@@ -150,6 +187,30 @@ useEffect(() => {
   <WelcomePopup
     data={welcomeData}
     onClose={() => setWelcomeData(null)}
+  />
+)}
+
+
+{/* =================================================
+    MONTHLY FACEBOOK REVIEW POPUP
+================================================= */}
+
+{monthlyFacebookReviewData?.show && (
+  <ClientMonthlyFacebookReviewPopup
+    title={
+      monthlyFacebookReviewData.title ||
+      "Share Your Experience"
+    }
+    message={
+      monthlyFacebookReviewData.message ||
+      "Please share your experience with EKARA."
+    }
+    onClose={() =>
+      setMonthlyFacebookReviewData(null)
+    }
+    onSuccess={() =>
+      setMonthlyFacebookReviewData(null)
+    }
   />
 )}
 

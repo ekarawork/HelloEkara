@@ -4,7 +4,11 @@
 const {
     sendHtmlMail,
 } = require("../../helpers/mail.helper");
+const { Op } = require("sequelize");
 
+const {
+    user,
+} = require("../../database/models");
 const logger = require("../../utils/winston.util");
 
 /* ========================= Helpers ========================= */
@@ -259,23 +263,23 @@ const sendNewTaskEmails = async (taskData) => {
                 `;
 
                 const text = `
-Hello ${employee.first_name || "Employee"},
+                    Hello ${employee.first_name || "Employee"},
 
-A new task has been assigned to you.
+                    A new task has been assigned to you.
 
-Task Code: ${taskData.task_code || "Not specified"}
-Task Title: ${taskData.title || "New Task"}
-Description: ${taskData.description || "No description provided."}
-Client: ${taskData.client?.name || "Not specified"}
-Priority: ${taskData.priority || "MEDIUM"}
-Status: ${taskData.status || "TODO"}
-Start Date: ${startDate}
-Due Date: ${dueDate}
+                    Task Code: ${taskData.task_code || "Not specified"}
+                    Task Title: ${taskData.title || "New Task"}
+                    Description: ${taskData.description || "No description provided."}
+                    Client: ${taskData.client?.name || "Not specified"}
+                    Priority: ${taskData.priority || "MEDIUM"}
+                    Status: ${taskData.status || "TODO"}
+                    Start Date: ${startDate}
+                    Due Date: ${dueDate}
 
-Please log in to your Hello Ekara dashboard to view your task.
+                    Please log in to your Hello Ekara dashboard to view your task.
 
-Regards,
-Hello Ekara Team
+                    Regards,
+                    Hello Ekara Team
                 `;
 
                 return sendHtmlMail({
@@ -311,8 +315,262 @@ Hello Ekara Team
     }
 };
 
+
+
+/* ========================= Overdue Reason Submitted Email ========================= */
+
+/**
+ * Send overdue reason submission email to all active admins.
+ */
+const sendOverdueReasonSubmittedEmails = async (
+    taskData,
+    assignment
+) => {
+    try {
+        if (!taskData || !assignment) {
+            logger.warn(
+                "Overdue reason email skipped: task or assignment data is missing."
+            );
+            return;
+        }
+
+        // Fetch all active ADMIN and SUPER_ADMIN users.
+        const admins = await user.findAll({
+            where: {
+                role: {
+                    [Op.in]: ["ADMIN", "SUPER_ADMIN"],
+                },
+                status: "ACTIVE",
+            },
+            attributes: [
+                "id",
+                "first_name",
+                "last_name",
+                "email",
+            ],
+        });
+
+        const recipients = [
+            ...new Map(
+                admins
+                    .filter(
+                        (admin) =>
+                            admin.email &&
+                            admin.email.trim()
+                    )
+                    .map((admin) => [
+                        admin.email.trim().toLowerCase(),
+                        admin,
+                    ])
+            ).values(),
+        ];
+
+        if (recipients.length === 0) {
+            logger.warn(
+                `No active admin email found for overdue reason submission: ${taskData.task_code || taskData.uuid}`
+            );
+            return;
+        }
+
+        const employee = assignment.employee;
+
+        const employeeName =
+            `${employee?.first_name || ""} ${employee?.last_name || ""}`.trim() ||
+            "Employee";
+
+        const taskTitle =
+            taskData.title || "Task";
+
+        const taskCode =
+            taskData.task_code || "Not specified";
+
+        const overdueReason =
+            assignment.overdue_reason || "No reason provided.";
+
+        const safeEmployeeName =
+            escapeHtml(employeeName);
+
+        const safeTaskTitle =
+            escapeHtml(taskTitle);
+
+        const safeTaskCode =
+            escapeHtml(taskCode);
+
+        const safeReason =
+            escapeHtml(overdueReason);
+
+        const submittedAt =
+            assignment.overdue_reason_submitted_at
+                ? new Date(
+                    assignment.overdue_reason_submitted_at
+                ).toLocaleString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                })
+                : "Not specified";
+
+        const html = `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+                <title>Overdue Reason Submitted</title>
+            </head>
+
+            <body style="margin:0; padding:0; background-color:#f4f5f9; font-family:Arial,sans-serif; color:#334155;">
+
+                <div style="max-width:600px; margin:30px auto; background:#ffffff; border-radius:12px; overflow:hidden;">
+
+                    <div style="background:#2E3192; padding:25px 30px; color:#ffffff;">
+                        <h2 style="margin:0; font-size:22px;">
+                            Overdue Reason Submitted
+                        </h2>
+
+                        <p style="margin:8px 0 0; font-size:14px; color:#e0e7ff;">
+                            Hello Ekara Task Notification
+                        </p>
+                    </div>
+
+                    <div style="padding:30px;">
+
+                        <p style="font-size:15px; line-height:1.6;">
+                            Hello Admin,
+                        </p>
+
+                        <p style="font-size:14px; line-height:1.7; color:#475569;">
+                            <strong>${safeEmployeeName}</strong>
+                            has submitted an overdue reason for an assigned task.
+                            Please review the submission from your admin dashboard.
+                        </p>
+
+                        <div style="margin-top:25px; padding:20px; background:#f8f8ff; border:1px solid #e0e7ff; border-radius:10px;">
+
+                            <p style="margin:0 0 8px; font-size:12px; color:#64748b;">
+                                TASK CODE
+                            </p>
+
+                            <p style="margin:0 0 20px; font-size:15px; font-weight:bold; color:#2E3192;">
+                                ${safeTaskCode}
+                            </p>
+
+                            <p style="margin:0 0 8px; font-size:12px; color:#64748b;">
+                                TASK TITLE
+                            </p>
+
+                            <h3 style="margin:0 0 20px; font-size:19px; color:#1e293b;">
+                                ${safeTaskTitle}
+                            </h3>
+
+                            <p style="margin:0 0 8px; font-size:12px; color:#64748b;">
+                                EMPLOYEE
+                            </p>
+
+                            <p style="margin:0 0 20px; font-size:14px; font-weight:600; color:#1e293b;">
+                                ${safeEmployeeName}
+                            </p>
+
+                            <p style="margin:0 0 8px; font-size:12px; color:#64748b;">
+                                OVERDUE REASON
+                            </p>
+
+                            <div style="padding:15px; background:#ffffff; border:1px solid #e2e8f0; border-radius:8px; font-size:14px; line-height:1.7; color:#475569; white-space:pre-wrap; overflow-wrap:anywhere;">
+                                ${safeReason}
+                            </div>
+
+                            <p style="margin:20px 0 0; font-size:12px; color:#64748b;">
+                                SUBMITTED AT
+                            </p>
+
+                            <p style="margin:6px 0 0; font-size:14px; font-weight:600; color:#1e293b;">
+                                ${escapeHtml(submittedAt)}
+                            </p>
+
+                        </div>
+
+                        <p style="margin-top:25px; font-size:14px; line-height:1.6; color:#475569;">
+                            Please log in to your Hello Ekara admin dashboard
+                            to review the employee's overdue reason.
+                        </p>
+
+                        <p style="margin-top:25px; font-size:14px;">
+                            Regards,<br />
+                            <strong>Hello Ekara Team</strong>
+                        </p>
+
+                    </div>
+
+                    <div style="padding:16px 25px; background:#f8fafc; text-align:center; font-size:12px; color:#94a3b8;">
+                        This is an automated notification from Hello Ekara.
+                        Please do not reply to this email.
+                    </div>
+
+                </div>
+
+            </body>
+            </html>
+        `;
+
+        const text = `
+Hello Admin,
+
+${employeeName} has submitted an overdue reason for a task.
+
+Task Code: ${taskCode}
+Task Title: ${taskTitle}
+Employee: ${employeeName}
+
+Overdue Reason:
+${overdueReason}
+
+Submitted At: ${submittedAt}
+
+Please log in to your Hello Ekara admin dashboard to review the submission.
+
+Regards,
+Hello Ekara Team
+        `;
+
+        const emailResults = await Promise.allSettled(
+            recipients.map((admin) =>
+                sendHtmlMail({
+                    to: admin.email.trim(),
+                    subject: `Overdue Reason Submitted: ${taskTitle}`,
+                    html,
+                    text,
+                })
+            )
+        );
+
+        emailResults.forEach((result, index) => {
+            const adminEmail = recipients[index].email;
+
+            if (result.status === "fulfilled") {
+                logger.info(
+                    `Overdue reason email sent successfully to ${adminEmail} for task ${taskCode}`
+                );
+            } else {
+                logger.error(
+                    `Failed to send overdue reason email to ${adminEmail} for task ${taskCode}: ${result.reason?.message || result.reason}`
+                );
+            }
+        });
+
+    } catch (error) {
+        // Email failure must not interrupt overdue reason submission.
+        logger.error(
+            `Overdue reason email notification error: ${error.message}`
+        );
+    }
+};
+
+
 /* ========================= Exports ========================= */
 
 module.exports = {
     sendNewTaskEmails,
+    sendOverdueReasonSubmittedEmails,
 };

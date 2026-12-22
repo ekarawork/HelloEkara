@@ -1,14 +1,28 @@
-
 "use client";
 
 import { Ellipsis } from "lucide-react";
 import { useState } from "react";
+import { Poppins } from "next/font/google";
 
-import ClientPerformanceActionMenu from "@/src/components/admin/client-performance/ClientPerformanceActionMenu";
+import DataEntryDailyActionMenu from "@/src/components/data-entry/daily-entry/DataEntryDailyActionMenu";
 
 import {
   ClientPerformance,
 } from "@/src/types/admin/clientPerformance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface DataEntryDailyTableProps {
   performances: ClientPerformance[];
@@ -17,6 +31,10 @@ interface DataEntryDailyTableProps {
   onDelete?: (performance: ClientPerformance) => void;
 }
 
+/* =========================================================
+   COMPONENT
+========================================================= */
+
 export default function DataEntryDailyTable({
   performances,
   onView,
@@ -24,16 +42,27 @@ export default function DataEntryDailyTable({
   onDelete,
 }: DataEntryDailyTableProps) {
   const [openMenu, setOpenMenu] = useState<string | number | null>(null);
+
   const [menuAnchor, setMenuAnchor] =
     useState<HTMLButtonElement | null>(null);
 
-  /* CLIENT NAME */
-  const getClientName = (performance: ClientPerformance): string => {
+  /* =======================================================
+     CLIENT NAME
+  ======================================================= */
+
+  const getClientName = (
+    performance: ClientPerformance
+  ): string => {
     return performance.client?.name?.trim() || "Unnamed Client";
   };
 
-  /* CLIENT INITIALS */
-  const getInitials = (performance: ClientPerformance): string => {
+  /* =======================================================
+     CLIENT INITIALS
+  ======================================================= */
+
+  const getInitials = (
+    performance: ClientPerformance
+  ): string => {
     const name = getClientName(performance);
     const words = name.split(/\s+/).filter(Boolean);
 
@@ -44,7 +73,10 @@ export default function DataEntryDailyTable({
     return name.slice(0, 2).toUpperCase();
   };
 
-  /* SERVICE LABEL */
+  /* =======================================================
+     SERVICE LABEL
+  ======================================================= */
+
   const getServiceLabel = (
     performance: ClientPerformance
   ): string => {
@@ -66,29 +98,35 @@ export default function DataEntryDailyTable({
     }
   };
 
-  /* SERVICE COLOR */
+  /* =======================================================
+     SERVICE COLOR
+  ======================================================= */
+
   const getServiceClass = (
     performance: ClientPerformance
   ): string => {
     switch (performance.clientService?.service_name) {
       case "META_ADS":
-        return "bg-[#F0F0FF] text-[#2E3192]";
+        return "border-indigo-100 bg-indigo-50 text-[#2E3192]";
 
       case "GOOGLE_ADS":
-        return "bg-blue-50 text-blue-600";
+        return "border-blue-100 bg-blue-50 text-blue-600";
 
       case "WEBSITE_SALES":
-        return "bg-emerald-50 text-emerald-600";
+        return "border-emerald-100 bg-emerald-50 text-emerald-600";
 
       case "ORGANIC_SOCIAL":
-        return "bg-orange-50 text-orange-600";
+        return "border-orange-100 bg-orange-50 text-orange-600";
 
       default:
-        return "bg-slate-100 text-slate-500";
+        return "border-slate-200 bg-slate-100 text-slate-500";
     }
   };
 
-  /* PERFORMANCE DATE */
+  /* =======================================================
+     PERFORMANCE DATE
+  ======================================================= */
+
   const getPerformanceDate = (
     performance: ClientPerformance
   ): string => {
@@ -109,7 +147,10 @@ export default function DataEntryDailyTable({
     });
   };
 
-  /* DAILY SPEND */
+  /* =======================================================
+     DAILY SPEND
+  ======================================================= */
+
   const getDailySpend = (
     performance: ClientPerformance
   ): string => {
@@ -120,7 +161,10 @@ export default function DataEntryDailyTable({
     })}`;
   };
 
-  /* NUMBER FORMAT */
+  /* =======================================================
+     NUMBER FORMAT
+  ======================================================= */
+
   const formatNumber = (
     value: number | string | null | undefined
   ): string => {
@@ -133,7 +177,10 @@ export default function DataEntryDailyTable({
     return number.toLocaleString("en-IN");
   };
 
-  /* TOGGLE ACTION MENU */
+  /* =======================================================
+     ACTION MENU
+  ======================================================= */
+
   const handleMenuToggle = (
     performanceId: string | number,
     button: HTMLButtonElement
@@ -148,13 +195,11 @@ export default function DataEntryDailyTable({
     setMenuAnchor(button);
   };
 
-  /* CLOSE ACTION MENU */
   const handleMenuClose = () => {
     setOpenMenu(null);
     setMenuAnchor(null);
   };
 
-  /* ACTION HANDLER */
   const handleAction = (
     callback: ((performance: ClientPerformance) => void) | undefined,
     performance: ClientPerformance
@@ -163,50 +208,131 @@ export default function DataEntryDailyTable({
     callback?.(performance);
   };
 
-  return (
-    <section className="mt-4 w-full">
-      <div className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
+  /* =======================================================
+     ACTION MENU RENDER
+  ======================================================= */
 
-        {/* ========================= DESKTOP TABLE ========================= */}
+  const renderActionMenu = (
+    performance: ClientPerformance
+  ) => {
+    const performanceId =
+      performance.uuid || performance.id;
+
+    if (openMenu !== performanceId) {
+      return null;
+    }
+
+    return (
+      <DataEntryDailyActionMenu
+        performance={performance}
+        onView={(item) => handleAction(onView, item)}
+        onEdit={(item) => handleAction(onEdit, item)}
+        onDelete={(item) => handleAction(onDelete, item)}
+        onClose={handleMenuClose}
+        anchorElement={menuAnchor}
+      />
+    );
+  };
+
+  /* =======================================================
+     ACTION BUTTON
+  ======================================================= */
+
+  const renderActionButton = (
+    performance: ClientPerformance
+  ) => {
+    const performanceId =
+      performance.uuid || performance.id;
+
+    const clientName = getClientName(performance);
+
+    return (
+      <button
+        type="button"
+        onClick={(event) =>
+          handleMenuToggle(
+            performanceId,
+            event.currentTarget
+          )
+        }
+        aria-label={`Actions for ${clientName}`}
+        aria-expanded={openMenu === performanceId}
+        className={[
+          "flex h-9 w-9 items-center justify-center rounded-xl",
+          "border transition-all duration-200",
+          openMenu === performanceId
+            ? "border-indigo-200 bg-indigo-50 text-[#2E3192] shadow-sm"
+            : "border-transparent text-slate-400 hover:border-slate-200 hover:bg-slate-50 hover:text-slate-700",
+        ].join(" ")}
+      >
+        <Ellipsis size={19} strokeWidth={1.8} />
+      </button>
+    );
+  };
+
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
+  return (
+    <section className={`${poppins.className} mt-5 w-full`}>
+
+      <div className="group relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition-all duration-300 hover:border-indigo-100 hover:shadow-[0_10px_30px_rgba(46,49,146,0.06)]">
+
+        {/* TOP ACCENT */}
+
+        <div className="absolute left-0 top-0 z-10 h-[3px] w-full origin-left scale-x-0 bg-[#2E3192] transition-transform duration-300 group-hover:scale-x-100" />
+
+        {/* =====================================================
+            DESKTOP TABLE
+        ===================================================== */}
 
         <div className="hidden w-full overflow-x-auto lg:block">
-          <table className="w-full table-fixed border-collapse">
+
+          <table className="w-full min-w-[1000px] border-collapse text-left">
+
+            {/* TABLE HEADER */}
 
             <thead>
-              <tr className="border-b border-slate-100">
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+              <tr className="border-b border-indigo-100/70 bg-indigo-50/40">
+
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Client
                 </th>
 
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Service
                 </th>
 
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Date
                 </th>
 
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Daily Spend
                 </th>
 
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Impressions
                 </th>
 
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Clicks
                 </th>
 
-                <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
                   Leads
                 </th>
 
                 <th className="w-16 px-5 py-4" />
+
               </tr>
             </thead>
 
+            {/* TABLE BODY */}
+
             <tbody>
+
               {performances.map((performance) => {
                 const performanceId =
                   performance.uuid || performance.id;
@@ -217,124 +343,127 @@ export default function DataEntryDailyTable({
                 return (
                   <tr
                     key={performanceId}
-                    className="border-b border-slate-100 last:border-b-0 transition-colors hover:bg-slate-50/50"
+                    className="group/row border-b border-slate-100/80 transition-colors duration-200 last:border-b-0 hover:bg-indigo-50/25"
                   >
 
                     {/* CLIENT */}
+
                     <td className="px-5 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-700">
+
+                      <div className="flex min-w-0 items-center gap-3">
+
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[11px] font-bold text-[#2E3192] shadow-sm transition-transform duration-200 group-hover/row:scale-105">
                           {getInitials(performance)}
                         </div>
 
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900">
+
+                          <p className="max-w-[180px] truncate text-xs font-semibold text-slate-800">
                             {clientName}
                           </p>
+
+                          <p className="mt-1 text-[10px] font-medium text-slate-400">
+                            Client Performance
+                          </p>
+
                         </div>
+
                       </div>
+
                     </td>
 
                     {/* SERVICE */}
+
                     <td className="px-5 py-4">
+
                       <span
-                        className={`inline-flex items-center rounded-md px-2 py-1 text-[11px] font-medium ${getServiceClass(
+                        className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold ${getServiceClass(
                           performance
                         )}`}
                       >
                         {serviceName}
                       </span>
+
                     </td>
 
                     {/* DATE */}
+
                     <td className="px-5 py-4">
-                      <span className="text-sm font-medium text-slate-700">
+
+                      <span className="whitespace-nowrap text-xs font-medium text-slate-600">
                         {getPerformanceDate(performance)}
                       </span>
+
                     </td>
 
                     {/* DAILY SPEND */}
+
                     <td className="px-5 py-4">
-                      <span className="text-sm font-semibold text-slate-700">
+
+                      <span className="whitespace-nowrap text-xs font-semibold text-slate-700">
                         {getDailySpend(performance)}
                       </span>
+
                     </td>
 
                     {/* IMPRESSIONS */}
+
                     <td className="px-5 py-4">
-                      <span className="text-sm font-medium text-slate-700">
+
+                      <span className="text-xs font-medium tabular-nums text-slate-600">
                         {formatNumber(performance.impressions)}
                       </span>
+
                     </td>
 
                     {/* CLICKS */}
+
                     <td className="px-5 py-4">
-                      <span className="text-sm font-medium text-slate-700">
+
+                      <span className="text-xs font-medium tabular-nums text-slate-600">
                         {formatNumber(performance.clicks)}
                       </span>
+
                     </td>
 
                     {/* LEADS */}
+
                     <td className="px-5 py-4">
-                      <span className="text-sm font-semibold text-[#2E3192]">
+
+                      <span className="inline-flex min-w-9 items-center justify-center rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-bold tabular-nums text-[#2E3192]">
                         {formatNumber(performance.leads)}
                       </span>
+
                     </td>
 
                     {/* ACTIONS */}
-                    <td className="relative px-5 py-4">
-                      <div className="flex justify-end">
-                        <button
-                          type="button"
-                          onClick={(event) =>
-                            handleMenuToggle(
-                              performanceId,
-                              event.currentTarget
-                            )
-                          }
-                          className={`flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-all duration-200 ${
-                            openMenu === performanceId
-                              ? "bg-[#F0F0FF] text-[#2E3192]"
-                              : "hover:bg-slate-100 hover:text-slate-700"
-                          }`}
-                          aria-label={`Actions for ${clientName}`}
-                        >
-                          <Ellipsis
-                            size={18}
-                            strokeWidth={1.8}
-                          />
-                        </button>
 
-                        {openMenu === performanceId && (
-                          <ClientPerformanceActionMenu
-                            performance={performance}
-                            onView={(item) =>
-                              handleAction(onView, item)
-                            }
-                            onEdit={(item) =>
-                              handleAction(onEdit, item)
-                            }
-                            onDelete={(item) =>
-                              handleAction(onDelete, item)
-                            }
-                            onClose={handleMenuClose}
-                            anchorElement={menuAnchor}
-                          />
-                        )}
+                    <td className="relative px-5 py-4">
+
+                      <div className="flex justify-end">
+                        {renderActionButton(performance)}
                       </div>
+
+                      {renderActionMenu(performance)}
+
                     </td>
 
                   </tr>
                 );
               })}
+
             </tbody>
 
           </table>
+
         </div>
 
-        {/* ========================= MOBILE / TABLET CARDS ========================= */}
+        {/* =====================================================
+            MOBILE / TABLET CARDS
+        ===================================================== */}
 
         <div className="divide-y divide-slate-100 lg:hidden">
+
           {performances.map((performance) => {
             const performanceId =
               performance.uuid || performance.id;
@@ -345,151 +474,161 @@ export default function DataEntryDailyTable({
             return (
               <div
                 key={performanceId}
-                className="relative p-4 sm:p-5"
+                className="relative p-4 transition-colors duration-200 hover:bg-indigo-50/20 sm:p-5"
               >
 
-                {/* TOP */}
+                {/* CARD TOP */}
+
                 <div className="flex items-start justify-between gap-3">
+
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
+
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-xs font-bold text-[#2E3192] shadow-sm">
                       {getInitials(performance)}
                     </div>
 
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900">
+
+                      <p className="truncate text-xs font-bold text-slate-800 sm:text-sm">
                         {clientName}
                       </p>
 
-                      <p className="mt-0.5 truncate text-xs text-slate-400">
+                      <p className="mt-1 text-[10px] font-medium text-slate-400 sm:text-xs">
                         {getPerformanceDate(performance)}
                       </p>
+
                     </div>
+
                   </div>
 
-                  {/* MOBILE ACTIONS */}
+                  {/* ACTIONS */}
+
                   <div className="relative shrink-0">
-                    <button
-                      type="button"
-                      onClick={(event) =>
-                        handleMenuToggle(
-                          performanceId,
-                          event.currentTarget
-                        )
-                      }
-                      className={`flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition ${
-                        openMenu === performanceId
-                          ? "bg-[#F0F0FF] text-[#2E3192]"
-                          : "hover:bg-slate-100 hover:text-slate-700"
-                      }`}
-                      aria-label={`Actions for ${clientName}`}
-                    >
-                      <Ellipsis size={18} />
-                    </button>
 
-                    {openMenu === performanceId && (
-                      <ClientPerformanceActionMenu
-                        performance={performance}
-                        onView={(item) =>
-                          handleAction(onView, item)
-                        }
-                        onEdit={(item) =>
-                          handleAction(onEdit, item)
-                        }
-                        onDelete={(item) =>
-                          handleAction(onDelete, item)
-                        }
-                        onClose={handleMenuClose}
-                        anchorElement={menuAnchor}
-                      />
-                    )}
+                    {renderActionButton(performance)}
+
+                    {renderActionMenu(performance)}
+
                   </div>
+
                 </div>
 
                 {/* SERVICE */}
+
                 <div className="mt-4">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+
+                  <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-400">
                     Service
                   </p>
 
                   <div className="mt-2">
+
                     <span
-                      className={`inline-flex items-center rounded-md px-2 py-1 text-[10px] font-medium ${getServiceClass(
+                      className={`inline-flex items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold ${getServiceClass(
                         performance
                       )}`}
                     >
                       {serviceName}
                     </span>
+
                   </div>
+
                 </div>
 
                 {/* PERFORMANCE DETAILS */}
-                <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
+
+                <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
 
                   {/* DAILY SPEND */}
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+
+                    <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">
                       Daily Spend
                     </p>
 
-                    <p className="mt-2 text-sm font-semibold text-slate-700">
+                    <p className="mt-2 text-xs font-bold text-slate-700">
                       {getDailySpend(performance)}
                     </p>
+
                   </div>
 
                   {/* IMPRESSIONS */}
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+
+                    <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">
                       Impressions
                     </p>
 
-                    <p className="mt-2 text-sm font-semibold text-slate-700">
+                    <p className="mt-2 text-xs font-bold tabular-nums text-slate-700">
                       {formatNumber(performance.impressions)}
                     </p>
+
                   </div>
 
                   {/* CLICKS */}
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+
+                  <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+
+                    <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">
                       Clicks
                     </p>
 
-                    <p className="mt-2 text-sm font-semibold text-slate-700">
+                    <p className="mt-2 text-xs font-bold tabular-nums text-slate-700">
                       {formatNumber(performance.clicks)}
                     </p>
+
                   </div>
 
                   {/* LEADS */}
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+
+                  <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
+
+                    <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-indigo-400">
                       Leads
                     </p>
 
-                    <p className="mt-2 text-sm font-semibold text-[#2E3192]">
+                    <p className="mt-2 text-xs font-bold tabular-nums text-[#2E3192]">
                       {formatNumber(performance.leads)}
                     </p>
+
                   </div>
 
                 </div>
+
               </div>
             );
           })}
+
         </div>
 
-        {/* ========================= EMPTY STATE ========================= */}
+        {/* =====================================================
+            EMPTY STATE
+        ===================================================== */}
 
         {performances.length === 0 && (
-          <div className="px-5 py-14 text-center">
-            <p className="text-sm font-medium text-slate-600">
+
+          <div className="flex flex-col items-center justify-center px-5 py-14 text-center">
+
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192]">
+              <Ellipsis size={22} />
+            </div>
+
+            <p className="text-sm font-semibold text-slate-700">
               No daily data found
             </p>
 
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 max-w-xs text-xs leading-5 text-slate-400">
               Try changing your search or service filter.
             </p>
+
           </div>
+
         )}
 
       </div>
+
     </section>
   );
 }

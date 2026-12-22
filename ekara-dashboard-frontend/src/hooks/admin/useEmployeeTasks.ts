@@ -12,6 +12,7 @@ import {
   EmployeeTask,
   EmployeeTaskListQuery,
   EmployeeTaskListResponseData,
+  ReviewEmployeeTaskOverdueReasonPayload,
 } from "@/src/types/admin/employeeTask.types";
 
 /* ========================= Hook Return Type ========================= */
@@ -28,6 +29,11 @@ interface UseEmployeeTasksReturn {
   isLoading: boolean;
   error: string | null;
   clearError: () => void;
+
+    reviewEmployeeTaskOverdueReason: (
+    uuid: string,
+    payload: ReviewEmployeeTaskOverdueReasonPayload
+  ) => Promise<EmployeeTask | null>;
 }
 
 /* ========================= Error Helper ========================= */
@@ -153,6 +159,57 @@ const useEmployeeTasks = (): UseEmployeeTasksReturn => {
     []
   );
 
+    /* ========================= Review Employee Task Overdue Reason ========================= */
+
+  const reviewEmployeeTaskOverdueReason = useCallback(
+    async (
+      uuid: string,
+      payload: ReviewEmployeeTaskOverdueReasonPayload
+    ): Promise<EmployeeTask | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const data =
+          await employeeTaskService.reviewEmployeeTaskOverdueReason(
+            uuid,
+            payload
+          );
+
+        toast.success(
+          payload.review_status === "VALID"
+            ? "Overdue reason approved"
+            : "Overdue reason rejected",
+          {
+            description:
+              "The employee has been notified about your review decision.",
+          }
+        );
+
+        return data;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to review overdue reason."
+        );
+
+        setError(message);
+
+        toast.error(
+          "Overdue reason review failed",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
   /* ========================= Clear Error ========================= */
 
   const clearError = useCallback((): void => {
@@ -164,10 +221,12 @@ const useEmployeeTasks = (): UseEmployeeTasksReturn => {
   return {
     getEmployeeTasks,
     getEmployeeTask,
+    reviewEmployeeTaskOverdueReason,
     isLoading,
     error,
     clearError,
   };
 };
+
 
 export default useEmployeeTasks;

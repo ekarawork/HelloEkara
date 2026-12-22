@@ -12,6 +12,9 @@ const {
     processOverdueSocialCalendarPosts,
 } = require("../services/admin/adminSocialCalendarOverdue.service");
 const {
+    processOverdueEmployeeTasks,
+} = require("../services/employee/employeeTaskOverdue.service");
+const {
     sequelize,
 } = require("../database/models");
 
@@ -349,6 +352,7 @@ const processScheduledPaymentRemindersInternal =
     };
 
 
+
 /* =========================================================
    PROCESS ALL SCHEDULED BACKGROUND TASKS
 ========================================================= */
@@ -375,6 +379,9 @@ const processScheduledPaymentReminders =
             // 2. Social Calendar overdue processing
             await processOverdueSocialCalendarPosts();
 
+            // 3. Employee Task overdue processing
+            await processOverdueEmployeeTasks();
+
         } catch (error) {
 
             logger.error(
@@ -388,6 +395,7 @@ const processScheduledPaymentReminders =
 
         }
     };
+
 
 
 

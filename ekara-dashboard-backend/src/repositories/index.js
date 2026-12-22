@@ -21,6 +21,9 @@ const adminTeamRepository = require("./admin/team.repository");
 const adminEmployeeTaskRepository = require("./admin/employeeTask.repository");
 const adminEmployeePerformanceRepository = require("./admin/employeePerformance.repository");
 const adminSocialCalendarLiveRepository = require('./admin/socialCalendarLive.repository');
+const adminClientSocialAccountRepository = require('./admin/clientSocialAccount.repository');
+const adminAttendanceRepository = require('./admin/attendance.repository');
+const monthlyFacebookReviewRepository = require('./admin/MonthlyFacebookReview.repository');
 
 // client repository
 const clientmetaadsPerformanceRepository = require("./client/metaadsPerformance.repository");
@@ -31,6 +34,7 @@ const clientSocialCalendarRepository = require("./client/socialCalendar.reposito
 const clientDashboardRepository = require("./client/dashboard.repository");
 const clientSettingsRepository = require("./client/settings.repository");
 const clientNotificationRepository = require("./client/notification.repository");
+const clientFacebookReviewRepository = require("./client/clientMonthlyFacebookReview.repository");
 
 // employee repository
 const employeeSettingsRepository = require("./employee/settings.repository");
@@ -42,6 +46,8 @@ const employeeMyTaskRepository = require("./employee/employeeTask.repository");
 const employeePerformanceRepository = require("./admin/employeePerformance.repository");
 const employeeSocialCalendarLiveRepository = require("./employee/socialCalendarLive.repository");
 const employeeNotificationRepository = require("./employee/notification.repository");
+const employeeLeaveRepository = require("./employee/employeeLeave.repository");
+const employeeAttendanceRepository = require("./employee/attendance.repository");
 
 // data entry repository
 const dataEntrySettingsRepository = require("./dataEntry/settings.repository");
@@ -72,6 +78,9 @@ module.exports = {
     adminEmployeeTaskRepository:require('./admin/employeeTask.repository'),
     adminEmployeePerformanceRepository:require('./admin/employeePerformance.repository'),
     adminSocialCalendarLiveRepository:require("./admin/socialCalendarLive.repository"),
+    adminClientSocialAccountRepository:require("./admin/clientSocialAccount.repository"),
+    adminAttendanceRepository:require("./admin/attendance.repository"),
+    monthlyFacebookReviewRepository:require("./admin/MonthlyFacebookReview.repository"),
 
     // client repository
     clientmetaadsPerformanceRepository:require('./client/metaadsPerformance.repository'),
@@ -82,6 +91,7 @@ module.exports = {
     clientDashboardRepository:require('./client/dashboard.repository'),
     clientSettingsRepository:require('./client/settings.repository'),
     clientNotificationRepository:require('./client/notification.repository'),
+    clientFacebookReviewRepository:require('./client/clientMonthlyFacebookReview.repository'),
 
     // employee repository
     employeeSettingsRepository:require('./employee/settings.repository'),
@@ -93,6 +103,8 @@ module.exports = {
     employeePerformanceRepository:require("./employee/employeePerformance.repository"),
     employeeSocialCalendarLiveRepository:require("./employee/socialCalendarLive.repository"),
     employeeNotificationRepository:require("./employee/notification.repository"),
+    employeeLeaveRepository:require("./employee/employeeLeave.repository"),
+    employeeAttendanceRepository:require("./employee/attendance.repository"),
 
     // data entry repository
     dataEntrySettingsRepository:require("./dataEntry/settings.repository"),

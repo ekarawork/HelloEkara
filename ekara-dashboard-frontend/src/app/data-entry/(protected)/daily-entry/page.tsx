@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -10,9 +9,9 @@ import {
 import {
   RotateCcw,
   Trash2,
-  Plus,
-  Trash,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import DataEntryNavbar from "@/src/components/data-entry/DataEntryNavbar";
@@ -21,7 +20,7 @@ import DataEntryDailySearch from "@/src/components/data-entry/daily-entry/DataEn
 import DataEntryDailyTable from "@/src/components/data-entry/daily-entry/DataEntryDailyTable";
 import DataEntryDailyPagination from "@/src/components/data-entry/daily-entry/DataEntryDailyPagination";
 import DataEntryDailyDetails from "@/src/components/data-entry/daily-entry/DataEntryDailyDetails";
-
+import DataEntryDeleteConfirmModal from "@/src/components/data-entry/daily-entry/DataEntryDeleteConfirmModal";
 import DataEntryDailyForm, {
   DataEntryDailyFormData,
   DataEntryClientOption,
@@ -39,6 +38,16 @@ import {
   CreateClientPerformancePayload,
   UpdateClientPerformancePayload,
 } from "@/src/types/admin/clientPerformance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    PAGE
@@ -64,7 +73,6 @@ export default function DataEntryDailyPage() {
   const [pageSize] = useState(10);
 
   const [totalPages, setTotalPages] = useState(1);
-  const [totalCount, setTotalCount] = useState(0);
 
   /* Client / Service Options */
 
@@ -90,6 +98,17 @@ export default function DataEntryDailyPage() {
 
   const [selectedPerformance, setSelectedPerformance] =
     useState<ClientPerformance | null>(null);
+
+/* DELETE CONFIRMATION */
+
+const [pendingDeletePerformance, setPendingDeletePerformance] =
+  useState<ClientPerformance | null>(null);
+
+const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] =
+  useState(false);
+
+const [isDeletingPerformance, setIsDeletingPerformance] =
+  useState(false);
 
   /* Details Modal */
 
@@ -189,7 +208,6 @@ export default function DataEntryDailyPage() {
       }
 
       setClients(clientOptions);
-
       setServices(Array.from(serviceMap.values()));
 
       setServiceFilterOptions(
@@ -219,7 +237,6 @@ export default function DataEntryDailyPage() {
     if (data) {
       setPerformances(data.rows);
       setTotalPages(data.totalPages);
-      setTotalCount(data.count);
     }
 
     setHasLoadedPerformances(true);
@@ -266,7 +283,6 @@ export default function DataEntryDailyPage() {
 
   const handleRefresh = useCallback(async () => {
     clearError();
-
     setIsRefreshing(true);
 
     try {
@@ -282,11 +298,8 @@ export default function DataEntryDailyPage() {
 
   const handleAddPerformance = useCallback(() => {
     clearError();
-
     setSelectedPerformance(null);
-
     setFormMode("add");
-
     setIsFormOpen(true);
   }, [clearError]);
 
@@ -311,7 +324,6 @@ export default function DataEntryDailyPage() {
       }
 
       setSelectedPerformance(latestPerformance);
-
       setIsDetailsOpen(true);
     },
     [clearError, getPerformance]
@@ -338,9 +350,7 @@ export default function DataEntryDailyPage() {
       }
 
       setSelectedPerformance(latestPerformance);
-
       setFormMode("edit");
-
       setIsFormOpen(true);
     },
     [clearError, getPerformance]
@@ -370,13 +380,7 @@ export default function DataEntryDailyPage() {
 
       setIsFormOpen(false);
       setSelectedPerformance(null);
-
       setCurrentPage(1);
-
-      /*
-       * Reload table after creating a record.
-       * The current page is reset to page 1.
-       */
 
       if (currentPage === 1) {
         await loadPerformances();
@@ -433,42 +437,71 @@ export default function DataEntryDailyPage() {
      DELETE PERFORMANCE
   ========================================================= */
 
-  const handleDeletePerformance = useCallback(
-    async (performance: ClientPerformance) => {
-      if (!performance.uuid) {
-        return;
-      }
+/* =========================================================
+   DELETE PERFORMANCE - OPEN CONFIRMATION
+========================================================= */
 
-      const deleted = await deletePerformance(
-        performance.uuid
-      );
+const handleDeletePerformance = useCallback(
+  (performance: ClientPerformance) => {
+    setPendingDeletePerformance(performance);
+    setIsDeleteConfirmOpen(true);
+  },
+  []
+);
 
-      if (!deleted) {
-        return;
-      }
+/* =========================================================
+   CANCEL DELETE
+========================================================= */
 
-      /*
-       * If the deleted item was the last item
-       * on the current page, move one page backward.
-       */
+const handleCancelDelete = useCallback(() => {
+  if (isDeletingPerformance) return;
 
-      if (
-        performances.length === 1 &&
-        currentPage > 1
-      ) {
-        setCurrentPage((previous) => previous - 1);
-        return;
-      }
+  setIsDeleteConfirmOpen(false);
+  setPendingDeletePerformance(null);
+}, [isDeletingPerformance]);
 
-      await loadPerformances();
-    },
-    [
-      deletePerformance,
-      performances.length,
-      currentPage,
-      loadPerformances,
-    ]
-  );
+/* =========================================================
+   CONFIRM DELETE
+========================================================= */
+
+const handleConfirmDelete = useCallback(async () => {
+  if (!pendingDeletePerformance?.uuid) {
+    return;
+  }
+
+  setIsDeletingPerformance(true);
+
+  try {
+    const deleted = await deletePerformance(
+      pendingDeletePerformance.uuid
+    );
+
+    if (!deleted) {
+      return;
+    }
+
+    setIsDeleteConfirmOpen(false);
+    setPendingDeletePerformance(null);
+
+    if (
+      performances.length === 1 &&
+      currentPage > 1
+    ) {
+      setCurrentPage((previous) => previous - 1);
+      return;
+    }
+
+    await loadPerformances();
+  } finally {
+    setIsDeletingPerformance(false);
+  }
+}, [
+  pendingDeletePerformance,
+  deletePerformance,
+  performances.length,
+  currentPage,
+  loadPerformances,
+]);
 
   /* =========================================================
      LOAD TRASH
@@ -543,11 +576,6 @@ export default function DataEntryDailyPage() {
       }
 
       await loadPerformances();
-
-      /*
-       * If the last item was removed from the
-       * current trash page, move one page backward.
-       */
 
       if (
         trashPerformances.length === 1 &&
@@ -641,19 +669,63 @@ export default function DataEntryDailyPage() {
       : undefined;
 
   /* =========================================================
+     LOADING SKELETON
+  ========================================================= */
+
+  const renderLoadingSkeleton = () => (
+    <div className="mt-5 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <div className="border-b border-slate-100 bg-indigo-50/40 px-5 py-4">
+        <div className="grid grid-cols-6 gap-5">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div
+              key={index}
+              className="h-3 animate-pulse rounded-full bg-slate-200"
+            />
+          ))}
+        </div>
+      </div>
+
+      <div className="space-y-5 p-5">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <div
+            key={index}
+            className="flex items-center gap-5"
+          >
+            <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-slate-100" />
+
+            <div className="grid flex-1 grid-cols-2 gap-5 sm:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, itemIndex) => (
+                <div
+                  key={itemIndex}
+                  className="h-3 animate-pulse rounded-full bg-slate-100"
+                />
+              ))}
+            </div>
+
+            <div className="h-9 w-9 animate-pulse rounded-xl bg-slate-100" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  /* =========================================================
      RENDER
   ========================================================= */
 
   return (
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
-      <div className="min-h-screen bg-slate-50">
-
+      <div
+        className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
+      >
         <DataEntryNavbar />
 
-        <main className="w-full">
-          <div className="mx-auto w-full max-w-[1700px] px-4 py-6 sm:px-5 lg:px-6 xl:px-8">
+        <main className="w-full lg:pl-[72px]">
+          <div className="mx-auto w-full max-w-[1700px] px-3 py-5 sm:px-5 sm:py-6 lg:px-7 lg:py-7 xl:px-9">
 
-            {/* SEARCH / HEADER */}
+            {/* =================================================
+                HEADER / SEARCH / FILTERS
+            ================================================= */}
 
             <DataEntryDailySearch
               search={search}
@@ -667,16 +739,12 @@ export default function DataEntryDailyPage() {
               onTrashPerformances={handleViewTrash}
             />
 
-            {/* PERFORMANCE TABLE */}
+            {/* =================================================
+                PERFORMANCE TABLE
+            ================================================= */}
 
             {!hasLoadedPerformances ? (
-              <div className="rounded-xl border border-slate-100 bg-white px-4 py-16 text-center">
-                <div className="mx-auto h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#2E3192]" />
-
-                <p className="mt-3 text-sm text-slate-500">
-                  Loading daily performance records...
-                </p>
-              </div>
+              renderLoadingSkeleton()
             ) : (
               <>
                 <DataEntryDailyTable
@@ -688,14 +756,15 @@ export default function DataEntryDailyPage() {
 
                 {/* PAGINATION */}
 
-                <DataEntryDailyPagination
-                  currentPage={currentPage}
-                  totalPages={totalPages}
-                  onPageChange={setCurrentPage}
-                />
+                <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-[0_3px_14px_rgba(15,23,42,0.025)] sm:px-4">
+                  <DataEntryDailyPagination
+                    currentPage={currentPage}
+                    totalPages={totalPages}
+                    onPageChange={setCurrentPage}
+                  />
+                </div>
               </>
             )}
-
           </div>
         </main>
 
@@ -704,22 +773,22 @@ export default function DataEntryDailyPage() {
         ===================================================== */}
 
         <DataEntryDailyFormModal
-        isOpen={isFormOpen}
-        onClose={handleCloseForm}
-        title={
+          isOpen={isFormOpen}
+          onClose={handleCloseForm}
+          title={
             formMode === "edit"
-            ? "Edit Daily Performance"
-            : "Add Daily Performance"
-        }
-        description={
+              ? "Edit Daily Performance"
+              : "Add Daily Performance"
+          }
+          description={
             formMode === "edit"
-            ? "Update daily client performance data."
-            : "Add a new daily client performance record."
-        }
+              ? "Update daily client performance data."
+              : "Add a new daily client performance record."
+          }
         >
-        {isFormOpen &&
+          {isFormOpen &&
             (formMode === "edit" ? (
-            <DataEntryDailyForm
+              <DataEntryDailyForm
                 mode="edit"
                 clients={clients}
                 services={services}
@@ -728,9 +797,9 @@ export default function DataEntryDailyPage() {
                 onSubmit={handleUpdatePerformance}
                 isLoading={isLoading}
                 error={null}
-            />
+              />
             ) : (
-            <DataEntryDailyForm
+              <DataEntryDailyForm
                 mode="add"
                 clients={clients}
                 services={services}
@@ -739,10 +808,9 @@ export default function DataEntryDailyPage() {
                 onSubmit={handleCreatePerformance}
                 isLoading={isLoading}
                 error={null}
-            />
+              />
             ))}
         </DataEntryDailyFormModal>
-
 
         {/* =====================================================
             PERFORMANCE DETAILS MODAL
@@ -813,7 +881,6 @@ export default function DataEntryDailyPage() {
                       className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-3"
                     >
                       <div className="flex min-w-0 items-center gap-3">
-
                         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[11px] font-semibold text-slate-600">
                           {(performance.client?.name || "Client")
                             .slice(0, 2)
@@ -829,11 +896,9 @@ export default function DataEntryDailyPage() {
                             {date}
                           </p>
                         </div>
-
                       </div>
 
                       <div className="flex shrink-0 items-center gap-1.5">
-
                         {/* RESTORE */}
 
                         <button
@@ -867,7 +932,6 @@ export default function DataEntryDailyPage() {
                             strokeWidth={1.8}
                           />
                         </button>
-
                       </div>
                     </div>
                   );
@@ -886,6 +950,24 @@ export default function DataEntryDailyPage() {
             </>
           )}
         </DataEntryDailyFormModal>
+
+        {/* =====================================================
+    DELETE CONFIRMATION MODAL
+===================================================== */}
+
+<DataEntryDeleteConfirmModal
+  isOpen={isDeleteConfirmOpen}
+  isLoading={isDeletingPerformance}
+  title="Delete Performance?"
+  description={
+    pendingDeletePerformance?.client?.name
+      ? `Are you sure you want to delete the performance record of ${pendingDeletePerformance.client.name}? This record will be moved to trash.`
+      : "Are you sure you want to delete this performance record? This record will be moved to trash."
+  }
+  onConfirm={handleConfirmDelete}
+  onCancel={handleCancelDelete}
+/>
+
 
       </div>
     </ProtectedRoute>

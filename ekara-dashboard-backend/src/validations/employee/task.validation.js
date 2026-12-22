@@ -212,9 +212,30 @@ const employeeTaskProgressSchema = Joi.object({
 });
 
 /* =========================================================
-   Export
+   Employee Task Overdue Reason Validation
    ========================================================= */
 
+/**
+ * Employee submits reason for an overdue assigned task.
+ */
+const employeeTaskOverdueReasonSchema = Joi.object({
+    reason: Joi.string()
+        .trim()
+        .min(5)
+        .max(5000)
+        .required()
+        .messages({
+            "string.base": "Overdue reason must be a string.",
+            "string.empty": "Overdue reason is required.",
+            "string.min": "Overdue reason must be at least 5 characters.",
+            "string.max": "Overdue reason cannot exceed 5000 characters.",
+            "any.required": "Overdue reason is required.",
+        }),
+});
+
+/* =========================================================
+   Export
+   ========================================================= */
 module.exports = {
     TASK_STATUSES,
     TASK_PRIORITIES,
@@ -224,4 +245,5 @@ module.exports = {
     employeeTaskUuidSchema,
     employeeTaskStatusSchema,
     employeeTaskProgressSchema,
+    employeeTaskOverdueReasonSchema,
 };

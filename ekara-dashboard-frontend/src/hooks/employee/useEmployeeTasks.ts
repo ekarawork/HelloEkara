@@ -12,6 +12,7 @@ import { employeeTaskService } from "@/src/services/employee/employeeTask.servic
 import {
   CreateEmployeeTaskPayload,
   CompleteEmployeeTaskPayload,
+    SubmitEmployeeTaskOverdueReasonPayload,
   EmployeeTask,
   EmployeeTaskListQuery,
   EmployeeTaskListResponseData,
@@ -52,6 +53,11 @@ interface UseEmployeeTaskReturn {
   completeEmployeeTask: (
     uuid: string,
     payload?: CompleteEmployeeTaskPayload
+  ) => Promise<EmployeeTask | null>;
+
+    submitEmployeeTaskOverdueReason: (
+    uuid: string,
+    payload: SubmitEmployeeTaskOverdueReasonPayload
   ) => Promise<EmployeeTask | null>;
 
   getOverdueEmployeeTasks: () => Promise<EmployeeTask[] | null>;
@@ -390,6 +396,55 @@ const useEmployeeTask = (): UseEmployeeTaskReturn => {
     []
   );
 
+    /* ========================= Submit Employee Task Overdue Reason ========================= */
+
+  const submitEmployeeTaskOverdueReason = useCallback(
+    async (
+      uuid: string,
+      payload: SubmitEmployeeTaskOverdueReasonPayload
+    ): Promise<EmployeeTask | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const data =
+          await employeeTaskService.submitEmployeeTaskOverdueReason(
+            uuid,
+            payload
+          );
+
+        toast.success(
+          "Overdue reason submitted",
+          {
+            description:
+              "Your reason has been submitted successfully and is waiting for admin review.",
+          }
+        );
+
+        return data;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to submit overdue reason."
+        );
+
+        setError(message);
+
+        toast.error(
+          "Reason submission failed",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
   /* ========================= Get Overdue Employee Tasks ========================= */
 
   const getOverdueEmployeeTasks = useCallback(
@@ -680,6 +735,7 @@ const useEmployeeTask = (): UseEmployeeTaskReturn => {
     updateEmployeeTask,
     updateEmployeeTaskStatus,
     completeEmployeeTask,
+        submitEmployeeTaskOverdueReason,
     getOverdueEmployeeTasks,
     refreshEmployeeTasks,
     deleteEmployeeTask,
@@ -705,6 +761,7 @@ export const useEmployeeTasks = () => {
   const {
     getEmployeeTasks,
     refreshEmployeeTasks,
+    submitEmployeeTaskOverdueReason,
     isLoading,
     error,
     clearError,
@@ -807,16 +864,17 @@ export const useEmployeeTasks = () => {
 
   /* ========================= Return ========================= */
 
-  return {
-    tasks,
-    pagination,
-    taskCounts,
-    isLoading,
-    error,
-    fetchTasks,
-    fetchTaskCounts,
-    refreshTasks,
-    clearError,
-  };
+return {
+  tasks,
+  pagination,
+  taskCounts,
+  isLoading,
+  error,
+  fetchTasks,
+  fetchTaskCounts,
+  refreshTasks,
+  submitEmployeeTaskOverdueReason,
+  clearError,
+};
 };
 

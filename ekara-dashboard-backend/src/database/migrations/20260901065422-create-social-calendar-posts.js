@@ -29,6 +29,17 @@ module.exports = {
         onDelete: 'CASCADE',
       },
 
+      social_account_id: {
+    type: Sequelize.BIGINT.UNSIGNED,
+    allowNull: true,
+    references: {
+        model: 'client_social_accounts',
+        key: 'id',
+    },
+    onUpdate: 'CASCADE',
+    onDelete: 'SET NULL',
+},
+
       post_date: {
         type: Sequelize.DATEONLY,
         allowNull: false,
@@ -155,6 +166,14 @@ module.exports = {
         name: 'idx_social_calendar_posts_client_id',
       }
     );
+
+    await queryInterface.addIndex(
+  'social_calendar_posts',
+  ['social_account_id'],
+  {
+    name: 'idx_social_calendar_posts_social_account_id',
+  }
+);
 
     await queryInterface.addIndex(
       'social_calendar_posts',

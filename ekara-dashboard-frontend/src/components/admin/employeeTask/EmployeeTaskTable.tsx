@@ -5,9 +5,11 @@ import {
   Eye,
   CalendarDays,
   Clock3,
-  UserRound,
   ClipboardList,
   Inbox,
+  ShieldCheck,
+  ShieldX,
+  AlertCircle,
 } from "lucide-react";
 
 import type {
@@ -86,6 +88,43 @@ export default function EmployeeTaskTable({
 
     return name.slice(0, 2).toUpperCase();
   };
+
+  /* ========================= Overdue Review Badge ========================= */
+
+const getOverdueReviewBadge = (
+  task: EmployeeTask
+) => {
+  if (task.status !== "OVERDUE" || !task.overdue_reason) {
+    return null;
+  }
+
+  switch (task.overdue_review_status) {
+    case "VALID":
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[10px] font-semibold text-emerald-700">
+          <ShieldCheck size={12} />
+          Reason Approved
+        </span>
+      );
+
+    case "INVALID":
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[10px] font-semibold text-red-700">
+          <ShieldX size={12} />
+          Reason Rejected
+        </span>
+      );
+
+    case "PENDING":
+    default:
+      return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-[10px] font-semibold text-amber-700">
+          <AlertCircle size={12} />
+          Review Pending
+        </span>
+      );
+  }
+};
 
   /* ========================= Loading State ========================= */
 
@@ -332,11 +371,15 @@ export default function EmployeeTaskTable({
 
                     {/* ========================= Status ========================= */}
 
-                    <td className="px-5 py-4">
-                      <EmployeeTaskStatusBadge
-                        status={task.status}
-                      />
-                    </td>
+                  <td className="px-5 py-4">
+  <div className="flex flex-col items-start gap-2">
+    <EmployeeTaskStatusBadge
+      status={task.status}
+    />
+
+    {getOverdueReviewBadge(task)}
+  </div>
+</td>
 
                     {/* ========================= Action ========================= */}
 
@@ -517,17 +560,19 @@ export default function EmployeeTaskTable({
 
                   {/* Status */}
 
-                  <div>
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                      Status
-                    </p>
+                 <div>
+  <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
+    Status
+  </p>
 
-                    <div className="mt-2">
-                      <EmployeeTaskStatusBadge
-                        status={task.status}
-                      />
-                    </div>
-                  </div>
+  <div className="mt-2 flex flex-col items-start gap-2">
+    <EmployeeTaskStatusBadge
+      status={task.status}
+    />
+
+    {getOverdueReviewBadge(task)}
+  </div>
+</div>
 
                 </div>
 

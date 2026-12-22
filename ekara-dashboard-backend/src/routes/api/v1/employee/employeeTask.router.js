@@ -187,4 +187,16 @@ router.delete(
     employeeMyTaskController.forceDeleteEmployeeTask
 );
 
+/*
+   POST /employee/tasks/:uuid/overdue-reason
+   Submit reason for overdue task
+*/
+
+router.post(
+    "/:uuid/overdue-reason",
+    authenticate,
+    authorize("EMPLOYEE"),
+    employeeMyTaskController.submitOverdueReason
+);
+
 module.exports = router;

@@ -20,12 +20,21 @@ import {
   CalendarPlus,
   CalendarClock,
   UserRound,
+  MessageSquareText,
+  ShieldCheck,
+  ShieldX,
 } from "lucide-react";
+
+import {
+  useEffect,
+  useState,
+} from "react";
 
 import type { ReactNode } from "react";
 
 import type {
   EmployeeTask,
+  ReviewEmployeeTaskOverdueReasonPayload,
 } from "@/src/types/admin/employeeTask.types";
 
 import EmployeeTaskStatusBadge from "./EmployeeTaskStatusBadge";
@@ -37,6 +46,12 @@ interface EmployeeTaskDetailsProps {
   task: EmployeeTask | null;
   isOpen: boolean;
   onClose: () => void;
+
+  onReview: (
+    payload: ReviewEmployeeTaskOverdueReasonPayload
+  ) => void;
+
+  isReviewing: boolean;
 }
 
 /* ========================= Date Formatter ========================= */
@@ -87,17 +102,73 @@ const formatDateTime = (
   });
 };
 
+/* ========================= Overdue Review Configuration ========================= */
+
+const OVERDUE_REVIEW_CONFIG = {
+  PENDING: {
+    label: "Awaiting Admin Review",
+    className:
+      "border-amber-200 bg-amber-50 text-amber-700",
+  },
+  VALID: {
+    label: "Reason Approved",
+    className:
+      "border-emerald-200 bg-emerald-50 text-emerald-700",
+  },
+  INVALID: {
+    label: "Reason Rejected",
+    className:
+      "border-red-200 bg-red-50 text-red-700",
+  },
+};
+
 /* ========================= Component ========================= */
 
 export default function EmployeeTaskDetails({
   task,
   isOpen,
   onClose,
+  onReview,
+  isReviewing,
 }: EmployeeTaskDetailsProps) {
+  const [adminRemark, setAdminRemark] = useState("");
+
+  useEffect(() => {
+    setAdminRemark("");
+  }, [task?.uuid]);
 
   if (!isOpen || !task) {
     return null;
   }
+
+  const overdueReviewStatus = task.overdue_review_status;
+
+  const overdueReview =
+    overdueReviewStatus
+      ? OVERDUE_REVIEW_CONFIG[overdueReviewStatus]
+      : null;
+
+  const hasOverdueReason =
+    task.status === "OVERDUE" &&
+    Boolean(task.overdue_reason);
+
+  const canReviewOverdueReason =
+    hasOverdueReason &&
+    overdueReviewStatus !== "VALID" &&
+    overdueReviewStatus !== "INVALID";
+
+  const handleReview = (
+    reviewStatus: "VALID" | "INVALID"
+  ) => {
+    if (!task.overdue_reason || isReviewing) {
+      return;
+    }
+
+    onReview({
+      review_status: reviewStatus,
+      admin_remark: adminRemark.trim() || null,
+    });
+  };
 
   /* ========================= Employee Information ========================= */
 
@@ -321,6 +392,193 @@ export default function EmployeeTaskDetails({
               />
 
             </DetailSection>
+
+            {/* ========================= Overdue Reason Review ========================= */}
+
+            {hasOverdueReason && (
+              <DetailSection title="Overdue Reason Review">
+
+                {/* Review Status */}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-50 px-3.5 py-3">
+
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck
+                      size={15}
+                      className="text-slate-400"
+                    />
+
+                    <span className="text-xs font-medium text-slate-600">
+                      Review status
+                    </span>
+                  </div>
+
+                  <span
+                    className={`rounded-full border px-3 py-1 text-[10px] font-semibold ${
+                      (
+                        overdueReview ||
+                        OVERDUE_REVIEW_CONFIG.PENDING
+                      ).className
+                    }`}
+                  >
+                    {
+                      (
+                        overdueReview ||
+                        OVERDUE_REVIEW_CONFIG.PENDING
+                      ).label
+                    }
+                  </span>
+
+                </div>
+
+                {/* Employee Submitted Reason */}
+
+                <div className="border-b border-slate-50 px-3.5 py-3">
+
+                  <div className="mb-2 flex items-center gap-2">
+                    <MessageSquareText
+                      size={15}
+                      className="text-slate-400"
+                    />
+
+                    <p className="text-[10px] text-slate-400">
+                      Employee's submitted reason
+                    </p>
+                  </div>
+
+                  <p className="whitespace-pre-wrap break-words text-xs leading-6 font-medium text-slate-700">
+                    {task.overdue_reason}
+                  </p>
+
+                </div>
+
+                {/* Submission Date */}
+
+                <DetailItem
+                  icon={<CalendarClock size={15} />}
+                  label="Reason submitted at"
+                  value={formatDateTime(
+                    task.overdue_reason_submitted_at
+                  )}
+                />
+
+                {/* Review Date */}
+
+                {task.overdue_reviewed_at && (
+                  <DetailItem
+                    icon={<Clock size={15} />}
+                    label="Reviewed at"
+                    value={formatDateTime(
+                      task.overdue_reviewed_at
+                    )}
+                  />
+                )}
+
+                {/* Admin Remark */}
+
+                {task.overdue_admin_remark && (
+                  <div className="border-b border-slate-50 px-3.5 py-3">
+
+                    <p className="mb-2 text-[10px] text-slate-400">
+                      Admin remark
+                    </p>
+
+                    <p className="whitespace-pre-wrap break-words text-xs leading-6 font-medium text-slate-700">
+                      {task.overdue_admin_remark}
+                    </p>
+
+                  </div>
+                )}
+
+                {/* Review Actions */}
+
+                {canReviewOverdueReason && (
+                  <div className="space-y-3 bg-slate-50/70 px-3.5 py-4">
+
+                    <div>
+                      <label
+                        htmlFor="overdue-admin-remark"
+                        className="mb-2 block text-xs font-semibold text-slate-700"
+                      >
+                        Admin remark
+                        <span className="ml-1 font-normal text-slate-400">
+                          (Optional)
+                        </span>
+                      </label>
+
+                      <textarea
+                        id="overdue-admin-remark"
+                        rows={3}
+                        maxLength={5000}
+                        value={adminRemark}
+                        onChange={(event) =>
+                          setAdminRemark(event.target.value)
+                        }
+                        disabled={isReviewing}
+                        placeholder="Write your review remark..."
+                        className="w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
+                      />
+
+                      <p className="mt-1 text-right text-[10px] text-slate-400">
+                        {adminRemark.length}/5000
+                      </p>
+                    </div>
+
+<div className="flex flex-wrap justify-end gap-2">
+
+  <button
+    type="button"
+    disabled={isReviewing}
+    onClick={() => handleReview("INVALID")}
+    className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <ShieldX size={14} />
+    {isReviewing ? "Submitting..." : "Reject Reason"}
+  </button>
+
+  <button
+    type="button"
+    disabled={isReviewing}
+    onClick={() => handleReview("VALID")}
+    className="inline-flex items-center gap-2 rounded-lg bg-[#2E3192] px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-[#242778] disabled:cursor-not-allowed disabled:opacity-50"
+  >
+    <ShieldCheck size={14} />
+    {isReviewing ? "Submitting..." : "Approve Reason"}
+  </button>
+
+</div>
+
+                  </div>
+                )}
+
+                {/* Review Information */}
+
+                {overdueReviewStatus === "VALID" && (
+                  <div className="border-t border-emerald-100 bg-emerald-50/60 px-3.5 py-3">
+                    <p className="text-xs leading-5 text-emerald-700">
+                      This reason has been approved. The task remains overdue, but it is exempt from the applicable overdue performance penalty.
+                    </p>
+                  </div>
+                )}
+
+                {overdueReviewStatus === "INVALID" && (
+                  <div className="border-t border-red-100 bg-red-50/60 px-3.5 py-3">
+                    <p className="text-xs leading-5 text-red-700">
+                      This reason has been rejected. The task remains overdue and is subject to the applicable overdue performance penalty.
+                    </p>
+                  </div>
+                )}
+
+                {canReviewOverdueReason && (
+                  <div className="border-t border-amber-100 bg-amber-50/60 px-3.5 py-3">
+                    <p className="text-xs leading-5 text-amber-700">
+                      Please review the employee's explanation. Your decision will be shared with the employee.
+                    </p>
+                  </div>
+                )}
+
+              </DetailSection>
+            )}
 
             {/* ========================= Record Information ========================= */}
 

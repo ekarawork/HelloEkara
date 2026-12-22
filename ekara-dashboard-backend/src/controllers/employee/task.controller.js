@@ -12,6 +12,7 @@ const {
     employeeTaskUuidSchema,
     employeeTaskStatusSchema,
     employeeTaskProgressSchema,
+    employeeTaskOverdueReasonSchema,
 } = require("../../validations/employee/task.validation");
 
 const {
@@ -325,6 +326,84 @@ const updateTaskProgress = asyncHandler(
 );
 
 /**
+ * Submit overdue reason for assigned task
+ *
+ * POST /api/v1/employee/tasks/:uuid/overdue-reason
+ */
+const submitOverdueReason = asyncHandler(
+    async (req, res) => {
+
+        // ========================= VALIDATE UUID =========================
+
+        const {
+            error: uuidError,
+            value: uuidValue,
+        } = validateRequest(
+            employeeTaskUuidSchema,
+            req.params
+        );
+
+        if (uuidError) {
+            return ResponseHelper.error(
+                res,
+                uuidError,
+                null,
+                422
+            );
+        }
+
+        // ========================= VALIDATE REASON =========================
+
+        const {
+            error: reasonError,
+            value: reasonValue,
+        } = validateRequest(
+            employeeTaskOverdueReasonSchema,
+            req.body
+        );
+
+        if (reasonError) {
+            return ResponseHelper.error(
+                res,
+                reasonError,
+                null,
+                422
+            );
+        }
+
+        // ========================= AUTHENTICATED EMPLOYEE =========================
+
+        const employeeId =
+            await getAuthenticatedEmployeeId(req);
+
+        if (!employeeId) {
+            return ResponseHelper.error(
+                res,
+                "Employee profile not found or inactive.",
+                null,
+                403
+            );
+        }
+
+        // ========================= SUBMIT REASON =========================
+
+        const task =
+            await employeeTaskService.submitOverdueReason(
+                uuidValue.uuid,
+                employeeId,
+                reasonValue.reason
+            );
+
+        return ResponseHelper.success(
+            res,
+            "Overdue reason submitted successfully. Waiting for admin review.",
+            task,
+            200
+        );
+    }
+);
+
+/**
  * Get latest message of a task
  *
  * GET /api/v1/employee/tasks/:uuid/messages/latest
@@ -435,6 +514,7 @@ module.exports = {
     getTask,
     updateTaskStatus,
     updateTaskProgress,
+    submitOverdueReason,
     getLatestTaskMessage,
     countTaskMessages,
 };

@@ -18,10 +18,12 @@ import EmployeeTaskCard from "./EmployeeTaskCard";
 interface EmployeeTaskListProps {
   tasks: EmployeeTask[];
   isLoading?: boolean;
+  onStart: (task: EmployeeTask) => void;
   onComplete: (task: EmployeeTask) => void;
   onView: (task: EmployeeTask) => void;
   onEdit: (task: EmployeeTask) => void;
   onDelete: (task: EmployeeTask) => void;
+  onSubmitOverdueReason: (task: EmployeeTask) => void;
 }
 
 /* =========================================================
@@ -100,10 +102,12 @@ function EmployeeTaskListEmpty() {
 export default function EmployeeTaskList({
   tasks,
   isLoading = false,
+  onStart,
   onComplete,
   onView,
   onEdit,
   onDelete,
+  onSubmitOverdueReason,
 }: EmployeeTaskListProps) {
 
   if (isLoading) {
@@ -117,13 +121,15 @@ export default function EmployeeTaskList({
   return (
     <div className="w-full space-y-2.5">
       {tasks.map((task) => (
-        <EmployeeTaskCard
+       <EmployeeTaskCard
           key={task.uuid}
           task={task}
+          onStart={onStart}
           onComplete={onComplete}
           onView={onView}
           onEdit={onEdit}
           onDelete={onDelete}
+          onSubmitOverdueReason={onSubmitOverdueReason}
         />
       ))}
     </div>

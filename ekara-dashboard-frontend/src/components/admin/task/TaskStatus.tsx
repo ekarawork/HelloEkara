@@ -5,6 +5,7 @@ import {
   Circle,
   Eye,
   LoaderCircle,
+  AlertCircle,
 } from "lucide-react";
 
 import type {
@@ -47,19 +48,16 @@ export const TASK_STATUS_OPTIONS: TaskStatusOptionWithDescription[] =
       description:
         "Task has been completed.",
     },
+    {
+  value: "OVERDUE",
+  label: "Overdue",
+  description:
+    "Task has passed its due date and is overdue.",
+},
   ];
-
-/* ========================= Props ========================= */
 
 interface TaskStatusProps {
   status: TaskStatus;
-
-  onChange?: (
-    status: TaskStatus
-  ) => void;
-
-  disabled?: boolean;
-
   compact?: boolean;
 }
 
@@ -67,121 +65,60 @@ interface TaskStatusProps {
 
 export default function TaskStatus({
   status,
-  onChange,
-  disabled = false,
   compact = false,
 }: TaskStatusProps) {
-  /* ========================= Compact Mode ========================= */
-
   if (compact) {
     return (
-      <CompactTaskStatus
-        status={status}
-      />
+      <CompactTaskStatus status={status} />
     );
+  }
+
+  const option = TASK_STATUS_OPTIONS.find(
+    (item) => item.value === status
+  );
+
+  if (!option) {
+    return null;
   }
 
   return (
     <div className="w-full">
-      {/* ========================= Header ========================= */}
-
       <div className="mb-3">
         <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
           Task Status
         </p>
 
         <p className="mt-1 text-xs text-slate-500">
-          Update the current progress stage of
-          this task.
+          Automatically calculated from employee assignment statuses.
         </p>
       </div>
 
-      {/* ========================= Status Options ========================= */}
+      <div
+        className={`flex items-center gap-3 rounded-xl border p-3 ${getActiveClass(
+          status
+        )}`}
+      >
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${getIconContainerClass(
+            status
+          )}`}
+        >
+          {getStatusIcon(status, false)}
+        </div>
 
-      <div className="space-y-2">
-        {TASK_STATUS_OPTIONS.map(
-          (option) => {
-            const isActive =
-              option.value === status;
+        <div className="min-w-0 flex-1">
+          <p
+            className={`text-xs font-semibold ${getTextClass(
+              status
+            )}`}
+          >
+            {option.label}
+          </p>
 
-            return (
-              <button
-                key={option.value}
-                type="button"
-                disabled={disabled}
-                onClick={() =>
-                  onChange?.(
-                    option.value
-                  )
-                }
-                className={`flex w-full items-center gap-3 rounded-xl border p-3 text-left transition ${
-                  isActive
-                    ? getActiveClass(
-                        option.value
-                      )
-                    : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50"
-                } ${
-                  disabled
-                    ? "cursor-not-allowed opacity-60"
-                    : ""
-                }`}
-              >
-                {/* ========================= Icon ========================= */}
-
-                <div
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                    isActive
-                      ? getIconContainerClass(
-                          option.value
-                        )
-                      : "bg-slate-50 text-slate-400"
-                  }`}
-                >
-                  {getStatusIcon(
-                    option.value,
-                    isActive
-                  )}
-                </div>
-
-                {/* ========================= Content ========================= */}
-
-                <div className="min-w-0 flex-1">
-                  <p
-                    className={`text-xs font-semibold ${
-                      isActive
-                        ? getTextClass(
-                            option.value
-                          )
-                        : "text-slate-700"
-                    }`}
-                  >
-                    {option.label}
-                  </p>
-
-                  <p className="mt-0.5 text-[10px] leading-4 text-slate-400">
-                    {option.description}
-                  </p>
-                </div>
-
-                {/* ========================= Selected Indicator ========================= */}
-
-                <div
-                  className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
-                    isActive
-                      ? getRadioClass(
-                          option.value
-                        )
-                      : "border-slate-300"
-                  }`}
-                >
-                  {isActive && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                  )}
-                </div>
-              </button>
-            );
-          }
-        )}
+          <p className="mt-0.5 text-[10px] leading-4 text-slate-500">
+            {option.description}
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -261,6 +198,13 @@ function getStatusIcon(
         />
       );
 
+      case "OVERDUE":
+  return (
+    <AlertCircle
+      className={className}
+    />
+  );
+  
     default:
       return null;
   }
@@ -286,6 +230,9 @@ function getActiveClass(
 
     COMPLETED:
       "border-emerald-200 bg-emerald-50/60",
+
+      OVERDUE:
+        "border-red-200 bg-red-50/60",
   };
 
   return classes[status];
@@ -309,6 +256,8 @@ function getIconContainerClass(
 
     COMPLETED:
       "bg-emerald-100 text-emerald-600",
+      OVERDUE:
+  "bg-red-100 text-red-600",
   };
 
   return classes[status];
@@ -331,6 +280,9 @@ function getTextClass(
 
     COMPLETED:
       "text-emerald-700",
+
+      OVERDUE:
+  "text-red-700",
   };
 
   return classes[status];
@@ -354,6 +306,9 @@ function getRadioClass(
 
     COMPLETED:
       "border-emerald-500 text-emerald-500",
+
+         OVERDUE:
+  "bg-red-100 text-red-600",
   };
 
   return classes[status];
@@ -377,6 +332,9 @@ function getBadgeClass(
 
     COMPLETED:
       "bg-emerald-50 text-emerald-600",
+
+      OVERDUE:
+  "bg-red-50 text-red-600",
   };
 
   return classes[status];
@@ -399,6 +357,9 @@ function getDotClass(
 
     COMPLETED:
       "bg-emerald-500",
+
+      OVERDUE:
+  "bg-red-500",
   };
 
   return classes[status];

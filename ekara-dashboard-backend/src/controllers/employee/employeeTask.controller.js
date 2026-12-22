@@ -207,6 +207,25 @@ const completeEmployeeTask = asyncHandler(
     }
 );
 
+/* ========================= Submit Overdue Reason ========================= */
+
+const submitOverdueReason = asyncHandler(
+    async (req, res) => {
+        const task =
+            await employeeMyTaskService.submitOverdueReason(
+                req.params.uuid,
+                req.body?.reason,
+                req.user.employee_id,
+                req.user.id
+            );
+
+        return ResponseHelper.success(
+            res,
+            "Overdue reason submitted successfully. Waiting for admin review.",
+            task
+        );
+    }
+);
 /* ========================= Get Overdue Employee Tasks ========================= */
 
 const getOverdueEmployeeTasks = asyncHandler(
@@ -380,6 +399,7 @@ module.exports = {
     updateEmployeeTask,
     updateEmployeeTaskStatus,
     completeEmployeeTask,
+    submitOverdueReason,
     getOverdueEmployeeTasks,
     deleteEmployeeTask,
     restoreEmployeeTask,

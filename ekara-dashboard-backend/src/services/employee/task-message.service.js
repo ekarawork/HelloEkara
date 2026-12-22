@@ -128,6 +128,25 @@ const validateEmployeeId = (employeeId) => {
 };
 
 /**
+ * Validate authenticated user ID.
+ */
+const validateUserId = (userId) => {
+    const normalizedUserId = Number(userId);
+
+    if (
+        !Number.isInteger(normalizedUserId) ||
+        normalizedUserId <= 0
+    ) {
+        throw new ApiError(
+            401,
+            "Authenticated user is required."
+        );
+    }
+
+    return normalizedUserId;
+};
+
+/**
  * Validate task UUID.
  */
 const validateTaskUuid = (taskUuid) => {
@@ -242,12 +261,12 @@ const validateMessageText = (
  * Validate authenticated sender.
  */
 const validateSender = async (
-    employeeId,
+    userId,
     options = {}
 ) => {
     const sender = await user.findOne({
         where: {
-            id: employeeId,
+            id: userId,
             status: "ACTIVE",
         },
         ...options,
@@ -266,21 +285,27 @@ const validateSender = async (
 /* =========================================================
    Create Message
    ========================================================= */
-
 /**
  * Create a message in an assigned task.
  */
 const createMessage = async (
     taskUuid,
     employeeId,
+    userId,
     payload = {}
 ) => {
     const normalizedTaskUuid = validateTaskUuid(
         taskUuid
     );
 
+    // employees.id - task assignment access
     const normalizedEmployeeId = validateEmployeeId(
         employeeId
+    );
+
+    // users.id - message sender
+    const normalizedUserId = validateUserId(
+        userId
     );
 
     const messageType = validateMessageType(
@@ -305,7 +330,7 @@ const createMessage = async (
         );
 
         await validateSender(
-            normalizedEmployeeId,
+            normalizedUserId,
             {
                 transaction,
             }
@@ -315,7 +340,7 @@ const createMessage = async (
             await employeeTaskMessageRepository.createTaskMessage(
                 {
                     task_id: task.id,
-                    sender_id: normalizedEmployeeId,
+                    sender_id: normalizedUserId,
                     sender_type: EMPLOYEE_SENDER_TYPE,
                     message,
                     message_type: messageType,
@@ -342,6 +367,7 @@ const createMessage = async (
         logger.error("Employee task message creation failed", {
             taskUuid: normalizedTaskUuid,
             employeeId: normalizedEmployeeId,
+            userId: normalizedUserId,
             error: error.message,
         });
 
@@ -556,6 +582,7 @@ const updateMessage = async (
     taskUuid,
     messageUuid,
     employeeId,
+    userId,
     payload = {}
 ) => {
     const normalizedTaskUuid = validateTaskUuid(
@@ -570,6 +597,7 @@ const updateMessage = async (
         employeeId
     );
 
+    const normalizedUserId = validateUserId(userId);
     const updatedMessage =
         typeof payload.message === "string"
             ? payload.message.trim()
@@ -610,15 +638,15 @@ const updateMessage = async (
         );
     }
 
-    if (
-        existingMessage.sender_id !== normalizedEmployeeId ||
-        existingMessage.sender_type !== EMPLOYEE_SENDER_TYPE
-    ) {
-        throw new ApiError(
-            403,
-            "You can update only your own messages."
-        );
-    }
+if (
+    Number(existingMessage.sender_id) !== normalizedUserId ||
+    existingMessage.sender_type !== EMPLOYEE_SENDER_TYPE
+) {
+    throw new ApiError(
+        403,
+        "You can update only your own messages."
+    );
+}
 
     if (existingMessage.message_type === "SYSTEM") {
         throw new ApiError(
@@ -627,13 +655,13 @@ const updateMessage = async (
         );
     }
 
-    await employeeTaskMessageRepository.updateOwnMessage(
-        existingMessage.id,
-        normalizedEmployeeId,
-        {
-            message: updatedMessage,
-        }
-    );
+await employeeTaskMessageRepository.updateOwnMessage(
+    existingMessage.id,
+    normalizedUserId,
+    {
+        message: updatedMessage,
+    }
+);
 
     const message =
         await employeeTaskMessageRepository.getTaskMessage(
@@ -654,7 +682,8 @@ const updateMessage = async (
 const deleteMessage = async (
     taskUuid,
     messageUuid,
-    employeeId
+    employeeId,
+    userId
 ) => {
     const normalizedTaskUuid = validateTaskUuid(
         taskUuid
@@ -667,7 +696,7 @@ const deleteMessage = async (
     const normalizedEmployeeId = validateEmployeeId(
         employeeId
     );
-
+    const normalizedUserId = validateUserId(userId);
     const task = await getAssignedTask(
         normalizedTaskUuid,
         normalizedEmployeeId,
@@ -689,15 +718,15 @@ const deleteMessage = async (
         );
     }
 
-    if (
-        existingMessage.sender_id !== normalizedEmployeeId ||
-        existingMessage.sender_type !== EMPLOYEE_SENDER_TYPE
-    ) {
-        throw new ApiError(
-            403,
-            "You can delete only your own messages."
-        );
-    }
+if (
+    Number(existingMessage.sender_id) !== normalizedUserId ||
+    existingMessage.sender_type !== EMPLOYEE_SENDER_TYPE
+) {
+    throw new ApiError(
+        403,
+        "You can delete only your own messages."
+    );
+}
 
     if (existingMessage.message_type === "SYSTEM") {
         throw new ApiError(
@@ -706,10 +735,10 @@ const deleteMessage = async (
         );
     }
 
-    await employeeTaskMessageRepository.deleteOwnMessage(
-        existingMessage.id,
-        normalizedEmployeeId
-    );
+await employeeTaskMessageRepository.deleteOwnMessage(
+    existingMessage.id,
+    normalizedUserId
+);
 
     return {
         message: "Message deleted successfully.",
@@ -831,8 +860,8 @@ module.exports = {
 
     sanitizeMessage,
     sanitizeMessages,
-
-    validateEmployeeId,
-    validateTaskUuid,
-    validateMessageUuid,
+validateEmployeeId,
+validateUserId,
+validateTaskUuid,
+validateMessageUuid,
 };

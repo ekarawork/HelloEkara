@@ -1,6 +1,7 @@
-
 "use client";
 
+import Image from "next/image";
+import { Poppins } from "next/font/google";
 import {
   BarChart3,
   CalendarPlus,
@@ -9,6 +10,7 @@ import {
   Menu,
   Settings,
   X,
+  ChevronRight,
 } from "lucide-react";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -16,6 +18,12 @@ import { useEffect, useState } from "react";
 
 import useLogin from "@/src/hooks/admin/useLogin";
 import { getUser } from "@/src/utils/storage";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 const navItems = [
   {
@@ -49,14 +57,10 @@ export default function DataEntryNavbar() {
     isLoading: isLoggingOut,
   } = useLogin();
 
-  const [isMobileMenuOpen, setIsMobileMenuOpen] =
-    useState(false);
-
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [userName, setUserName] = useState("Data Entry");
 
-  /* =========================================================
-     USER INFORMATION
-  ========================================================= */
+  /* USER INFORMATION */
 
   useEffect(() => {
     const user = getUser();
@@ -75,33 +79,25 @@ export default function DataEntryNavbar() {
     }
   }, []);
 
-  /* =========================================================
-     CLOSE MOBILE MENU ON NAVIGATION
-  ========================================================= */
+  /* CLOSE MOBILE MENU ON NAVIGATION */
 
   useEffect(() => {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  /* =========================================================
-     BODY SCROLL
-  ========================================================= */
+  /* BODY SCROLL */
 
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = isMobileMenuOpen
+      ? "hidden"
+      : "";
 
     return () => {
       document.body.style.overflow = "";
     };
   }, [isMobileMenuOpen]);
 
-  /* =========================================================
-     NAVIGATION
-  ========================================================= */
+  /* NAVIGATION */
 
   const handleNavigation = (href: string) => {
     setIsMobileMenuOpen(false);
@@ -116,266 +112,252 @@ export default function DataEntryNavbar() {
     );
   };
 
-  /* =========================================================
-     LOGOUT
-  ========================================================= */
+  /* LOGOUT */
 
   const handleLogout = async () => {
     setIsMobileMenuOpen(false);
     await logout();
   };
 
-  /* =========================================================
-     CURRENT PAGE TITLE
-  ========================================================= */
+  /* CURRENT PAGE */
 
   const currentPage =
     navItems.find((item) => isItemActive(item.href))
       ?.label || "Dashboard";
 
+  /* SIDEBAR CONTENT */
+
+  const SidebarContent = ({
+    mobile = false,
+  }: {
+    mobile?: boolean;
+  }) => (
+    <div
+      className={`${poppins.className} flex h-full min-h-0 flex-col overflow-hidden bg-white`}
+    >
+      {/* LOGO */}
+
+      <div
+        className={`flex h-[76px] shrink-0 items-center border-b border-slate-100 transition-all duration-300 ${
+          mobile
+            ? "justify-between px-5"
+            : "justify-center px-2 group-hover/sidebar:justify-start group-hover/sidebar:px-5"
+        }`}
+      >
+        <div className="flex min-w-0 items-center">
+          <Image
+            src="/assets/images/logo.png"
+            alt="Ekara Logo"
+            width={200}
+            height={70}
+            priority
+            className={`h-auto max-h-14 w-[60px] shrink-0 object-contain object-left transition-all duration-300 ${
+              mobile
+                ? "w-[180px]"
+                : "group-hover/sidebar:w-[180px]"
+            }`}
+          />
+        </div>
+
+        {mobile && (
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(false)}
+            aria-label="Close navigation menu"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X size={19} />
+          </button>
+        )}
+      </div>
+
+      {/* NAVIGATION */}
+
+      <div
+        className={`min-h-0 flex-1 overflow-y-auto overflow-x-hidden ${
+          mobile
+            ? "px-4 py-7"
+            : "px-2 py-7 group-hover/sidebar:px-4"
+        }`}
+      >
+        <p
+          className={`mb-3 whitespace-nowrap px-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400 transition-all duration-200 ${
+            mobile
+              ? "block"
+              : "hidden group-hover/sidebar:block"
+          }`}
+        >
+          Main Menu
+        </p>
+
+        <nav className="space-y-2">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = isItemActive(item.href);
+
+            return (
+              <button
+                key={item.href}
+                type="button"
+                title={!mobile ? item.label : undefined}
+                aria-current={isActive ? "page" : undefined}
+                onClick={() => handleNavigation(item.href)}
+                className={`group/item relative flex h-12 w-full shrink-0 items-center rounded-xl text-left transition-all duration-200 ${
+                  mobile
+                    ? "justify-start gap-3 px-3.5"
+                    : "justify-center px-0 group-hover/sidebar:justify-start group-hover/sidebar:gap-3 group-hover/sidebar:px-3"
+                } ${
+                  isActive
+                    ? "bg-[#2E3192] text-white shadow-md shadow-indigo-200"
+                    : "text-slate-500 hover:bg-indigo-50 hover:text-[#2E3192]"
+                }`}
+              >
+                <div
+                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                    isActive
+                      ? "bg-white/15 text-white"
+                      : "bg-slate-50 text-slate-500 group-hover/item:bg-white group-hover/item:text-[#2E3192]"
+                  }`}
+                >
+                  <Icon size={19} strokeWidth={1.9} />
+                </div>
+
+                <span
+                  className={`whitespace-nowrap text-left text-[13px] font-semibold transition-all duration-200 ${
+                    mobile
+                      ? "flex-1 opacity-100"
+                      : "hidden group-hover/sidebar:block group-hover/sidebar:flex-1"
+                  }`}
+                >
+                  {item.label}
+                </span>
+
+                {isActive && (
+                  <ChevronRight
+                    size={16}
+                    strokeWidth={2.2}
+                    className={`shrink-0 text-white/80 ${
+                      mobile
+                        ? "block"
+                        : "hidden group-hover/sidebar:block"
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* LOGOUT */}
+
+      <div
+        className={`shrink-0 border-t border-slate-100 ${
+          mobile
+            ? "p-4"
+            : "p-2 group-hover/sidebar:p-4"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={handleLogout}
+          disabled={isLoggingOut}
+          title={!mobile ? "Sign Out" : undefined}
+          className={`flex h-12 w-full items-center rounded-xl border border-red-100 bg-red-50/50 text-red-500 transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-60 ${
+            mobile
+              ? "justify-start gap-3 px-3.5"
+              : "justify-center px-0 group-hover/sidebar:justify-start group-hover/sidebar:gap-3 group-hover/sidebar:px-3"
+          }`}
+        >
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-red-500 shadow-sm">
+            {isLoggingOut ? (
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-200 border-t-red-500" />
+            ) : (
+              <LogOut size={17} />
+            )}
+          </div>
+
+          <span
+            className={`whitespace-nowrap text-[13px] font-semibold ${
+              mobile
+                ? "block"
+                : "hidden group-hover/sidebar:block"
+            }`}
+          >
+            {isLoggingOut ? "Signing out..." : "Sign Out"}
+          </span>
+        </button>
+
+        <p
+          className={`mt-3 whitespace-nowrap text-center text-[10px] font-medium text-slate-300 ${
+            mobile
+              ? "block"
+              : "hidden group-hover/sidebar:block"
+          }`}
+        >
+          © {new Date().getFullYear()} Ekara
+        </p>
+      </div>
+    </div>
+  );
+
   return (
     <>
-      {/* =====================================================
-          DESKTOP / TABLET NAVBAR
-      ===================================================== */}
+      {/* DESKTOP SIDEBAR */}
 
-      <header className="hidden w-full border-b border-slate-200 bg-white lg:block">
-        <div className="mx-auto max-w-[1600px] px-5 py-3 xl:px-7">
-          <div className="flex items-center justify-between gap-4">
+      <aside
+        className={`${poppins.className} group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
+      >
+        <SidebarContent />
+      </aside>
 
-            {/* LEFT - WELCOME */}
+      {/* MOBILE AND TABLET HEADER */}
 
-            <div className="min-w-[160px]">
-              <p className="text-xs font-medium text-slate-400">
-                Welcome back, {userName}
-              </p>
+      <header
+        className={`${poppins.className} sticky top-0 z-40 flex h-[64px] items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm sm:px-6 lg:hidden`}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <button
+            type="button"
+            onClick={() => setIsMobileMenuOpen(true)}
+            aria-label="Open navigation menu"
+            aria-expanded={isMobileMenuOpen}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 active:scale-95"
+          >
+            <Menu size={19} />
+          </button>
 
-              <h1 className="mt-0.5 text-lg font-bold tracking-tight text-slate-900 xl:text-xl">
-                {currentPage}
-              </h1>
-            </div>
+          <div className="min-w-0">
+            <p className="truncate text-[10px] font-medium text-slate-400">
+              Ekara Data Entry
+            </p>
 
-            {/* CENTER - NAVIGATION */}
-
-            <nav className="flex shrink-0 items-center gap-0.5 rounded-xl border border-slate-200 bg-white p-0.5 shadow-[0_6px_20px_rgba(15,23,42,0.06)]">
-
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const isActive = isItemActive(item.href);
-
-                return (
-                  <button
-                    key={item.href}
-                    type="button"
-                    onClick={() =>
-                      handleNavigation(item.href)
-                    }
-                    title={item.label}
-                    className={`group flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all duration-200 ${
-                      isActive
-                        ? "bg-[#2E3192] text-white shadow-sm"
-                        : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                    }`}
-                  >
-                    <Icon size={14} strokeWidth={1.8} />
-
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-
-              <div className="mx-0.5 h-5 w-px bg-slate-200" />
-
-              {/* SIGN OUT */}
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                title="Sign out"
-                className="group inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold text-slate-500 transition-all duration-200 hover:bg-[#8D4004]/10 hover:text-[#8D4004] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {isLoggingOut ? (
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
-                ) : (
-                  <LogOut size={14} strokeWidth={1.8} />
-                )}
-
-                <span>
-                  {isLoggingOut
-                    ? "Signing out..."
-                    : "Sign out"}
-                </span>
-              </button>
-            </nav>
-
-            {/* RIGHT - PROFILE */}
-
-            <div className="flex min-w-[45px] items-center justify-end">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
-                {userName.charAt(0).toUpperCase()}
-              </div>
-            </div>
-
+            <h1 className="truncate text-base font-bold text-slate-900">
+              {currentPage}
+            </h1>
           </div>
+        </div>
+
+        <div
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-sm font-bold text-[#2E3192]"
+          title={userName}
+        >
+          {userName.charAt(0).toUpperCase()}
         </div>
       </header>
 
-      {/* =====================================================
-          MOBILE NAVBAR
-      ===================================================== */}
-
-      <header className="relative z-40 border-b border-slate-200 bg-white lg:hidden">
-        <div className="flex h-14 items-center justify-between px-3">
-
-          <div className="flex min-w-0 items-center gap-2.5">
-
-            <button
-              type="button"
-              onClick={() => setIsMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-50 active:scale-95"
-            >
-              <Menu size={18} strokeWidth={1.8} />
-            </button>
-
-            <div className="min-w-0">
-              <p className="truncate text-[11px] font-medium text-slate-400">
-                Welcome back, {userName}
-              </p>
-
-              <h1 className="truncate text-base font-bold tracking-tight text-slate-900">
-                {currentPage}
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-1.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-700">
-              {userName.charAt(0).toUpperCase()}
-            </div>
-          </div>
-
-        </div>
-      </header>
-
-      {/* =====================================================
-          MOBILE OVERLAY & SIDEBAR
-      ===================================================== */}
+      {/* MOBILE / TABLET SIDEBAR OVERLAY */}
 
       {isMobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[1px] lg:hidden"
+          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-[2px] lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
         >
           <aside
-            className="absolute left-0 top-0 flex h-full w-[78%] max-w-[280px] flex-col bg-white shadow-[8px_0_20px_rgba(15,23,42,0.1)] animate-in slide-in-from-left duration-200"
+            className="absolute inset-y-0 left-0 w-[285px] max-w-[85vw] animate-in slide-in-from-left duration-200 sm:w-[300px]"
             onClick={(event) => event.stopPropagation()}
           >
-
-            {/* HEADER */}
-
-            <div className="flex items-center justify-between px-3 py-3.5">
-
-              <div className="flex items-center gap-2">
-
-                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#2E3192] text-[10px] font-bold text-white">
-                  E
-                </div>
-
-                <div>
-                  <h2 className="text-[13px] font-bold text-slate-900">
-                    Ekara Portal
-                  </h2>
-
-                  <p className="text-[10px] text-slate-400">
-                    Data Entry Workspace
-                  </p>
-                </div>
-
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setIsMobileMenuOpen(false)
-                }
-                aria-label="Close navigation menu"
-                className="flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X size={16} strokeWidth={1.8} />
-              </button>
-
-            </div>
-
-            <div className="mx-3.5 border-t border-slate-100" />
-
-            {/* MENU */}
-
-            <div className="flex-1 overflow-y-auto px-2.5 py-8">
-
-              <p className="mb-2 px-2 text-[9px] uppercase tracking-[0.12em] text-slate-400">
-                Workspace
-              </p>
-
-              <nav className="space-y-0.5">
-
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const isActive = isItemActive(item.href);
-
-                  return (
-                    <button
-                      key={item.href}
-                      type="button"
-                      onClick={() =>
-                        handleNavigation(item.href)
-                      }
-                      className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] transition-all duration-200 ${
-                        isActive
-                          ? "bg-[#F0F0FF] font-semibold text-[#2E3192]"
-                          : "font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900"
-                      }`}
-                    >
-                      <Icon
-                        size={16}
-                        strokeWidth={1.7}
-                        className="shrink-0"
-                      />
-
-                      <span>{item.label}</span>
-                    </button>
-                  );
-                })}
-
-              </nav>
-            </div>
-
-            {/* FOOTER - SIGN OUT */}
-
-            <div className="border-t border-slate-100 p-2.5">
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
-              >
-                {isLoggingOut ? (
-                  <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
-                ) : (
-                  <LogOut size={16} strokeWidth={1.7} />
-                )}
-
-                <span>
-                  {isLoggingOut
-                    ? "Signing out..."
-                    : "Sign out"}
-                </span>
-              </button>
-
-            </div>
-
+            <SidebarContent mobile />
           </aside>
         </div>
       )}

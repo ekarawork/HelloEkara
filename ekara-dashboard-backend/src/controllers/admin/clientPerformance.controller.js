@@ -175,10 +175,6 @@ const forceDeletePerformance = asyncHandler(async (req, res) => {
     );
 });
 
-/* ========================= Performance Summary ========================= */
-
-/* ========================= Performance Dashboard ========================= */
-
 // Get performance dashboard
 const getDashboardPerformance = asyncHandler(
     async (req, res) => {

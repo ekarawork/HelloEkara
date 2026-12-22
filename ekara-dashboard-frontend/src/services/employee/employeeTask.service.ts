@@ -4,6 +4,7 @@ import { employeeTaskApi } from "@/src/api/employee/employeeTask.api";
 import {
   CreateEmployeeTaskPayload,
   CompleteEmployeeTaskPayload,
+    SubmitEmployeeTaskOverdueReasonPayload,
   EmployeeTask,
   EmployeeTaskListQuery,
   EmployeeTaskListResponseData,
@@ -122,6 +123,27 @@ const completeEmployeeTask = async (
   if (!response.success || !response.data) {
     throw new Error(
       response.message || "Failed to complete task."
+    );
+  }
+
+  return response.data;
+};
+
+/* ========================= Submit Employee Task Overdue Reason ========================= */
+
+const submitEmployeeTaskOverdueReason = async (
+  uuid: string,
+  payload: SubmitEmployeeTaskOverdueReasonPayload
+): Promise<EmployeeTask> => {
+  const response =
+    await employeeTaskApi.submitEmployeeTaskOverdueReason(
+      uuid,
+      payload
+    );
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message || "Failed to submit overdue reason."
     );
   }
 
@@ -253,6 +275,7 @@ export const employeeTaskService = {
   getEmployeeTask,
   updateEmployeeTask,
   updateEmployeeTaskStatus,
+    submitEmployeeTaskOverdueReason,
   completeEmployeeTask,
   getOverdueEmployeeTasks,
   refreshEmployeeTasks,

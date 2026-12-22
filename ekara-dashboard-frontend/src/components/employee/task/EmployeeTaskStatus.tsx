@@ -1,13 +1,14 @@
 "use client";
 
 import {
+  AlertCircle,
   CheckCircle2,
   Circle,
   Eye,
   LoaderCircle,
 } from "lucide-react";
 
-import type { TaskStatus } from "@/src/types/admin/task.types";
+import type { TaskStatus } from "@/src/types/employee/task.types";
 
 /* ========================= Types ========================= */
 
@@ -217,6 +218,9 @@ function getStatusIcon(
     case "COMPLETED":
       return <CheckCircle2 className={className} />;
 
+      case "OVERDUE":
+  return <AlertCircle className={className} />;
+
     default:
       return null;
   }
@@ -236,6 +240,7 @@ function getActiveClass(status: TaskStatus) {
 
     COMPLETED:
       "border-emerald-200 bg-emerald-50/60",
+      OVERDUE: "border-red-200 bg-red-50/60",
   };
 
   return classes[status];
@@ -253,6 +258,7 @@ function getIconContainerClass(status: TaskStatus) {
 
     COMPLETED:
       "bg-emerald-100 text-emerald-600",
+      OVERDUE: "bg-red-100 text-red-600",
   };
 
   return classes[status];
@@ -267,6 +273,7 @@ function getTextClass(status: TaskStatus) {
     IN_REVIEW: "text-amber-700",
 
     COMPLETED: "text-emerald-700",
+    OVERDUE: "text-red-700",
   };
 
   return classes[status];
@@ -284,6 +291,7 @@ function getRadioClass(status: TaskStatus) {
 
     COMPLETED:
       "border-emerald-500 text-emerald-500",
+      OVERDUE: "border-red-500 text-red-500",
   };
 
   return classes[status];
@@ -301,6 +309,7 @@ function getBadgeClass(status: TaskStatus) {
 
     COMPLETED:
       "bg-emerald-50 text-emerald-600",
+      OVERDUE: "bg-red-50 text-red-600",
   };
 
   return classes[status];
@@ -315,6 +324,7 @@ function getDotClass(status: TaskStatus) {
     IN_REVIEW: "bg-amber-500",
 
     COMPLETED: "bg-emerald-500",
+    OVERDUE: "bg-red-500",
   };
 
   return classes[status];

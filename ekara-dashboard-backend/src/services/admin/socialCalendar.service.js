@@ -4,6 +4,7 @@
 const {
     adminSocialCalendarRepository,
     adminClientRepository,
+    adminClientSocialAccountRepository,
 } = require("../../repositories/index");
 
 const {
@@ -13,26 +14,13 @@ const {
 const ApiError = require("../../utils/ApiError");
 const logger = require("../../utils/winston.util");
 
-/* =========================================================
-   SOCIAL CALENDAR NOTIFICATION SERVICE
-========================================================= */
-
 const adminSocialCalendarNotificationService = require(
     "./adminSocialCalendarNotification.service"
 );
 
-/* =========================================================
-   SOCIAL CALENDAR EMAIL SERVICE
-========================================================= */
-
 const adminSocialCalendarEmailService = require(
     "./adminSocialCalendarEmail.service"
 );
-
-/* =========================================================
-   SAFE LIFECYCLE NOTIFICATIONS
-   Email / notification failure must not break main workflow.
-========================================================= */
 
 const executePostSideEffects = async (
     actions,
@@ -52,6 +40,146 @@ const executePostSideEffects = async (
     });
 };
 
+
+const validatePostMedia = (platform, contentType, media) => {
+    // Media validation only for Instagram
+    if (platform !== "instagram") {
+        return;
+    }
+
+    if (!Array.isArray(media) || media.length === 0) {
+        throw new ApiError(
+            400,
+            "At least one media file is required for Instagram."
+        );
+    }
+
+    for (const item of media) {
+        if (!item || typeof item !== "object") {
+            throw new ApiError(400, "Invalid media item.");
+        }
+
+        if (
+            !item.file_url ||
+            !item.public_id ||
+            !["thumbnail", "image", "video"].includes(item.media_type)
+        ) {
+            throw new ApiError(
+                400,
+                "Every media item must contain valid media_type, file_url and public_id."
+            );
+        }
+
+        if (
+            item.sort_order !== undefined &&
+            (!Number.isInteger(item.sort_order) || item.sort_order < 0)
+        ) {
+            throw new ApiError(
+                400,
+                "Media sort_order must be a non-negative integer."
+            );
+        }
+    }
+
+    const thumbnails = media.filter(
+        (item) => item.media_type === "thumbnail"
+    );
+
+    const images = media.filter(
+        (item) => item.media_type === "image"
+    );
+
+    const videos = media.filter(
+        (item) => item.media_type === "video"
+    );
+
+    if (contentType === "post") {
+        const validSingleImage =
+            media.length === 1 &&
+            (thumbnails.length === 1 || images.length === 1) &&
+            videos.length === 0;
+
+        if (!validSingleImage) {
+            throw new ApiError(
+                400,
+                "Post requires exactly one thumbnail or image."
+            );
+        }
+    }
+
+    if (contentType === "reel") {
+        if (
+            media.length !== 2 ||
+            thumbnails.length !== 1 ||
+            videos.length !== 1 ||
+            images.length !== 0
+        ) {
+            throw new ApiError(
+                400,
+                "Reel requires exactly one thumbnail and one video."
+            );
+        }
+    }
+
+    if (contentType === "carousel") {
+        if (
+            thumbnails.length !== 1 ||
+            images.length < 2 ||
+            videos.length !== 0 ||
+            media.length !== thumbnails.length + images.length
+        ) {
+            throw new ApiError(
+                400,
+                "Carousel requires one thumbnail and at least two images."
+            );
+        }
+    }
+
+    if (contentType === "story") {
+        if (
+            images.length < 2 ||
+            thumbnails.length !== 0 ||
+            videos.length !== 0 ||
+            media.length !== images.length
+        ) {
+            throw new ApiError(
+                400,
+                "Story requires at least two images."
+            );
+        }
+    }
+};
+
+// Save media records inside the current transaction
+const savePostMedia = async (
+    postId,
+    media,
+    transaction
+) => {
+    if (!media || media.length === 0) {
+        return [];
+    }
+
+    const mediaPayload = media.map((item, index) => ({
+        social_calendar_post_id: postId,
+        media_type: item.media_type,
+        file_url: item.file_url,
+        public_id: item.public_id,
+        mime_type: item.mime_type || null,
+        file_size: item.file_size ?? null,
+        sort_order:
+            item.sort_order !== undefined
+                ? item.sort_order
+                : index,
+    }));
+
+    return await adminSocialCalendarRepository
+        .bulkCreateSocialCalendarPostMedia(
+            mediaPayload,
+            transaction
+        );
+};
+
 /* =========================================================
    CREATE SOCIAL CALENDAR POST
    Admin creates post -> Notify Client
@@ -64,6 +192,9 @@ const createSocialCalendarPost = async (
     const transaction = await sequelize.transaction();
 
     try {
+        console.log("SERVICE PAYLOAD:", payload);
+console.log("SERVICE CLIENT ID:", payload.client_id);
+console.log("SERVICE USER ID:", userId);
         // Check client exists
         const client = await adminClientRepository.findById(
             payload.client_id,
@@ -85,11 +216,24 @@ const createSocialCalendarPost = async (
             );
         }
 
+
+        // Extract media separately from post fields
+        const { media, ...postPayload } = payload;
+
+// Validate media only for Instagram
+if (postPayload.platform === "instagram") {
+    validatePostMedia(
+        postPayload.platform,
+        postPayload.content_type,
+        media
+    );
+}
+
         // Admin-created posts must always start as draft
         const socialCalendarPost =
             await adminSocialCalendarRepository.createSocialCalendarPost(
                 {
-                    ...payload,
+                    ...postPayload,
 
                     status: "draft",
 
@@ -104,7 +248,17 @@ const createSocialCalendarPost = async (
                 transaction
             );
 
+        // Save uploaded media records
+        if (media && media.length > 0) {
+            await savePostMedia(
+                socialCalendarPost.id,
+                media,
+                transaction
+            );
+        }
+
         await transaction.commit();
+
 
         // Get complete post details
         const createdPost =
@@ -131,7 +285,7 @@ const createSocialCalendarPost = async (
         );
 
         return createdPost;
-
+        
     } catch (error) {
         if (!transaction.finished) {
             await transaction.rollback();
@@ -147,6 +301,7 @@ const createSocialCalendarPost = async (
    Admin can update post details only.
 ========================================================= */
 
+
 const updateSocialCalendarPost = async (
     uuid,
     payload,
@@ -155,6 +310,9 @@ const updateSocialCalendarPost = async (
     const transaction = await sequelize.transaction();
 
     try {
+        // Extract media separately
+        const { media, ...postPayload } = payload;
+
         // Prevent direct workflow changes through generic update API
         const restrictedFields = [
             "status",
@@ -167,7 +325,7 @@ const updateSocialCalendarPost = async (
         const restrictedField = restrictedFields.find(
             (field) =>
                 Object.prototype.hasOwnProperty.call(
-                    payload,
+                    postPayload,
                     field
                 )
         );
@@ -193,14 +351,25 @@ const updateSocialCalendarPost = async (
             );
         }
 
+const platform =
+    postPayload.platform || socialCalendarPost.platform;
+
+if (platform === "instagram" && media !== undefined) {
+    validatePostMedia(
+        platform,
+        postPayload.content_type || socialCalendarPost.content_type,
+        media
+    );
+}
+
         // If client_id is being changed, validate client
         if (
-            payload.client_id &&
-            Number(payload.client_id) !==
+            postPayload.client_id &&
+            Number(postPayload.client_id) !==
                 Number(socialCalendarPost.client_id)
         ) {
             const client = await adminClientRepository.findById(
-                payload.client_id,
+                postPayload.client_id,
                 { transaction }
             );
 
@@ -219,14 +388,32 @@ const updateSocialCalendarPost = async (
             }
         }
 
+        // Update post details
         await adminSocialCalendarRepository.updateSocialCalendarPost(
             socialCalendarPost,
             {
-                ...payload,
+                ...postPayload,
                 updated_by: userId,
             },
             transaction
         );
+
+        // Replace media records only when media is provided
+        if (media !== undefined) {
+            await adminSocialCalendarRepository
+                .deleteSocialCalendarPostMedia(
+                    socialCalendarPost.id,
+                    transaction
+                );
+
+            if (media.length > 0) {
+                await savePostMedia(
+                    socialCalendarPost.id,
+                    media,
+                    transaction
+                );
+            }
+        }
 
         await transaction.commit();
 
@@ -247,6 +434,7 @@ const updateSocialCalendarPost = async (
         throw error;
     }
 };
+
 
 /* =========================================================
    SCHEDULE SOCIAL CALENDAR POST
@@ -442,12 +630,6 @@ const deleteSocialCalendarPost = async (uuid) => {
    PUBLISH SOCIAL CALENDAR POST
    Admin confirms that the post has actually been published
 ========================================================= */
-
-/* =========================================================
-   PUBLISH SOCIAL CALENDAR POST
-   Admin publishes post -> Notify and Email Client
-========================================================= */
-
 const publishSocialCalendarPost = async (
     uuid,
     userId
@@ -530,6 +712,32 @@ const publishSocialCalendarPost = async (
 };
 
 /* =========================================================
+   GET CLIENT SOCIAL ACCOUNTS
+========================================================= */
+
+const getClientSocialAccounts = async ({
+    client_id,
+    platform,
+}) => {
+    // Check client exists
+    const client = await adminClientRepository.findById(
+        client_id
+    );
+
+    if (!client) {
+        throw new ApiError(
+            404,
+            "Client not found."
+        );
+    }
+
+    return await adminClientSocialAccountRepository.getClientSocialAccounts({
+        client_id,
+        platform,
+    });
+};
+
+/* =========================================================
    EXPORTS
 ========================================================= */
 
@@ -541,4 +749,5 @@ module.exports = {
     getSocialCalendarPosts,
     deleteSocialCalendarPost,
     publishSocialCalendarPost,
+    getClientSocialAccounts,
 };

@@ -31,6 +31,8 @@ import {
   UpdateTaskProgressResponse,
   UpdateTaskStatusResponse,
   UploadTaskAttachmentResponse,
+    OverdueReasonSubmitPayload,
+  SubmitOverdueReasonResponse,
 } from "@/src/types/employee/task.types";
 
 /* =========================================================
@@ -89,8 +91,6 @@ const updateTaskStatus = async (
 
 /* ========================= Update Task Progress ========================= */
 
-/* ========================= Update Task Progress ========================= */
-
 const updateTaskProgress = async (
   uuid: string,
   payload: TaskProgressUpdatePayload
@@ -104,9 +104,20 @@ const updateTaskProgress = async (
   return response.data;
 };
 
-/* =========================================================
-   Task Message API
-========================================================= */
+/* ========================= Submit Overdue Reason ========================= */
+
+const submitOverdueReason = async (
+  taskUuid: string,
+  payload: OverdueReasonSubmitPayload
+): Promise<SubmitOverdueReasonResponse> => {
+  const response =
+    await axiosInstance.post<SubmitOverdueReasonResponse>(
+      `/employee/tasks/${taskUuid}/overdue-reason`,
+      payload
+    );
+
+  return response.data;
+};
 
 /* ========================= Create Task Message ========================= */
 
@@ -461,6 +472,7 @@ export const taskApi = {
   getTask,
   updateTaskStatus,
   updateTaskProgress,
+  submitOverdueReason,
 
   createMessage,
   getMessages,

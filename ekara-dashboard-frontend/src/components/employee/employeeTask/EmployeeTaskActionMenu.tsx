@@ -6,6 +6,7 @@ import {
   Pencil,
   Trash2,
   MoreVertical,
+  Play,
 } from "lucide-react";
 
 import {
@@ -25,6 +26,7 @@ interface EmployeeTaskActionMenuProps {
   task: EmployeeTask;
 
   onView?: (task: EmployeeTask) => void;
+  onStart?: (task: EmployeeTask) => void;
   onEdit?: (task: EmployeeTask) => void;
   onDelete?: (task: EmployeeTask) => void;
 }
@@ -34,6 +36,7 @@ interface EmployeeTaskActionMenuProps {
 export default function EmployeeTaskActionMenu({
   task,
   onView,
+  onStart,
   onEdit,
   onDelete,
 }: EmployeeTaskActionMenuProps) {
@@ -42,10 +45,17 @@ export default function EmployeeTaskActionMenu({
   const [isOpen, setIsOpen] = useState(false);
   const [openUpward, setOpenUpward] = useState(false);
 
-  const isCompleted = task.status === "COMPLETED";
-  const isCancelled = task.status === "CANCELLED";
+const isInProgress = task.status === "IN_PROGRESS";
+const isCompleted = task.status === "COMPLETED";
+const isCancelled = task.status === "CANCELLED";
+const isOverdue = task.status === "OVERDUE";
 
-  const canEdit = !isCompleted && !isCancelled;
+const canEdit =
+  !isInProgress &&
+  !isCompleted &&
+  !isCancelled &&
+  !isOverdue;
+  
 
   /* ========================= Close Menu ========================= */
 
@@ -167,6 +177,19 @@ export default function EmployeeTaskActionMenu({
             <Eye size={16} strokeWidth={1.8} />
             <span>View task</span>
           </button>
+
+{/* Start Task */}
+
+{task.status === "PENDING" && (
+  <button
+    type="button"
+    onClick={() => handleClick(onStart)}
+    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700"
+  >
+    <Play size={16} strokeWidth={1.8} />
+    <span>Start task</span>
+  </button>
+)}
 
           {/* Edit Task */}
 

@@ -17,7 +17,7 @@ import ClientPerformanceForm, {
   ClientOption,
 } from "@/src/components/admin/client-performance/ClientPerformanceForm";
 import ClientModal from "@/src/components/admin/client/ClientModal";
-
+import ClientPerformanceMonthlyComparisonChart from "@/src/components/admin/client-performance/ClientPerformanceMonthlyComparisonChart";
 import useClientPerformance from "@/src/hooks/admin/useClientPerformance";
 import useClient from "@/src/hooks/admin/useClient";
 
@@ -115,13 +115,41 @@ useEffect(() => {
       return;
     }
 
-    const clientOptions: ClientOption[] = data.rows.map(
-      (client) => ({
-        id: client.id,
-        uuid: client.uuid,
-        name: client.name,
-      })
-    );
+
+const clientOptions: ClientOption[] = data.rows.map(
+  (client) => ({
+    id: client.id,
+    uuid: client.uuid,
+    name: client.name,
+  })
+);
+
+// Keep every service belonging to every client.
+// Do not deduplicate using service_name because
+// different clients can have the same service.
+const allServices: ClientServiceOption[] =
+  data.rows.flatMap((client) =>
+    (client.clientServices ?? []).map((service) => ({
+      id: service.id,
+      uuid: service.uuid,
+      client_id: service.client_id,
+      service_name: service.service_name,
+      monthly_budget: Number(service.monthly_budget),
+    }))
+  );
+
+// Unique service names are needed only for the
+// performance search/filter dropdown.
+const uniqueServiceNames = Array.from(
+  new Set(
+    allServices.map((service) => service.service_name)
+  )
+);
+
+setClients(clientOptions);
+setServices(allServices);
+setServiceFilterOptions(uniqueServiceNames);
+
 
 const serviceMap = new Map<
   ClientPerformanceServiceName,
@@ -355,59 +383,51 @@ const handleUpdatePerformance = useCallback(
   ]
 );
 
-  /* -------------------------------------------------------------------------- */
-  /* CLOSE DETAILS                                                              */
-  /* -------------------------------------------------------------------------- */
-
   const handleClosePerformanceDetails = useCallback(() => {
     setIsPerformanceDetailsOpen(false);
     setSelectedPerformance(null);
   }, []);
 
-  /* -------------------------------------------------------------------------- */
-  /* DELETE PERFORMANCE                                                         */
-  /* -------------------------------------------------------------------------- */
 
-  const handleDeletePerformance = useCallback(
-    async (performance: ClientPerformance) => {
-      if (!performance.uuid) {
-        return;
-      }
+const handleDeletePerformance = useCallback(
+  async (performance: ClientPerformance) => {
+    if (!performance.uuid) {
+      return;
+    }
 
-      const deleted = await deletePerformance(
-        performance.uuid
-      );
+    const deleted = await deletePerformance(
+      performance.uuid
+    );
 
-      if (!deleted) {
-        return;
-      }
+    if (!deleted) {
+      return;
+    }
 
-      /*
-       * If the deleted item was the last item on the current page,
-       * move one page backward when possible.
-       */
-      if (
-        performances.length === 1 &&
-        currentPage > 1
-      ) {
-        setCurrentPage((previous) => previous - 1);
-        return;
-      }
+    // Refresh dashboard stats and charts
+    await loadDashboard();
 
-      await loadPerformances();
-      await loadDashboard();  
-    },
-    [
-      deletePerformance,
-      performances.length,
-      currentPage,
-      loadPerformances,
-    ]
-  );
+    /*
+     * If the deleted item was the last item on
+     * the current page, move one page backward.
+     */
+    if (
+      performances.length === 1 &&
+      currentPage > 1
+    ) {
+      setCurrentPage((previous) => previous - 1);
+      return;
+    }
 
-  /* -------------------------------------------------------------------------- */
-  /* LOAD TRASH                                                                 */
-  /* -------------------------------------------------------------------------- */
+    await loadPerformances();
+  },
+  [
+    deletePerformance,
+    performances.length,
+    currentPage,
+    loadPerformances,
+    loadDashboard,
+  ]
+);
 
   const loadTrashPerformances = useCallback(
     async (page = trashCurrentPage) => {
@@ -435,18 +455,10 @@ const handleUpdatePerformance = useCallback(
     ]
   );
 
-  /* -------------------------------------------------------------------------- */
-  /* OPEN TRASH                                                                 */
-  /* -------------------------------------------------------------------------- */
-
   const handleViewTrash = useCallback(() => {
     setTrashCurrentPage(1);
     setIsTrashOpen(true);
   }, []);
-
-  /* -------------------------------------------------------------------------- */
-  /* LOAD TRASH WHEN OPEN                                                       */
-  /* -------------------------------------------------------------------------- */
 
   useEffect(() => {
     if (!isTrashOpen) {
@@ -459,9 +471,6 @@ const handleUpdatePerformance = useCallback(
     trashCurrentPage,
     loadTrashPerformances,
   ]);
-  /* -------------------------------------------------------------------------- */
-  /* RESTORE PERFORMANCE                                                        */
-  /* -------------------------------------------------------------------------- */
 
 const handleRestorePerformance = useCallback(
   async (performance: ClientPerformance) => {
@@ -544,10 +553,6 @@ const handleRestorePerformance = useCallback(
     ]
   );
 
-  /* -------------------------------------------------------------------------- */
-  /* RENDER                                                                     */
-  /* -------------------------------------------------------------------------- */
-
   return (
     <ProtectedRoute allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
       <div className="min-h-screen bg-slate-50">
@@ -560,10 +565,6 @@ const handleRestorePerformance = useCallback(
               <ClientPerformanceSkeleton />
             ) : (
               <>
-              {/* ------------------------------------------------------------------ */}
-              {/* PERFORMANCE DASHBOARD                                             */}
-              {/* ------------------------------------------------------------------ */}
-
               {dashboardData && (
                 <div className="mb-6 space-y-5">
                   {/* Dashboard Stats */}
@@ -574,6 +575,9 @@ const handleRestorePerformance = useCallback(
                   <ClientPerformanceDailyLeadsChart
                   dailyLeads={dashboardData.dailyLeads}
                 />
+                <ClientPerformanceMonthlyComparisonChart
+                data={dashboardData.monthlyComparison}
+                 />
                 </div>
               )}
 

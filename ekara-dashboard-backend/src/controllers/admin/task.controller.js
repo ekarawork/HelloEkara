@@ -9,10 +9,11 @@ const {
 
 const {
     createTaskSchema,
+    createMonthlyTasksSchema,
     updateTaskSchema,
     taskPrioritySchema,
-    taskStatusSchema,
     taskAssignmentSchema,
+    taskOverdueReasonReviewSchema,
 } = require("../../validations/admin/task.validation");
 
 /* ========================= Create Task ========================= */
@@ -45,6 +46,40 @@ const createTask = asyncHandler(async (req, res) => {
         res,
         "Task created successfully.",
         task,
+        201
+    );
+});
+
+
+/* ========================= Create Monthly Tasks ========================= */
+
+const createMonthlyTasks = asyncHandler(async (req, res) => {
+    const { error, value } =
+        createMonthlyTasksSchema.validate(req.body, {
+            abortEarly: true,
+            convert: true,
+            stripUnknown: true,
+        });
+
+    if (error) {
+        return ResponseHelper.error(
+            res,
+            error.details[0].message,
+            null,
+            422
+        );
+    }
+
+    const tasks =
+        await adminTaskService.createMonthlyTasks(
+            value,
+            req.user.id
+        );
+
+    return ResponseHelper.success(
+        res,
+        "Monthly tasks created successfully.",
+        tasks,
         201
     );
 });
@@ -177,42 +212,6 @@ const updateTaskPriority = asyncHandler(
     }
 );
 
-/* ========================= Update Task Status ========================= */
-
-const updateTaskStatus = asyncHandler(
-    async (req, res) => {
-        const { error, value } =
-            taskStatusSchema.validate(
-                req.body,
-                {
-                    abortEarly: true,
-                    convert: true,
-                }
-            );
-
-        if (error) {
-            return ResponseHelper.error(
-                res,
-                error.details[0].message,
-                null,
-                422
-            );
-        }
-
-        const task =
-            await adminTaskService.updateTaskStatus(
-                req.params.uuid,
-                value.status,
-                req.user.id
-            );
-
-        return ResponseHelper.success(
-            res,
-            "Task status updated successfully.",
-            task
-        );
-    }
-);
 
 /* ========================= Soft Delete Task ========================= */
 
@@ -383,15 +382,86 @@ const getTaskAssignments =
         );
     });
 
+/* ========================= Review Overdue Reason ========================= */
+
+const reviewOverdueReason = asyncHandler(
+    async (req, res) => {
+        /* ========================= Validate Assignment ID ========================= */
+
+        const assignmentId =
+            Number(req.params.assignment_id);
+
+        if (
+            !Number.isInteger(assignmentId) ||
+            assignmentId <= 0
+        ) {
+            return ResponseHelper.error(
+                res,
+                "Valid task assignment ID is required.",
+                null,
+                422
+            );
+        }
+
+        /* ========================= Validate Request Body ========================= */
+
+        const {
+            error,
+            value,
+        } = taskOverdueReasonReviewSchema.validate(
+            req.body,
+            {
+                abortEarly: true,
+                stripUnknown: true,
+            }
+        );
+
+        if (error) {
+            return ResponseHelper.error(
+                res,
+                error.details[0].message,
+                null,
+                422
+            );
+        }
+
+        /* ========================= Review Overdue Reason ========================= */
+
+        const assignment =
+            await adminTaskService.reviewOverdueReason(
+                req.params.uuid,
+                assignmentId,
+                {
+                    review_status:
+                        value.review_status,
+
+                    admin_remark:
+                        value.admin_remark,
+                },
+                req.user.id
+            );
+
+        /* ========================= Response ========================= */
+
+        return ResponseHelper.success(
+            res,
+            value.review_status === "VALID"
+                ? "Overdue reason approved successfully."
+                : "Overdue reason rejected successfully.",
+            assignment
+        );
+    }
+);
+
 /* ========================= Exports ========================= */
 
 module.exports = {
     createTask,
+    createMonthlyTasks,
     getTasks,
     getTask,
     updateTask,
     updateTaskPriority,
-    updateTaskStatus,
     deleteTask,
     restoreTask,
     forceDeleteTask,
@@ -399,4 +469,5 @@ module.exports = {
     addTaskAssignment,
     removeTaskAssignment,
     getTaskAssignments,
+    reviewOverdueReason,
 };

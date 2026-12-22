@@ -156,8 +156,7 @@ axiosInstance.interceptors.response.use(
           if (
             typeof window !== "undefined"
           ) {
-            window.location.href =
-              "/admin/login";
+            window.location.href = "/";
           }
 
           return Promise.reject(error);
@@ -198,8 +197,7 @@ axiosInstance.interceptors.response.use(
         if (
           typeof window !== "undefined"
         ) {
-          window.location.href =
-            "/admin/login";
+          window.location.href = "/";
         }
 
         return Promise.reject(

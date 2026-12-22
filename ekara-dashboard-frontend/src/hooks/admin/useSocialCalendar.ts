@@ -13,16 +13,25 @@ import type {
   SocialCalendarListResponseData,
   UpdateSocialCalendarPostPayload,
   ScheduleSocialCalendarPostPayload,
+  GetClientSocialAccountsQuery,
+  SocialCalendarSocialAccount,
 } from "@/src/types/admin/socialCalendar.types";
+
+interface SocialCalendarUploadMedia {
+  thumbnail?: File | null;
+  video?: File | null;
+  images?: File[];
+}
 
 /* =========================================================
    HOOK RETURN TYPE
 ========================================================= */
 
 interface UseSocialCalendarReturn {
-  createPost: (
-    payload: CreateSocialCalendarPostPayload
-  ) => Promise<SocialCalendarPost | null>;
+createPost: (
+  payload: CreateSocialCalendarPostPayload,
+  media?: SocialCalendarUploadMedia
+) => Promise<SocialCalendarPost | null>;
 
   getPosts: (
     query?: SocialCalendarListQuery
@@ -32,17 +41,22 @@ interface UseSocialCalendarReturn {
     postUuid: string
   ) => Promise<SocialCalendarPost | null>;
 
-  updatePost: (
-    postUuid: string,
-    payload: UpdateSocialCalendarPostPayload
-  ) => Promise<SocialCalendarPost | null>;
+  getClientSocialAccounts: (
+    query: GetClientSocialAccountsQuery
+  ) => Promise<SocialCalendarSocialAccount[] | null>;
+
+updatePost: (
+  postUuid: string,
+  payload: UpdateSocialCalendarPostPayload,
+  media?: SocialCalendarUploadMedia
+) => Promise<SocialCalendarPost | null>;
 
   schedulePost: (
     postUuid: string,
     payload: ScheduleSocialCalendarPostPayload
   ) => Promise<SocialCalendarPost | null>;
 
-    publishPost: (
+  publishPost: (
     postUuid: string
   ) => Promise<SocialCalendarPost | null>;
 
@@ -99,42 +113,45 @@ const useSocialCalendar = (): UseSocialCalendarReturn => {
   const [error, setError] = useState<string | null>(null);
 
   /* ========================= Create Post ========================= */
+const createPost = useCallback(
+  async (
+    payload: CreateSocialCalendarPostPayload,
+    media?: SocialCalendarUploadMedia
+  ): Promise<SocialCalendarPost | null> => {
+    try {
+      setIsLoading(true);
+      setError(null);
 
-  const createPost = useCallback(
-    async (
-      payload: CreateSocialCalendarPostPayload
-    ): Promise<SocialCalendarPost | null> => {
-      try {
-        setIsLoading(true);
-        setError(null);
+      const data = await socialCalendarService.createPost(
+        payload,
+        media
+      );
 
-        const data = await socialCalendarService.createPost(payload);
+      toast.success("Post created successfully", {
+        description:
+          "The social calendar post has been added successfully.",
+      });
 
-        toast.success("Post created successfully", {
-          description:
-            "The social calendar post has been added successfully.",
-        });
+      return data;
+    } catch (error: unknown) {
+      const message = getErrorMessage(
+        error,
+        "Unable to create post. Please try again."
+      );
 
-        return data;
-      } catch (error: unknown) {
-        const message = getErrorMessage(
-          error,
-          "Unable to create post. Please try again."
-        );
+      setError(message);
 
-        setError(message);
+      toast.error("Post creation failed", {
+        description: message,
+      });
 
-        toast.error("Post creation failed", {
-          description: message,
-        });
-
-        return null;
-      } finally {
-        setIsLoading(false);
-      }
-    },
-    []
-  );
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  },
+  []
+);
 
   /* ========================= Get Posts ========================= */
 
@@ -202,47 +219,80 @@ const useSocialCalendar = (): UseSocialCalendarReturn => {
     []
   );
 
-  /* ========================= Update Post ========================= */
+  /* ========================= Get Client Social Accounts ========================= */
 
-  const updatePost = useCallback(
+  const getClientSocialAccounts = useCallback(
     async (
-      postUuid: string,
-      payload: UpdateSocialCalendarPostPayload
-    ): Promise<SocialCalendarPost | null> => {
+      query: GetClientSocialAccountsQuery
+    ): Promise<SocialCalendarSocialAccount[] | null> => {
       try {
-        setIsLoading(true);
         setError(null);
 
-        const data = await socialCalendarService.updatePost(
-          postUuid,
-          payload
-        );
-
-        toast.success("Post updated successfully", {
-          description:
-            "The social calendar post has been updated successfully.",
-        });
+        const data =
+          await socialCalendarService.getClientSocialAccounts(query);
 
         return data;
       } catch (error: unknown) {
         const message = getErrorMessage(
           error,
-          "Unable to update social calendar post."
+          "Unable to fetch client social accounts."
         );
 
         setError(message);
 
-        toast.error("Post update failed", {
+        toast.error("Failed to load social accounts", {
           description: message,
         });
 
         return null;
-      } finally {
-        setIsLoading(false);
       }
     },
     []
   );
+
+  /* ========================= Update Post ========================= */
+
+const updatePost = useCallback(
+  async (
+    postUuid: string,
+    payload: UpdateSocialCalendarPostPayload,
+    media?: SocialCalendarUploadMedia
+  ): Promise<SocialCalendarPost | null> => {
+    try {
+      setIsLoading(true);
+      setError(null);
+
+      const data = await socialCalendarService.updatePost(
+        postUuid,
+        payload,
+        media
+      );
+
+      toast.success("Post updated successfully", {
+        description:
+          "The social calendar post has been updated successfully.",
+      });
+
+      return data;
+    } catch (error: unknown) {
+      const message = getErrorMessage(
+        error,
+        "Unable to update social calendar post."
+      );
+
+      setError(message);
+
+      toast.error("Post update failed", {
+        description: message,
+      });
+
+      return null;
+    } finally {
+      setIsLoading(false);
+    }
+  },
+  []
+);
 
   /* ========================= Schedule Post ========================= */
 
@@ -286,7 +336,7 @@ const useSocialCalendar = (): UseSocialCalendarReturn => {
     []
   );
 
-    /* ========================= Publish Post ========================= */
+  /* ========================= Publish Post ========================= */
 
   const publishPost = useCallback(
     async (
@@ -374,6 +424,7 @@ const useSocialCalendar = (): UseSocialCalendarReturn => {
     createPost,
     getPosts,
     getPost,
+    getClientSocialAccounts,
     updatePost,
     schedulePost,
     publishPost,

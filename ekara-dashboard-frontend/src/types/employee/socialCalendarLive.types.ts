@@ -81,12 +81,48 @@ export interface EmployeeSocialCalendarLiveDashboardQuery {
 }
 
 /* =========================================================
+   CREATE SOCIAL CALENDAR LIVE PAYLOAD
+========================================================= */
+
+export interface CreateEmployeeSocialCalendarLivePayload {
+  post_date: string;
+  platform: SocialCalendarLivePlatform;
+  notes?: string | null;
+}
+
+/* =========================================================
+   UPDATE SOCIAL CALENDAR LIVE PAYLOAD
+========================================================= */
+
+export interface UpdateEmployeeSocialCalendarLivePayload {
+  post_date?: string;
+  platform?: SocialCalendarLivePlatform;
+  notes?: string | null;
+}
+
+/* =========================================================
    UPDATE SOCIAL CALENDAR LIVE STATUS PAYLOAD
 ========================================================= */
 
 export type UpdateEmployeeSocialCalendarLiveStatusPayload = {
   status: "live" | "completed";
 };
+
+/* =========================================================
+   CREATE SOCIAL CALENDAR LIVE DATA
+========================================================= */
+
+export interface CreateEmployeeSocialCalendarLiveData {
+  row: EmployeeSocialCalendarLive;
+}
+
+/* =========================================================
+   UPDATE SOCIAL CALENDAR LIVE DATA
+========================================================= */
+
+export interface UpdateEmployeeSocialCalendarLiveData {
+  row: EmployeeSocialCalendarLive;
+}
 
 /* =========================================================
    GET SOCIAL CALENDAR LIVE DETAILS DATA
@@ -117,6 +153,20 @@ export interface ApiResponse<T> {
   timestamp: string;
 }
 
+/* =========================================================
+   CREATE SOCIAL CALENDAR LIVE API RESPONSE
+========================================================= */
+
+export type CreateEmployeeSocialCalendarLiveResponse =
+  ApiResponse<CreateEmployeeSocialCalendarLiveData>;
+
+/* =========================================================
+   UPDATE SOCIAL CALENDAR LIVE API RESPONSE
+========================================================= */
+
+export type UpdateEmployeeSocialCalendarLiveResponse =
+  ApiResponse<UpdateEmployeeSocialCalendarLiveData>;
+  
 /* =========================================================
    SOCIAL CALENDAR LIVE DASHBOARD API RESPONSE
 ========================================================= */

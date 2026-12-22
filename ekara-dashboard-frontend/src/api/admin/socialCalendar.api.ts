@@ -13,19 +13,63 @@ import type {
   ScheduleSocialCalendarPostPayload,
   ScheduleSocialCalendarPostResponse,
   PublishSocialCalendarPostResponse,
+  GetClientSocialAccountsQuery,
+  GetClientSocialAccountsResponse,
 } from "@/src/types/admin/socialCalendar.types";
+
+/* =========================================================
+   SOCIAL CALENDAR FORM DATA HELPER
+========================================================= */
+
+const buildPostFormData = (
+  payload: object,
+  media?: {
+    thumbnail?: File | null;
+    video?: File | null;
+    images?: File[];
+  }
+): FormData => {
+  const formData = new FormData();
+
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value !== undefined && value !== null) {
+      formData.append(key, String(value));
+    }
+  });
+
+  if (media?.thumbnail) {
+    formData.append("thumbnail", media.thumbnail);
+  }
+
+  if (media?.video) {
+    formData.append("video", media.video);
+  }
+
+  media?.images?.forEach((image) => {
+    formData.append("images", image);
+  });
+
+  return formData;
+};
 
 /* =========================================================
    CREATE SOCIAL CALENDAR POST
 ========================================================= */
 
 const createPost = async (
-  payload: CreateSocialCalendarPostPayload
+  payload: CreateSocialCalendarPostPayload,
+  media?: {
+    thumbnail?: File | null;
+    video?: File | null;
+    images?: File[];
+  }
 ): Promise<CreateSocialCalendarPostResponse> => {
+  const formData = buildPostFormData(payload, media);
+
   const response =
     await axiosInstance.post<CreateSocialCalendarPostResponse>(
       "/admin/social-calendar/create",
-      payload
+      formData
     );
 
   return response.data;
@@ -65,17 +109,42 @@ const getPost = async (
 };
 
 /* =========================================================
+   GET CLIENT SOCIAL ACCOUNTS
+========================================================= */
+
+const getClientSocialAccounts = async (
+  query: GetClientSocialAccountsQuery
+): Promise<GetClientSocialAccountsResponse> => {
+  const response =
+    await axiosInstance.get<GetClientSocialAccountsResponse>(
+      "/admin/social-calendar/client-social-accounts",
+      {
+        params: query,
+      }
+    );
+
+  return response.data;
+};
+
+/* =========================================================
    UPDATE SOCIAL CALENDAR POST
 ========================================================= */
 
 const updatePost = async (
   postUuid: string,
-  payload: UpdateSocialCalendarPostPayload
+  payload: UpdateSocialCalendarPostPayload,
+  media?: {
+    thumbnail?: File | null;
+    video?: File | null;
+    images?: File[];
+  }
 ): Promise<UpdateSocialCalendarPostResponse> => {
+  const formData = buildPostFormData(payload, media);
+
   const response =
     await axiosInstance.patch<UpdateSocialCalendarPostResponse>(
       `/admin/social-calendar/update/${postUuid}`,
-      payload
+      formData
     );
 
   return response.data;
@@ -136,6 +205,7 @@ export const socialCalendarApi = {
   createPost,
   getPosts,
   getPost,
+  getClientSocialAccounts,
   updatePost,
   schedulePost,
   publishPost,

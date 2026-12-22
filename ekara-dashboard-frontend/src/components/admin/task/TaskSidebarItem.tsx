@@ -9,7 +9,8 @@ export type TaskSidebarItemStatus =
   | "TODO"
   | "IN_PROGRESS"
   | "IN_REVIEW"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "OVERDUE";
 
 export interface TaskSidebarItemData {
   id: number;
@@ -227,6 +228,12 @@ function TaskStatusBadge({
 
       className:
         "bg-emerald-50 text-emerald-600",
+    },
+        OVERDUE: {
+      label: "Overdue",
+
+      className:
+        "bg-red-50 text-red-600",
     },
   }[status];
 

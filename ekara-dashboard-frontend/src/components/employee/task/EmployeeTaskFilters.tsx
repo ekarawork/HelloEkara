@@ -12,7 +12,8 @@ export type EmployeeTaskStatusFilter =
   | "TODO"
   | "IN_PROGRESS"
   | "IN_REVIEW"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "OVERDUE";
 
 export type EmployeeTaskPriorityFilter =
   | "ALL"
@@ -72,6 +73,10 @@ const STATUS_OPTIONS: {
   {
     label: "Completed",
     value: "COMPLETED",
+  },
+  {
+    label: "Overdue",
+    value: "OVERDUE",
   },
 ];
 

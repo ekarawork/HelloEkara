@@ -32,6 +32,28 @@ module.exports = (sequelize, DataTypes) => {
         foreignKey: "updated_by",
         as: "updatedBy",
       });
+
+  // =========================
+// Social Account Reference
+// =========================
+
+social_calendar_post.belongsTo(models.client_social_account, {
+  foreignKey: "social_account_id",
+  as: "socialAccount",
+});
+     
+      // =========================
+      // Social Calendar Post Media
+      // =========================
+
+      social_calendar_post.hasMany(
+        models.social_calendar_post_media,
+        {
+          foreignKey: "social_calendar_post_id",
+          as: "media",
+        }
+      );
+
     }
   }
 
@@ -54,6 +76,11 @@ module.exports = (sequelize, DataTypes) => {
         type: DataTypes.BIGINT.UNSIGNED,
         allowNull: false,
       },
+
+      social_account_id: {
+    type: DataTypes.BIGINT.UNSIGNED,
+    allowNull: true,
+},
 
       post_date: {
         type: DataTypes.DATEONLY,
@@ -157,6 +184,10 @@ module.exports = (sequelize, DataTypes) => {
           name: "idx_social_calendar_posts_client_id",
           fields: ["client_id"],
         },
+        {
+  name: "idx_social_calendar_posts_social_account_id",
+  fields: ["social_account_id"],
+},
         {
           name: "idx_social_calendar_posts_client_date",
           fields: ["client_id", "post_date"],

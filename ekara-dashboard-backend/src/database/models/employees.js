@@ -50,7 +50,22 @@ module.exports = (sequelize, DataTypes) => {
         as: 'teams',
       });
 
-      
+      employee.hasMany(models.employee_leave, {
+  foreignKey: 'employee_id',
+  as: 'leaveRequests',
+  onDelete: 'CASCADE',
+  hooks: true,
+});
+
+
+      // Employee attendance records
+      employee.hasMany(models.employee_attendance, {
+        foreignKey: 'employee_id',
+        as: 'attendances',
+        onDelete: 'CASCADE',
+        hooks: true,
+      });
+
     }
   }
   employee.init({

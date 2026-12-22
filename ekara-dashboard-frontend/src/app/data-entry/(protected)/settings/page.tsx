@@ -1,6 +1,8 @@
 
 "use client";
 
+import { Poppins } from "next/font/google";
+
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import DataEntryNavbar from "@/src/components/data-entry/DataEntryNavbar";
 
@@ -12,6 +14,16 @@ import SecuritySettings from "@/src/components/data-entry/settings/security/Secu
 import type {
   DataEntrySettingsSection,
 } from "@/src/types/dataEntry/settings.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    SETTINGS CONTENT
@@ -41,7 +53,7 @@ function SettingsContent({
 export default function SettingsPage() {
   return (
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
-      <div className="min-h-screen bg-gray-50">
+      <div className={`${poppins.className} min-h-screen bg-[#F8F9FC]`}>
 
         {/* =================================================
             NAVBAR
@@ -53,7 +65,16 @@ export default function SettingsPage() {
             PAGE CONTENT
         ================================================= */}
 
-        <main className="px-4 py-6 sm:px-6 lg:px-8">
+        <main
+          className="
+            min-h-screen w-full
+            px-4 py-5
+            sm:px-6 sm:py-7
+            lg:ml-[72px]
+            lg:w-[calc(100%-72px)]
+            lg:px-8 lg:py-8
+          "
+        >
           <div className="mx-auto w-full max-w-[1600px]">
 
             <SettingsLayout>

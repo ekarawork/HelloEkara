@@ -111,6 +111,42 @@ module.exports = {
         type: Sequelize.TEXT,
         allowNull: true,
       },
+            // ========================= OVERDUE REVIEW =========================
+
+      overdue_reason: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+
+      overdue_reason_submitted_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+
+      overdue_review_status: {
+        type: Sequelize.ENUM(
+          "PENDING",
+          "VALID",
+          "INVALID"
+        ),
+        allowNull: true,
+        defaultValue: null,
+      },
+
+      overdue_admin_remark: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+
+      overdue_reviewed_by: {
+        type: Sequelize.BIGINT.UNSIGNED,
+        allowNull: true,
+      },
+
+      overdue_reviewed_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
 
       // ========================= AUDIT =========================
 

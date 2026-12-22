@@ -16,7 +16,7 @@ import SocialCalendarCalendar from "@/src/components/client/social-calendar/Soci
 import SocialCalendarPostDetails from "@/src/components/client/social-calendar/SocialCalendarPostDetails";
 import SocialCalendarSkeleton from "@/src/components/client/social-calendar/SocialCalendarSkeleton";
 import SocialCalendarEmpty from "@/src/components/client/social-calendar/SocialCalendarEmpty";
-
+import SocialCalendarInstagramPreview from "@/src/components/client/social-calendar/SocialCalendarInstagramPreview";
 import useSocialCalendar from "@/src/hooks/client/useSocialCalendar";
 
 import {
@@ -352,47 +352,64 @@ const handleApprovePost = useCallback(
                 <SocialCalendarSkeleton />
               ) : (
                 <>
-                  {/* ========================= FILTERS ========================= */}
 
-                  <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-                    {/* ========================= LEFT SIDEBAR ========================= */}
+{/* ========================= THREE COLUMN LAYOUT ========================= */}
 
-                    <SocialCalendarFilters
-                      currentDate={currentDate}
-                      onDateChange={setCurrentDate}
-                      platform={platform}
-                      status={status}
-                      contentType={contentType}
-                      onPlatformChange={handlePlatformChange}
-                      onStatusChange={handleStatusChange}
-                      onContentTypeChange={handleContentTypeChange}
-                      onReset={handleResetFilters}
-                    />
+<div className="grid grid-cols-1 gap-5 xl:grid-cols-[220px_minmax(0,1fr)_320px]">
 
-                    {/* ========================= RIGHT CALENDAR ========================= */}
+  {/* ========================= LEFT FILTERS ========================= */}
 
-                    <div className="min-w-0 flex-1">
-                      {posts.length > 0 ? (
-                        <SocialCalendarCalendar
-                          currentDate={currentDate}
-                          posts={posts}
-                          onViewPost={handlePostClick}
-                          onApprovePost={handleApprovePost}
-                          isApproving={isApproving}
-                          approvingPostUuid={approvingPostUuid}
-                        />
-                      ) : (
-                        <SocialCalendarEmpty
-                          hasFilters={hasActiveFilters}
-                          onReset={
-                            hasActiveFilters
-                              ? handleResetFilters
-                              : undefined
-                          }
-                        />
-                      )}
-                    </div>
-                  </div>
+  <aside className="min-w-0">
+    <SocialCalendarFilters
+      currentDate={currentDate}
+      onDateChange={setCurrentDate}
+      platform={platform}
+      status={status}
+      contentType={contentType}
+      onPlatformChange={handlePlatformChange}
+      onStatusChange={handleStatusChange}
+      onContentTypeChange={handleContentTypeChange}
+      onReset={handleResetFilters}
+    />
+  </aside>
+
+  {/* ========================= CENTER CALENDAR ========================= */}
+
+  <div className="min-w-0">
+    {posts.length > 0 ? (
+      <SocialCalendarCalendar
+        currentDate={currentDate}
+        posts={posts}
+        onViewPost={handlePostClick}
+        onApprovePost={handleApprovePost}
+        isApproving={isApproving}
+        approvingPostUuid={approvingPostUuid}
+      />
+    ) : (
+      <SocialCalendarEmpty
+        hasFilters={hasActiveFilters}
+        onReset={
+          hasActiveFilters
+            ? handleResetFilters
+            : undefined
+        }
+      />
+    )}
+  </div>
+
+  {/* ========================= RIGHT INSTAGRAM PREVIEW ========================= */}
+
+  <aside className="min-w-0">
+    <div className="xl:sticky xl:top-5">
+      <SocialCalendarInstagramPreview
+        posts={posts}
+        onViewPost={handlePostClick}
+      />
+    </div>
+  </aside>
+
+</div>
+
                 </>
               )}
             </div>

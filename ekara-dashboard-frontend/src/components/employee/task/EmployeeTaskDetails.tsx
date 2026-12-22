@@ -14,6 +14,7 @@ import type {
   TaskPriority,
   TaskStatus,
 } from "@/src/types/employee/task.types";
+import EmployeeTaskOverdueReason from "@/src/components/employee/task/EmployeeTaskOverdueReason";
 
 /* ========================= Types ========================= */
 
@@ -39,26 +40,39 @@ export interface EmployeeTaskDetailsData {
 
   employeeStatuses?: ("ACTIVE" | "INACTIVE")[];
 
-  status: TaskStatus;
-  priority: TaskPriority;
+// Individual employee assignment
+status: TaskStatus;
+progress?: number | null;
 
-  startDate?: string | null;
-  dueDate?: string | null;
+// Parent task aggregate
+parentStatus?: TaskStatus;
+parentProgress?: number | null;
 
-  estimatedHours?: number | null;
-  progress?: number | null;
+priority: TaskPriority;
+
+startDate?: string | null;
+dueDate?: string | null;
+
+estimatedHours?: number | null;
 }
 
 /* ========================= Props ========================= */
 
 interface EmployeeTaskDetailsProps {
   task?: EmployeeTaskDetailsData | Task | null;
+  isSubmittingOverdueReason?: boolean;
+  onSubmitOverdueReason?: (
+    taskUuid: string,
+    reason: string
+  ) => Promise<boolean>;
 }
 
 /* ========================= Component ========================= */
 
 export default function EmployeeTaskDetails({
   task,
+  isSubmittingOverdueReason = false,
+  onSubmitOverdueReason,
 }: EmployeeTaskDetailsProps) {
   /* ========================= Empty State ========================= */
 
@@ -81,12 +95,19 @@ export default function EmployeeTaskDetails({
   }
 
   /* ========================= Normalize Task ========================= */
+const originalTask = isTaskDetailsData(task)
+  ? null
+  : task;
 
-  const details = normalizeTask(task);
+const details = normalizeTask(task);
 
-  const progress = normalizeProgress(
-    details.progress
-  );
+const progress = normalizeProgress(
+  details.progress
+);
+
+const overallProgress = normalizeProgress(
+  details.parentProgress
+);
 
   const employeeNames = details.employeeNames || [];
   const employeeDesignations =
@@ -138,15 +159,39 @@ export default function EmployeeTaskDetails({
           )}
         </div>
 
-        {/* ========================= Status ========================= */}
+{/* ========================= Status ========================= */}
 
-        <div className="border-b border-slate-100 px-5 py-4">
-          <SectionLabel label="Status" />
+<div className="border-b border-slate-100 px-5 py-4">
+  <SectionLabel label="My Assignment Status" />
 
-          <div className="mt-2">
-            <StatusBadge status={details.status} />
-          </div>
-        </div>
+  <div className="mt-2">
+    <StatusBadge status={details.status} />
+  </div>
+
+  {details.parentStatus && (
+    <div className="mt-4">
+      <SectionLabel label="Overall Task Status" />
+
+      <div className="mt-2">
+        <StatusBadge status={details.parentStatus} />
+      </div>
+    </div>
+  )}
+</div>
+
+        {/* ========================= Overdue Reason ========================= */}
+
+       {details.status === "OVERDUE" &&
+  originalTask &&
+  onSubmitOverdueReason && (
+            <div className="border-b border-slate-100 px-5 py-4">
+              <EmployeeTaskOverdueReason
+                task={originalTask}
+                isSubmitting={isSubmittingOverdueReason}
+                onSubmit={onSubmitOverdueReason}
+              />
+            </div>
+          )}
 
         {/* ========================= Assigned Employees ========================= */}
 
@@ -310,36 +355,61 @@ export default function EmployeeTaskDetails({
           </div>
         </div>
 
-        {/* ========================= Progress ========================= */}
+{/* ========================= Individual Progress ========================= */}
 
-        <div className="border-b border-slate-100 px-5 py-4">
-          <div className="flex items-center justify-between">
-            <SectionLabel label="Progress" />
+<div className="border-b border-slate-100 px-5 py-4">
+  <div className="flex items-center justify-between">
+    <SectionLabel label="My Assignment Progress" />
 
-            <span className="text-xs font-semibold text-[#2E3192]">
-              {progress}%
-            </span>
-          </div>
+    <span className="text-xs font-semibold text-[#2E3192]">
+      {progress}%
+    </span>
+  </div>
 
-          <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-            <div
-              className="h-full rounded-full bg-[#2E3192] transition-all duration-300"
-              style={{
-                width: `${progress}%`,
-              }}
-            />
-          </div>
+  <p className="mt-1 text-[10px] text-slate-400">
+    Your individual task completion
+  </p>
 
-          <div className="mt-2 flex justify-between">
-            <span className="text-[9px] text-slate-400">
-              Started
-            </span>
+  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+    <div
+      className="h-full rounded-full bg-[#2E3192] transition-all duration-300"
+      style={{
+        width: `${progress}%`,
+      }}
+    />
+  </div>
 
-            <span className="text-[9px] text-slate-400">
-              Completed
-            </span>
-          </div>
-        </div>
+  <div className="mt-2 flex justify-between">
+    <span className="text-[9px] text-slate-400">
+      Started
+    </span>
+
+    <span className="text-[9px] text-slate-400">
+      Completed
+    </span>
+  </div>
+
+  {details.parentProgress !== undefined && (
+    <div className="mt-5 border-t border-slate-100 pt-4">
+      <div className="flex items-center justify-between">
+        <SectionLabel label="Overall Task Progress" />
+
+        <span className="text-xs font-semibold text-indigo-600">
+          {overallProgress}%
+        </span>
+      </div>
+
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+        <div
+          className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+          style={{
+            width: `${overallProgress}%`,
+          }}
+        />
+      </div>
+    </div>
+  )}
+</div>
 
         {/* ========================= Task Meta ========================= */}
 
@@ -416,6 +486,8 @@ function normalizeTask(
     .map((assignment) => assignment.employee)
     .filter(Boolean);
 
+    const myAssignment = assignments[0];
+  
   const employeeNames = employees.map((employee) => {
     if (!employee) {
       return "";
@@ -468,14 +540,20 @@ function normalizeTask(
     employeeProfileImages,
     employeeStatuses,
 
-    status: task.status,
-    priority: task.priority,
+// Individual employee assignment
+status: myAssignment?.status ?? task.status,
+progress: myAssignment?.progress ?? 0,
 
-    startDate: task.start_date,
-    dueDate: task.due_date,
+// Parent task aggregate
+parentStatus: task.status,
+parentProgress: task.progress ?? 0,
 
-    estimatedHours: task.estimated_hours,
-    progress: task.progress ?? 0,
+priority: task.priority,
+
+startDate: task.start_date,
+dueDate: task.due_date,
+
+estimatedHours: task.estimated_hours,
   };
 }
 
@@ -560,35 +638,37 @@ function StatusBadge({
 /* ========================= Status Helpers ========================= */
 
 function formatStatus(status: TaskStatus): string {
-  const labels: Record<TaskStatus, string> = {
-    TODO: "To Do",
-    IN_PROGRESS: "In Progress",
-    IN_REVIEW: "In Review",
-    COMPLETED: "Completed",
-  };
+const labels: Record<TaskStatus, string> = {
+  TODO: "To Do",
+  IN_PROGRESS: "In Progress",
+  IN_REVIEW: "In Review",
+  COMPLETED: "Completed",
+  OVERDUE: "Overdue",
+};
 
   return labels[status];
 }
 
 function getStatusClass(status: TaskStatus): string {
-  const classes: Record<TaskStatus, string> = {
-    TODO: "bg-slate-100 text-slate-600",
-    IN_PROGRESS: "bg-blue-50 text-blue-600",
-    IN_REVIEW: "bg-amber-50 text-amber-600",
-    COMPLETED: "bg-emerald-50 text-emerald-600",
-  };
+const classes: Record<TaskStatus, string> = {
+  TODO: "bg-slate-100 text-slate-600",
+  IN_PROGRESS: "bg-blue-50 text-blue-600",
+  IN_REVIEW: "bg-amber-50 text-amber-600",
+  COMPLETED: "bg-emerald-50 text-emerald-600",
+  OVERDUE: "bg-red-50 text-red-600",
+};
 
   return classes[status];
 }
 
 function getStatusDotClass(status: TaskStatus): string {
-  const classes: Record<TaskStatus, string> = {
-    TODO: "bg-slate-500",
-    IN_PROGRESS: "bg-blue-500",
-    IN_REVIEW: "bg-amber-500",
-    COMPLETED: "bg-emerald-500",
-  };
-
+const classes: Record<TaskStatus, string> = {
+  TODO: "bg-slate-500",
+  IN_PROGRESS: "bg-blue-500",
+  IN_REVIEW: "bg-amber-500",
+  COMPLETED: "bg-emerald-500",
+  OVERDUE: "bg-red-500",
+};
   return classes[status];
 }
 

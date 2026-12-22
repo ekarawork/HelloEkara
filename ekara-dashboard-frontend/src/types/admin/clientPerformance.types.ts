@@ -117,11 +117,42 @@ export interface ClientPerformanceDailyLeads {
   leads: number;
 }
 
+
+// Monthly comparison data used for dashboard chart
+export interface ClientPerformanceMonthlyComparison {
+  day: number;
+  previousMonth: number;
+  currentMonth: number;
+}
+
+// Monthly comparison summary
+export interface ClientPerformanceMonthlyComparisonSummary {
+  previousMonth: {
+    name: string;
+    totalLeads: number;
+  };
+  currentMonth: {
+    name: string;
+    totalLeads: number;
+  };
+  difference: number;
+  growthPercentage: number;
+}
+
+// Monthly comparison chart response
+export interface ClientPerformanceMonthlyComparisonData {
+  comparison: ClientPerformanceMonthlyComparison[];
+  summary: ClientPerformanceMonthlyComparisonSummary;
+}
+
+
 // Dashboard response data
 export interface ClientPerformanceDashboardData {
   stats: ClientPerformanceDashboardStats;
   dailyLeads: ClientPerformanceDailyLeads[];
+  monthlyComparison?: ClientPerformanceMonthlyComparisonData;
 }
+
 
 // Dashboard query parameters
 export interface ClientPerformanceDashboardQuery {

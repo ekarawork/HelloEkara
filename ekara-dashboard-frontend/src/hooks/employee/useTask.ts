@@ -24,6 +24,7 @@ import {
   TaskMessageUpdatePayload,
   TaskProgressUpdatePayload,
   TaskStatusUpdatePayload,
+  OverdueReasonSubmitPayload,
 } from "@/src/types/employee/task.types";
 
 /* ========================= Hook Return Type ========================= */
@@ -47,6 +48,11 @@ interface UseTaskReturn {
   updateTaskProgress: (
     uuid: string,
     payload: TaskProgressUpdatePayload
+  ) => Promise<Task | null>;
+
+    submitOverdueReason: (
+    uuid: string,
+    payload: OverdueReasonSubmitPayload
   ) => Promise<Task | null>;
 
   /* Messages */
@@ -367,6 +373,55 @@ const useTask = (): UseTaskReturn => {
 
         toast.error(
           "Progress update failed",
+          {
+            description: message,
+          }
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
+
+    /* ========================= Submit Overdue Reason ========================= */
+
+  const submitOverdueReason = useCallback(
+    async (
+      uuid: string,
+      payload: OverdueReasonSubmitPayload
+    ): Promise<Task | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
+
+        const data =
+          await taskService.submitOverdueReason(
+            uuid,
+            payload
+          );
+
+        toast.success(
+          "Overdue reason submitted",
+          {
+            description:
+              "Your explanation has been submitted successfully and is waiting for admin review.",
+          }
+        );
+
+        return data;
+      } catch (error: unknown) {
+        const message = getErrorMessage(
+          error,
+          "Unable to submit overdue reason."
+        );
+
+        setError(message);
+
+        toast.error(
+          "Overdue reason submission failed",
           {
             description: message,
           }
@@ -1201,6 +1256,7 @@ const getMessageAttachmentCount = useCallback(
     getTask,
     updateTaskStatus,
     updateTaskProgress,
+    submitOverdueReason,
 
     /* Messages */
 

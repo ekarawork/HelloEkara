@@ -5,9 +5,29 @@ import {
   EmployeeSocialCalendarLiveDashboardQuery,
   GetEmployeeSocialCalendarLiveDashboardResponse,
   GetEmployeeSocialCalendarLiveResponse,
+  CreateEmployeeSocialCalendarLivePayload,
+  CreateEmployeeSocialCalendarLiveResponse,
+  UpdateEmployeeSocialCalendarLivePayload,
+  UpdateEmployeeSocialCalendarLiveResponse,
   UpdateEmployeeSocialCalendarLiveStatusPayload,
   UpdateEmployeeSocialCalendarLiveStatusResponse,
 } from "@/src/types/employee/socialCalendarLive.types";
+
+/* =========================================================
+   CREATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+const createSocialCalendarLive = async (
+  payload: CreateEmployeeSocialCalendarLivePayload
+): Promise<CreateEmployeeSocialCalendarLiveResponse> => {
+  const response =
+    await axiosInstance.post<CreateEmployeeSocialCalendarLiveResponse>(
+      "/employee/social-calendar-lives",
+      payload
+    );
+
+  return response.data;
+};
 
 /* =========================================================
    GET EMPLOYEE SOCIAL CALENDAR LIVE DASHBOARD
@@ -43,6 +63,23 @@ const getSocialCalendarLive = async (
 };
 
 /* =========================================================
+   UPDATE EMPLOYEE SOCIAL CALENDAR LIVE
+========================================================= */
+
+const updateSocialCalendarLive = async (
+  uuid: string,
+  payload: UpdateEmployeeSocialCalendarLivePayload
+): Promise<UpdateEmployeeSocialCalendarLiveResponse> => {
+  const response =
+    await axiosInstance.patch<UpdateEmployeeSocialCalendarLiveResponse>(
+      `/employee/social-calendar-lives/${uuid}`,
+      payload
+    );
+
+  return response.data;
+};
+
+/* =========================================================
    UPDATE EMPLOYEE SOCIAL CALENDAR LIVE STATUS
 ========================================================= */
 
@@ -64,7 +101,9 @@ const updateSocialCalendarLiveStatus = async (
 ========================================================= */
 
 export const socialCalendarLiveApi = {
+  createSocialCalendarLive,
   getSocialCalendarLiveDashboard,
   getSocialCalendarLive,
+  updateSocialCalendarLive,
   updateSocialCalendarLiveStatus,
 };

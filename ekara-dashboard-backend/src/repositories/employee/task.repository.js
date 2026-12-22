@@ -80,7 +80,16 @@ const findEmployeeTaskByUuid = async (
             "task_id",
             "employee_id",
             "assigned_by",
+            "status",
+            "progress",
+            "completed_at",
             "assigned_at",
+            "overdue_reason",
+            "overdue_reason_submitted_at",
+            "overdue_review_status",
+            "overdue_admin_remark",
+            "overdue_reviewed_by",
+            "overdue_reviewed_at",
         ],
     });
 
@@ -184,7 +193,16 @@ const getEmployeeTasks = async ({
                     "task_id",
                     "employee_id",
                     "assigned_by",
+                    "status",
+                    "progress",
+                    "completed_at",
                     "assigned_at",
+                    "overdue_reason",
+                    "overdue_reason_submitted_at",
+                    "overdue_review_status",
+                    "overdue_admin_remark",
+                    "overdue_reviewed_by",
+                    "overdue_reviewed_at",
                 ],
                 include: [
                     {
@@ -257,13 +275,22 @@ const getEmployeeTaskDetails = async (
                 where: {
                     employee_id: employeeId,
                 },
-                attributes: [
+               attributes: [
                     "id",
                     "uuid",
                     "task_id",
                     "employee_id",
                     "assigned_by",
+                    "status",
+                    "progress",
+                    "completed_at",
                     "assigned_at",
+                    "overdue_reason",
+                    "overdue_reason_submitted_at",
+                    "overdue_review_status",
+                    "overdue_admin_remark",
+                    "overdue_reviewed_by",
+                    "overdue_reviewed_at",
                 ],
                 include: [
                     {
@@ -271,9 +298,11 @@ const getEmployeeTaskDetails = async (
                         as: "employee",
                         attributes: [
                             "id",
+                            "user_id",
                             "uuid",
                             "first_name",
                             "last_name",
+                            "email",
                             "designation",
                             "department",
                             "profile_image",
@@ -283,6 +312,18 @@ const getEmployeeTaskDetails = async (
                     {
                         model: user,
                         as: "assignedBy",
+                        attributes: [
+                            "id",
+                            "uuid",
+                            "first_name",
+                            "last_name",
+                            "email",
+                        ],
+                        required: false,
+                    },
+                    {
+                        model: user,
+                        as: "overdueReviewedBy",
                         attributes: [
                             "id",
                             "uuid",
@@ -380,32 +421,16 @@ const getEmployeeTaskDetails = async (
     });
 };
 
-/* =========================================================
-   Task Update
-   ========================================================= */
-const updateTask = async (
-    taskId,
-    data,
-    options = {}
-) => {
-    const [updatedCount] = await task.update(
-        data,
-        {
-            where: {
-                id: taskId,
-            },
-            ...options,
-        }
-    );
 
-    return updatedCount;
-};
+/* =========================================================
+   Individual Assignment Update
+   ========================================================= */
 
 /**
- * Update task status.
+ * Update employee's own assignment status.
  */
 const updateTaskStatus = async (
-    taskId,
+    assignmentId,
     status,
     data = {},
     options = {}
@@ -415,28 +440,101 @@ const updateTaskStatus = async (
         ...data,
     };
 
-    return updateTask(
-        taskId,
+    const [updatedCount] = await task_assignment.update(
         updateData,
-        options
+        {
+            where: {
+                id: assignmentId,
+            },
+            ...options,
+        }
     );
+
+    return updatedCount;
 };
 
 /**
- * Update task progress.
+ * Update employee's own assignment progress.
  */
 const updateTaskProgress = async (
-    taskId,
+    assignmentId,
     progress,
     options = {}
 ) => {
-    return updateTask(
-        taskId,
+    const [updatedCount] = await task_assignment.update(
         {
             progress,
         },
-        options
+        {
+            where: {
+                id: assignmentId,
+            },
+            ...options,
+        }
     );
+
+    return updatedCount;
+};
+
+
+/**
+ * Submit employee-specific overdue reason.
+ */
+const submitOverdueReason = async (
+    assignmentId,
+    reason,
+    submittedAt = new Date(),
+    options = {}
+) => {
+    const [updatedCount] = await task_assignment.update(
+        {
+            overdue_reason: reason,
+            overdue_reason_submitted_at: submittedAt,
+            overdue_review_status: "PENDING",
+            overdue_admin_remark: null,
+            overdue_reviewed_by: null,
+            overdue_reviewed_at: null,
+        },
+        {
+            where: {
+                id: assignmentId,
+            },
+            ...options,
+        }
+    );
+
+    return updatedCount;
+};
+
+/**
+ * Review employee-specific overdue reason.
+ */
+const reviewOverdueReason = async (
+    assignmentId,
+    {
+        reviewStatus,
+        adminRemark = null,
+        reviewedBy,
+        reviewedAt = new Date(),
+    },
+    options = {}
+) => {
+    const [updatedCount] = await task_assignment.update(
+        {
+            overdue_review_status: reviewStatus,
+            overdue_admin_remark: adminRemark,
+            overdue_reviewed_by: reviewedBy,
+            overdue_reviewed_at: reviewedAt,
+        },
+        {
+            where: {
+                id: assignmentId,
+            },
+            ...options,
+        }
+    );
+
+    return updatedCount;
 };
 
 /* =========================================================
@@ -468,6 +566,55 @@ const countTaskMessages = async (
 };
 
 /* =========================================================
+   System Generated Overdue Assignments
+========================================================= */
+
+/**
+ * Find incomplete assignments whose parent task due date
+ * has already passed.
+ */
+const getOverdueAssignments = async (
+    currentDate,
+    options = {}
+) => {
+    return task_assignment.findAll({
+        where: {
+            status: {
+                [Op.in]: [
+                    "TODO",
+                    "IN_PROGRESS",
+                    "IN_REVIEW",
+                ],
+            },
+        },
+        include: [
+            {
+                model: task,
+                as: "task",
+                required: true,
+                where: {
+                    due_date: {
+                        [Op.lt]: currentDate,
+                    },
+                },
+                attributes: [
+                    "id",
+                    "uuid",
+                    "task_code",
+                    "title",
+                    "due_date",
+                ],
+            },
+        ],
+        order: [
+            ["task_id", "ASC"],
+            ["id", "ASC"],
+        ],
+        ...options,
+    });
+};
+
+/* =========================================================
    Export
    ========================================================= */
 
@@ -482,10 +629,11 @@ module.exports = {
     getEmployeeTasks,
     getEmployeeTaskDetails,
 
-    updateTask,
     updateTaskStatus,
     updateTaskProgress,
-
+    submitOverdueReason,
+    reviewOverdueReason,
     getLatestTaskMessage,
     countTaskMessages,
+    getOverdueAssignments,
 };

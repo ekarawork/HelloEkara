@@ -25,6 +25,14 @@ export type SocialCalendarContentType =
   | "carousel"
   | "story";
 
+// Social Account Status
+export type SocialAccountStatus =
+  | "pending"
+  | "connected"
+  | "expired"
+  | "disconnected"
+  | "error";
+
 /* =========================================================
    CLIENT INFORMATION
 ========================================================= */
@@ -35,6 +43,42 @@ export interface SocialCalendarClient {
   name: string;
   email?: string;
   user_id?: number;
+}
+
+/* =========================================================
+   SOCIAL ACCOUNT INFORMATION
+========================================================= */
+
+export interface SocialCalendarSocialAccount {
+  id: number;
+  uuid: string;
+  client_id: number;
+
+  platform: SocialCalendarPlatform;
+
+  platform_user_id: string | null;
+
+  username: string | null;
+
+  display_name: string | null;
+
+  profile_url: string | null;
+
+  profile_picture_url: string | null;
+
+  status: SocialAccountStatus;
+
+  is_primary: boolean;
+
+  connected_at?: string | null;
+
+  last_synced_at?: string | null;
+
+  connection_error?: string | null;
+
+  createdAt?: string;
+
+  updatedAt?: string;
 }
 
 /* =========================================================
@@ -49,6 +93,34 @@ export interface SocialCalendarUser {
 }
 
 /* =========================================================
+   SOCIAL CALENDAR POST MEDIA
+========================================================= */
+
+export type SocialCalendarMediaType =
+  | "thumbnail"
+  | "image"
+  | "video";
+
+export interface SocialCalendarPostMedia {
+  id: number;
+  uuid?: string;
+  social_calendar_post_id: number;
+
+  media_type: SocialCalendarMediaType;
+
+  file_url: string;
+  public_id: string;
+
+  mime_type: string | null;
+  file_size: number | null;
+
+  sort_order: number;
+
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+/* =========================================================
    SOCIAL CALENDAR POST
 ========================================================= */
 
@@ -58,6 +130,7 @@ export interface SocialCalendarPost {
 
   client_id: number;
 
+  social_account_id: number | null;
   post_date: string;
 
   platform: SocialCalendarPlatform;
@@ -86,9 +159,12 @@ export interface SocialCalendarPost {
 
   client?: SocialCalendarClient;
 
+  socialAccount?: SocialCalendarSocialAccount | null;
+
   createdBy?: SocialCalendarUser;
 
   updatedBy?: SocialCalendarUser;
+  media?: SocialCalendarPostMedia[];
 }
 
 /* =========================================================
@@ -98,9 +174,14 @@ export interface SocialCalendarPost {
 // Status is automatically set to draft by backend
 export interface CreateSocialCalendarPostPayload {
   client_id: number;
+
+  social_account_id?: number | null;
   post_date: string;
+
   platform: SocialCalendarPlatform;
+
   content_type: SocialCalendarContentType;
+
   note?: string | null;
 }
 
@@ -111,9 +192,14 @@ export interface CreateSocialCalendarPostPayload {
 // Status and scheduling fields are managed by dedicated APIs
 export interface UpdateSocialCalendarPostPayload {
   client_id?: number;
+
+  social_account_id?: number | null;
   post_date?: string;
+
   platform?: SocialCalendarPlatform;
+
   content_type?: SocialCalendarContentType;
+
   note?: string | null;
 }
 
@@ -136,6 +222,23 @@ export interface SocialCalendarListQuery {
   platform?: SocialCalendarPlatform;
   status?: SocialCalendarStatus;
   content_type?: SocialCalendarContentType;
+}
+
+/* =========================================================
+   CLIENT SOCIAL ACCOUNTS QUERY
+========================================================= */
+
+export interface GetClientSocialAccountsQuery {
+  client_id: number;
+  platform?: SocialCalendarPlatform;
+}
+
+/* =========================================================
+   CLIENT SOCIAL ACCOUNTS RESPONSE DATA
+========================================================= */
+
+export interface ClientSocialAccountsResponseData {
+  rows: SocialCalendarSocialAccount[];
 }
 
 /* =========================================================
@@ -183,3 +286,6 @@ export type ScheduleSocialCalendarPostResponse =
 
 export type DeleteSocialCalendarPostResponse =
   ApiResponse<null>;
+
+export type GetClientSocialAccountsResponse =
+  ApiResponse<ClientSocialAccountsResponseData>;

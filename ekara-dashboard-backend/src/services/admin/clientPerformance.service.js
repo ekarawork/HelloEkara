@@ -443,7 +443,27 @@ const getDashboardPerformance = async ({
         })
     );
 
+
+    /* ========================= Monthly Comparison ========================= */
+
+    const monthlyComparison = dashboard.monthlyComparison || {
+        comparison: [],
+        summary: {
+            previousMonth: {
+                name: "",
+                totalLeads: 0,
+            },
+            currentMonth: {
+                name: "",
+                totalLeads: 0,
+            },
+            difference: 0,
+            growthPercentage: 0,
+        },
+    };
+
     /* ========================= Response ========================= */
+
 
     return {
         stats: {
@@ -454,7 +474,10 @@ const getDashboardPerformance = async ({
         },
 
         dailyLeads,
+
+        monthlyComparison,
     };
+
 };
 
 /* ========================= Restore ========================= */

@@ -1,3 +1,4 @@
+
  // =========================================================
  // Social Calendar Platform
  // =========================================================
@@ -30,6 +31,58 @@ export type SocialCalendarContentType =
   | "story";
 
 // =========================================================
+// Social Calendar Media Type
+// =========================================================
+
+export type ClientSocialCalendarMediaType =
+  | "thumbnail"
+  | "image"
+  | "video";
+
+// =========================================================
+// Social Calendar Post Media
+// =========================================================
+
+export interface ClientSocialCalendarPostMedia {
+  id: number;
+  uuid: string;
+  social_calendar_post_id: number;
+  media_type: ClientSocialCalendarMediaType;
+  file_url: string;
+  mime_type: string | null;
+  file_size: number | null;
+  sort_order: number;
+}
+
+// =========================================================
+// Client Social Account Status
+// =========================================================
+
+export type ClientSocialAccountStatus =
+  | "pending"
+  | "connected"
+  | "expired"
+  | "disconnected"
+  | "error";
+
+// =========================================================
+// Client Social Account
+// =========================================================
+
+export interface ClientSocialCalendarSocialAccount {
+  id: number;
+  uuid: string;
+  client_id: number;
+  platform: SocialCalendarPlatform;
+  username: string | null;
+  display_name: string | null;
+  profile_url: string | null;
+  profile_picture_url: string | null;
+  status: ClientSocialAccountStatus;
+  is_primary: boolean;
+}
+
+// =========================================================
 // Social Calendar Post
 // =========================================================
 
@@ -37,6 +90,7 @@ export interface ClientSocialCalendarPost {
   id: number;
   uuid: string;
   client_id: number;
+  social_account_id?: number | null;
   post_date: string;
   platform: SocialCalendarPlatform;
   status: SocialCalendarStatus;
@@ -46,6 +100,12 @@ export interface ClientSocialCalendarPost {
   published_at: string | null;
   createdAt: string;
   updatedAt: string;
+
+  // Associated media
+  media: ClientSocialCalendarPostMedia[];
+
+  // Associated social account
+  socialAccount: ClientSocialCalendarSocialAccount | null;
 }
 
 // =========================================================
@@ -88,7 +148,7 @@ export interface ApiResponse<T> {
 export type GetClientSocialCalendarDashboardResponse =
   ApiResponse<ClientSocialCalendarDashboardData>;
 
-  // =========================================================
+// =========================================================
 // APPROVE SOCIAL CALENDAR POST RESPONSE DATA
 // =========================================================
 

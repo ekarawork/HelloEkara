@@ -1,11 +1,14 @@
 "use strict";
 
+const { Op } = require("sequelize");
+
 const {
     adminNotificationRepository,
 } = require("../../repositories/index");
 
 const {
     sequelize,
+    user,
 } = require("../../database/models");
 
 const ApiError = require("../../utils/ApiError");
@@ -48,7 +51,7 @@ const createNotification = async (
                         null,
 
                     is_read:
-                        payload.is_read || false,
+    payload.is_read ?? false,
 
                     read_at:
                         payload.read_at ||
@@ -118,8 +121,7 @@ const createNotifications = async (
                             null,
 
                         is_read:
-                            item.is_read ||
-                            false,
+    item.is_read ?? false,
 
                         read_at:
                             item.read_at ||
@@ -428,6 +430,31 @@ const deleteNotification = async (
 };
 
 /* =========================================================
+   GET ACTIVE ADMIN USERS
+========================================================= */
+
+const getActiveAdminUsers = async () => {
+    return await user.findAll({
+        where: {
+            role: {
+                [Op.in]: [
+                    "ADMIN",
+                    "SUPER_ADMIN",
+                ],
+            },
+            status: "ACTIVE",
+        },
+        attributes: [
+            "id",
+        ],
+        order: [
+            ["id", "ASC"],
+        ],
+    });
+};
+
+
+/* =========================================================
    EXPORTS
 ========================================================= */
 
@@ -447,4 +474,5 @@ module.exports = {
     markAllNotificationsAsRead,
 
     deleteNotification,
+    getActiveAdminUsers,
 };

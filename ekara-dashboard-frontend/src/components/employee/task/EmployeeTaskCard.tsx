@@ -301,6 +301,11 @@ function EmployeeTaskStatusBadge({
       className:
         "bg-emerald-50 text-emerald-600",
     },
+        OVERDUE: {
+      label: "Overdue",
+      className:
+        "bg-red-50 text-red-600",
+    },
   };
 
   const item = config[status];

@@ -136,6 +136,13 @@ user.hasMany(models.user_email_otps, {
     onDelete: 'CASCADE',
 });
 
+// ========================= TASKS OVERDUE REVIEWED =========================
+
+user.hasMany(models.task_assignment, {
+    foreignKey: "overdue_reviewed_by",
+    as: "overdueReviewedBy",
+});
+
         // ========================= Welcome History =========================
 
         user.hasMany(models.user_welcome_history, {
@@ -143,6 +150,13 @@ user.hasMany(models.user_email_otps, {
             as: "welcomeHistory",
             onDelete: "CASCADE",
         });
+
+        // ========================= OVERDUE TASK REVIEWS =========================
+
+user.hasMany(models.employee_task, {
+  foreignKey: "overdue_reviewed_by",
+  as: "reviewedOverdueTasks",
+});
     }
   }
   user.init({

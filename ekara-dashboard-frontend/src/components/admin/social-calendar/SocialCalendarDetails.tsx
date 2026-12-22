@@ -379,6 +379,63 @@ const canPublish =
 
       </DetailSection>
 
+
+      {/* ========================= UPLOADED MEDIA ========================= */}
+
+      {post.media && post.media.length > 0 && (
+        <DetailSection title="Uploaded Media">
+
+          <div className="grid grid-cols-1 gap-3 p-3 sm:grid-cols-2">
+
+            {post.media
+              .slice()
+              .sort(
+                (a, b) =>
+                  (a.sort_order ?? 0) - (b.sort_order ?? 0)
+              )
+              .map((item) => (
+                <div
+                  key={item.id}
+                  className="overflow-hidden rounded-xl border border-slate-100 bg-white"
+                >
+
+                  {/* IMAGE / THUMBNAIL */}
+
+                  {item.media_type === "image" ||
+                  item.media_type === "thumbnail" ? (
+                    <img
+                      src={item.file_url}
+                      alt={`${item.media_type} preview`}
+                      className="aspect-video w-full bg-slate-50 object-contain"
+                    />
+                  ) : null}
+
+                  {/* VIDEO */}
+
+                  {item.media_type === "video" && (
+                    <video
+                      src={item.file_url}
+                      controls
+                      preload="metadata"
+                      playsInline
+                      className="aspect-video w-full bg-black object-contain"
+                    />
+                  )}
+
+                  <div className="border-t border-slate-100 px-3 py-2">
+                    <p className="text-xs font-medium capitalize text-slate-600">
+                      {item.media_type}
+                    </p>
+                  </div>
+
+                </div>
+              ))}
+
+          </div>
+
+        </DetailSection>
+      )}
+
       {/* ========================= RECORD INFORMATION ========================= */}
 
       <DetailSection title="Record Information">

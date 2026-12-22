@@ -9,6 +9,7 @@ import {
   AlertCircle,
   Flag,
   Tag,
+  MessageSquareText,
 } from "lucide-react";
 
 import type {
@@ -25,10 +26,12 @@ import EmployeeTaskActionMenu from "./EmployeeTaskActionMenu";
 
 interface EmployeeTaskCardProps {
   task: EmployeeTask;
+  onStart: (task: EmployeeTask) => void;
   onComplete: (task: EmployeeTask) => void;
   onView: (task: EmployeeTask) => void;
   onEdit: (task: EmployeeTask) => void;
   onDelete: (task: EmployeeTask) => void;
+  onSubmitOverdueReason: (task: EmployeeTask) => void;
 }
 
 /* =========================================================
@@ -101,6 +104,27 @@ const PRIORITY_CONFIG: Record<
 };
 
 /* =========================================================
+   OVERDUE REVIEW CONFIG
+========================================================= */
+
+const OVERDUE_REVIEW_CONFIG = {
+  PENDING: {
+    label: "Awaiting Admin Review",
+    className: "bg-amber-50 text-amber-700 ring-amber-600/20",
+  },
+
+  VALID: {
+    label: "Reason Approved",
+    className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+  },
+
+  INVALID: {
+    label: "Reason Rejected",
+    className: "bg-red-50 text-red-700 ring-red-600/20",
+  },
+};
+
+/* =========================================================
    DATE FORMATTER
 ========================================================= */
 
@@ -128,10 +152,12 @@ const formatDate = (
 
 export default function EmployeeTaskCard({
   task,
+  onStart,
   onComplete,
   onView,
   onEdit,
   onDelete,
+  onSubmitOverdueReason,
 }: EmployeeTaskCardProps) {
 
   const status =
@@ -145,6 +171,20 @@ export default function EmployeeTaskCard({
   const isCompleted = task.status === "COMPLETED";
   const isCancelled = task.status === "CANCELLED";
   const canComplete = !isCompleted && !isCancelled;
+  const isOverdue = task.status === "OVERDUE";
+
+const overdueReviewStatus = task.overdue_review_status;
+
+const overdueReview =
+  overdueReviewStatus
+    ? OVERDUE_REVIEW_CONFIG[overdueReviewStatus]
+    : null;
+
+const canSubmitOverdueReason =
+  isOverdue &&
+  !task.overdue_reason &&
+  !overdueReviewStatus;
+
 
   /* =======================================================
      RENDER
@@ -250,6 +290,16 @@ export default function EmployeeTaskCard({
                 </span>
               )}
 
+{/* Overdue Review Status */}
+
+{isOverdue && overdueReview && (
+  <span
+    className={`inline-flex items-center rounded-full px-2 py-1 text-[9px] font-semibold ring-1 ring-inset sm:text-[10px] ${overdueReview.className}`}
+  >
+    {overdueReview.label}
+  </span>
+)}
+
             </div>
 
             {/* Dates */}
@@ -286,7 +336,35 @@ export default function EmployeeTaskCard({
               </div>
 
             </div>
+{/* Overdue Reason Details */}
 
+{isOverdue && task.overdue_reason && (
+  <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+
+    <div>
+      <p className="text-[10px] font-bold text-slate-700">
+        Your Submitted Reason
+      </p>
+
+      <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-600 sm:text-[11px]">
+        {task.overdue_reason}
+      </p>
+    </div>
+
+    {task.overdue_admin_remark && (
+      <div className="border-t border-slate-200 pt-2">
+        <p className="text-[10px] font-bold text-slate-700">
+          Admin Remark
+        </p>
+
+        <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-600 sm:text-[11px]">
+          {task.overdue_admin_remark}
+        </p>
+      </div>
+    )}
+
+  </div>
+)}
           </div>
         </div>
 
@@ -294,12 +372,24 @@ export default function EmployeeTaskCard({
 
         <div className="relative flex shrink-0 items-center justify-end border-t border-slate-100 pt-2.5 sm:border-0 sm:pt-0">
 
+{canSubmitOverdueReason && (
+  <button
+    type="button"
+    onClick={() => onSubmitOverdueReason(task)}
+    className="mr-2 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2E3192]/[0.07] px-3 text-[10px] font-semibold text-[#2E3192] transition hover:bg-[#2E3192] hover:text-white sm:text-[11px]"
+  >
+    <MessageSquareText size={13} />
+    Submit Reason
+  </button>
+)}
+
           <EmployeeTaskActionMenu
-            task={task}
-            onView={onView}
-            onEdit={onEdit}
-            onDelete={onDelete}
-          />
+  task={task}
+  onStart={onStart}
+  onView={onView}
+  onEdit={onEdit}
+  onDelete={onDelete}
+/>
 
         </div>
 

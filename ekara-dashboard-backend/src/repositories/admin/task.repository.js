@@ -173,6 +173,7 @@ const getTasks = async ({
                         as: "employee",
                         attributes: [
                             "id",
+                            "user_id",
                             "uuid",
                             "first_name",
                             "last_name",
@@ -182,6 +183,19 @@ const getTasks = async ({
                             "designation",
                             "profile_image",
                             "status",
+                        ],
+                        required: false,
+                    },
+                    {
+                        model: user,
+                        as: "overdueReviewedBy",
+                        attributes: [
+                            "id",
+                            "uuid",
+                            "first_name",
+                            "last_name",
+                            "email",
+                            "role",
                         ],
                         required: false,
                     },
@@ -276,6 +290,7 @@ const getTaskDetails = async (
                         as: "employee",
                         attributes: [
                             "id",
+                            "user_id",
                             "uuid",
                             "first_name",
                             "last_name",
@@ -295,6 +310,19 @@ const getTaskDetails = async (
                         attributes: [
                             "id",
                             "uuid",
+                            "email",
+                            "role",
+                        ],
+                        required: false,
+                    },
+                    {
+                        model: user,
+                        as: "overdueReviewedBy",
+                        attributes: [
+                            "id",
+                            "uuid",
+                            "first_name",
+                            "last_name",
                             "email",
                             "role",
                         ],
@@ -387,53 +415,6 @@ const updateTaskPriority = async (
             priority,
             updated_by: userId,
         },
-        {
-            transaction,
-        }
-    );
-
-    return taskData;
-};
-
-/* ========================= Task Status ========================= */
-
-// Update task status
-const updateTaskStatus = async (
-    uuid,
-    status,
-    userId,
-    transaction
-) => {
-    const taskData =
-        await task.findOne({
-            where: {
-                uuid,
-            },
-            transaction,
-        });
-
-    if (!taskData) {
-        return null;
-    }
-
-    const updatePayload = {
-        status,
-        updated_by: userId,
-    };
-
-    /* ========================= Completion ========================= */
-
-    if (status === "COMPLETED") {
-        updatePayload.completed_at =
-            new Date();
-
-        updatePayload.progress = 100;
-    } else {
-        updatePayload.completed_at = null;
-    }
-
-    await taskData.update(
-        updatePayload,
         {
             transaction,
         }
@@ -665,6 +646,47 @@ const createTaskAssignment = async (
     );
 };
 
+// Review employee overdue reason
+const reviewOverdueReason = async (
+    assignmentId,
+    {
+        reviewStatus,
+        adminRemark = null,
+        reviewedBy,
+        reviewedAt = new Date(),
+    },
+    transaction
+) => {
+    const assignmentData =
+        await task_assignment.findByPk(
+            assignmentId,
+            {
+                transaction,
+                lock: transaction
+                    ? transaction.LOCK.UPDATE
+                    : undefined,
+            }
+        );
+
+    if (!assignmentData) {
+        return null;
+    }
+
+    await assignmentData.update(
+        {
+            overdue_review_status: reviewStatus,
+            overdue_admin_remark: adminRemark,
+            overdue_reviewed_by: reviewedBy,
+            overdue_reviewed_at: reviewedAt,
+        },
+        {
+            transaction,
+        }
+    );
+
+    return assignmentData;
+};
+
 // Find assignment by ID
 const findAssignmentById = async (
     id,
@@ -709,6 +731,7 @@ const getTaskAssignments = async (
                 as: "employee",
                 attributes: [
                     "id",
+                    "user_id",
                     "uuid",
                     "first_name",
                     "last_name",
@@ -721,6 +744,19 @@ const getTaskAssignments = async (
                 ],
                 required: false,
             },
+            {
+                model: user,
+                as: "overdueReviewedBy",
+                attributes: [
+                    "id",
+                    "uuid",
+                    "first_name",
+                    "last_name",
+                    "email",
+                    "role",
+                ],
+                required: false,
+            },
         ],
 
         order: [
@@ -728,6 +764,33 @@ const getTaskAssignments = async (
         ],
 
         ...options,
+    });
+};
+
+// Get individual assignment status and progress
+const getAssignmentStatuses = async (
+    taskId,
+    options = {}
+) => {
+    return await task_assignment.findAll({
+        where: {
+            task_id: taskId,
+        },
+
+        attributes: [
+            "id",
+            "task_id",
+            "employee_id",
+            "status",
+            "progress",
+            "completed_at",
+        ],
+
+        transaction: options.transaction,
+
+        ...(options.lock && {
+            lock: options.lock,
+        }),
     });
 };
 
@@ -795,7 +858,9 @@ module.exports = {
     getTaskDetails,
 
     updateTaskPriority,
-    updateTaskStatus,
+    getTaskAssignments,
+    getAssignmentStatuses,
+    deleteTaskAssignment,
 
     deleteTask,
     findDeletedByUuid,
@@ -806,6 +871,7 @@ module.exports = {
     createTaskAssignment,
     findAssignmentById,
     findTaskEmployeeAssignment,
+    reviewOverdueReason,
     getTaskAssignments,
     deleteTaskAssignment,
 

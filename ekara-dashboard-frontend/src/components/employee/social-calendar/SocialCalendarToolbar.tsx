@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Radio,
 } from "lucide-react";
 
 /* =========================================================
@@ -18,6 +19,7 @@ interface SocialCalendarToolbarProps {
   onNextMonth: () => void;
   onToday: () => void;
   onRefresh?: () => void;
+  onCreateLive: () => void;
 }
 
 /* =========================================================
@@ -31,6 +33,7 @@ const SocialCalendarToolbar = ({
   onNextMonth,
   onToday,
   onRefresh,
+  onCreateLive,
 }: SocialCalendarToolbarProps) => {
   /* ========================= FORMAT MONTH ========================= */
 
@@ -87,6 +90,7 @@ const SocialCalendarToolbar = ({
           Today
         </button>
 
+
         {/* NEXT MONTH */}
 
         <button
@@ -101,6 +105,21 @@ const SocialCalendarToolbar = ({
           />
         </button>
 
+        {/* ADS LIVE */}
+
+        <button
+          type="button"
+          onClick={onCreateLive}
+          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-[10px] font-semibold text-emerald-700 shadow-sm transition-all duration-200 hover:border-emerald-300 hover:bg-emerald-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:ring-offset-1 active:scale-[0.98]"
+        >
+          <Radio
+            size={14}
+            strokeWidth={2}
+          />
+
+          Ads Live
+        </button>
+        
         {/* REFRESH */}
 
         {onRefresh && (

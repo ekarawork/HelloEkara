@@ -1,13 +1,23 @@
 
 "use client";
 
-import { ReactNode, useState } from "react";
-
+import { useState, type ReactNode } from "react";
+import { Poppins } from "next/font/google";
 import SettingsSidebar from "./SettingsSidebar";
 
 import type {
   DataEntrySettingsSection,
 } from "@/src/types/dataEntry/settings.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    TYPES
@@ -30,45 +40,40 @@ export default function SettingsLayout({
     useState<DataEntrySettingsSection>("profile");
 
   return (
-    <div className="w-full">
+    <div className={`${poppins.className} w-full min-w-0`}>
 
       {/* ===================================================
           PAGE HEADER
       =================================================== */}
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight text-gray-900">
+      <div className="mb-5 sm:mb-6">
+        <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
           Settings
         </h1>
 
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
           Manage your profile and account security settings.
         </p>
+      </div>
+
+      {/* ===================================================
+          SETTINGS TABBAR
+      =================================================== */}
+
+      <div className="mb-5 sm:mb-6">
+        <SettingsSidebar
+          activeSection={activeSection}
+          onSectionChange={setActiveSection}
+        />
       </div>
 
       {/* ===================================================
           SETTINGS CONTENT
       =================================================== */}
 
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
-
-        {/* =================================================
-            SIDEBAR
-        ================================================= */}
-
-        <SettingsSidebar
-          activeSection={activeSection}
-          onSectionChange={setActiveSection}
-        />
-
-        {/* =================================================
-            CONTENT
-        ================================================= */}
-
-        <main className="min-w-0 flex-1">
-          {children(activeSection)}
-        </main>
-      </div>
+      <main className="w-full min-w-0">
+        {children(activeSection)}
+      </main>
     </div>
   );
 }

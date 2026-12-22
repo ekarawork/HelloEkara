@@ -10,9 +10,9 @@ const {
 } = require("../../database/models");
 
 const logger = require("../../utils/winston.util");
-
-/* ========================= Helpers ========================= */
-
+const employeeTaskOverdueNotificationService = require(
+    "./employeeTaskOverdueNotification.service"
+);
 // Sanitize employee task response
 const sanitizeEmployeeTask = (taskData) => {
     if (!taskData) {
@@ -153,6 +153,46 @@ const findOwnTask = async (
     return taskData;
 };
 
+
+/* ========================= Refresh Overdue Tasks ========================= */
+
+// Update overdue tasks and notify employees only once
+const refreshOverdueEmployeeTasks = async (
+    employeeId,
+    userId
+) => {
+    try {
+        const newlyOverdueTasks =
+            await employeeMyTaskRepository.getNewlyOverdueEmployeeTasks(
+                employeeId,
+                userId
+            );
+
+        if (!newlyOverdueTasks.length) {
+            return;
+        }
+
+      await refreshOverdueEmployeeTasks(
+    employeeId,
+    userId
+);
+
+        // Send notifications without interrupting task workflow
+        await Promise.allSettled(
+            newlyOverdueTasks.map((task) =>
+                employeeTaskOverdueNotificationService
+                    .notifyEmployeeTaskOverdue(task.id)
+            )
+        );
+
+    } catch (error) {
+        logger.error(
+            "Refresh overdue employee tasks failed:",
+            error
+        );
+    }
+};
+
 /* ========================= Create Employee Task ========================= */
 
 const createEmployeeTask = async (
@@ -291,10 +331,10 @@ const getEmployeeTasks = async (
     );
 
     // Refresh overdue statuses before listing tasks
-    await employeeMyTaskRepository.updateOverdueEmployeeTasks(
-        employeeId,
-        userId
-    );
+   await refreshOverdueEmployeeTasks(
+    employeeId,
+    userId
+);
 
     const result =
         await employeeMyTaskRepository.getEmployeeTasks({
@@ -503,11 +543,10 @@ const updateEmployeeTaskStatus = async (
         await transaction.commit();
 
         // Refresh overdue status if task was reopened
-       await employeeMyTaskRepository.updateOverdueEmployeeTasks(
+     await refreshOverdueEmployeeTasks(
     employeeId,
     userId
 );
-
         /* ========================= Get Updated Task ========================= */
 
         const updatedTask =
@@ -532,8 +571,6 @@ const updateEmployeeTaskStatus = async (
     }
 };
 
-/* ========================= Complete Employee Task ========================= */
-
 const completeEmployeeTask = async (
     uuid,
     employeeId,
@@ -543,15 +580,12 @@ const completeEmployeeTask = async (
         await sequelize.transaction();
 
     try {
-        /* ========================= Employee Validation ========================= */
 
         await validateEmployee(
             employeeId,
             userId,
             transaction
         );
-
-        /* ========================= Find Own Task ========================= */
 
         const taskData =
             await employeeMyTaskRepository.findByUuid(
@@ -585,19 +619,13 @@ const completeEmployeeTask = async (
             );
         }
 
-        /* ========================= Complete Task ========================= */
-
         await employeeMyTaskRepository.completeEmployeeTask(
             taskData,
             userId,
             transaction
         );
 
-        /* ========================= Commit ========================= */
-
         await transaction.commit();
-
-        /* ========================= Get Updated Task ========================= */
 
         const completedTask =
     await employeeMyTaskRepository.getEmployeeTaskDetails(
@@ -621,7 +649,116 @@ const completeEmployeeTask = async (
     }
 };
 
-/* ========================= Get Overdue Employee Tasks ========================= */
+const submitOverdueReason = async (
+    uuid,
+    reason,
+    employeeId,
+    userId
+) => {
+    const transaction =
+        await sequelize.transaction();
+
+    try {
+
+        await validateEmployee(
+            employeeId,
+            userId,
+            transaction
+        );
+
+        if (
+            typeof reason !== "string" ||
+            reason.trim().length < 5
+        ) {
+            throw new ApiError(
+                400,
+                "Please provide a valid overdue reason (minimum 5 characters)."
+            );
+        }
+
+        if (reason.trim().length > 5000) {
+            throw new ApiError(
+                400,
+                "Overdue reason cannot exceed 5000 characters."
+            );
+        }
+
+        const taskData =
+            await employeeMyTaskRepository.findByUuid(
+                uuid,
+                {
+                    where: {
+                        employee_id: employeeId,
+                    },
+                    transaction,
+                }
+            );
+
+        if (!taskData) {
+            throw new ApiError(
+                404,
+                "Employee task not found."
+            );
+        }
+
+        if (taskData.status !== "OVERDUE") {
+            throw new ApiError(
+                400,
+                "Overdue reason can only be submitted for overdue tasks."
+            );
+        }
+        if (
+            taskData.overdue_reason ||
+            taskData.overdue_review_status
+        ) {
+            throw new ApiError(
+                400,
+                "Overdue reason has already been submitted for this task."
+            );
+        }
+        await employeeMyTaskRepository.submitOverdueReason(
+            taskData,
+            reason.trim(),
+            transaction
+        );
+
+        await transaction.commit();
+
+        /* ========================= Notify Admin ========================= */
+
+try {
+    await employeeTaskOverdueNotificationService
+        .notifyAdminOverdueReasonSubmitted(
+            taskData.id
+        );
+} catch (notificationError) {
+    logger.error(
+        "Admin overdue reason notification failed:",
+        notificationError
+    );
+}
+
+        const updatedTask =
+            await employeeMyTaskRepository.getEmployeeTaskDetails(
+                uuid,
+                employeeId,
+                userId
+            );
+
+        return sanitizeEmployeeTask(
+            updatedTask
+        );
+
+    } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+
+        logger.error(error);
+
+        throw error;
+    }
+};
 
 const getOverdueEmployeeTasks = async (
     employeeId,
@@ -631,7 +768,7 @@ const getOverdueEmployeeTasks = async (
         employeeId,
         userId
     );
-await employeeMyTaskRepository.updateOverdueEmployeeTasks(
+await refreshOverdueEmployeeTasks(
     employeeId,
     userId
 );
@@ -646,8 +783,6 @@ const tasks =
         tasks
     );
 };
-
-/* ========================= Delete Employee Task ========================= */
 
 // Soft delete employee task
 const deleteEmployeeTask = async (
@@ -887,7 +1022,7 @@ const getMonthlyTaskProgress = async (
 
     /* ========================= Refresh Overdue Tasks ========================= */
 
-    await employeeMyTaskRepository.updateOverdueEmployeeTasks(
+   await refreshOverdueEmployeeTasks(
     employeeId,
     userId
 );
@@ -972,7 +1107,7 @@ module.exports = {
     updateEmployeeTask,
     updateEmployeeTaskStatus,
     completeEmployeeTask,
-
+    submitOverdueReason,
     getOverdueEmployeeTasks,
 
     deleteEmployeeTask,

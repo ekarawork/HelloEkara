@@ -2,7 +2,6 @@
 
 import {
   CalendarDays,
-  Check,
   Clock3,
   Flag,
   FolderKanban,
@@ -22,7 +21,10 @@ import type {
   Task,
   TaskPriority,
   TaskStatus,
+  TaskAssignment,
+  OverdueReasonReviewPayload,
 } from "@/src/types/admin/task.types";
+import OverdueReasonReview from "@/src/components/admin/task/OverdueReasonReview";
 
 /* ========================= Available Employee ========================= */
 
@@ -66,7 +68,7 @@ export interface TaskDetailsData {
 
   status: TaskStatus;
   priority: TaskPriority;
-
+  assignments?: TaskAssignment[];
   startDate?: string | null;
   dueDate?: string | null;
 
@@ -83,10 +85,6 @@ interface TaskDetailsProps {
 
   onDelete?: () => void | Promise<void>;
 
-  onStatusChange?: (
-    status: TaskStatus
-  ) => void | Promise<void>;
-
   /* ========================= Assignment ========================= */
 
   availableEmployees?: TaskAvailableEmployee[];
@@ -96,10 +94,15 @@ interface TaskDetailsProps {
   ) => void | Promise<void>;
 
   isAssigningEmployee?: boolean;
-
-  isUpdatingStatus?: boolean;
-
   isDeleting?: boolean;
+    /* ========================= Overdue Reason Review ========================= */
+
+  onReviewOverdueReason?: (
+    assignmentId: number,
+    payload: OverdueReasonReviewPayload
+  ) => Promise<boolean>;
+
+  reviewingAssignmentId?: number | null;
 }
 
 /* ========================= Component ========================= */
@@ -108,12 +111,12 @@ export default function TaskDetails({
   task,
   onEdit,
   onDelete,
-  onStatusChange,
   availableEmployees = [],
   onAssignEmployee,
   isAssigningEmployee = false,
-  isUpdatingStatus = false,
   isDeleting = false,
+  onReviewOverdueReason,
+  reviewingAssignmentId = null,
 }: TaskDetailsProps) {
 
   const [isAssignMenuOpen, setIsAssignMenuOpen] =
@@ -258,10 +261,7 @@ const filteredEmployees = useMemo(() => {
   <button
     type="button"
     onClick={onEdit}
-    disabled={
-      isUpdatingStatus ||
-      isDeleting
-    }
+    disabled={isDeleting}
     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-all duration-200 hover:bg-[#2E3192]/10 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-50"
     title="Edit task"
     aria-label="Edit task"
@@ -276,10 +276,7 @@ const filteredEmployees = useMemo(() => {
     <button
       type="button"
       onClick={onDelete}
-      disabled={
-        isUpdatingStatus ||
-        isDeleting
-      }
+      disabled={isDeleting}
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
       title="Delete task"
       aria-label="Delete task"
@@ -315,76 +312,127 @@ const filteredEmployees = useMemo(() => {
           )}
         </div>
 
-        {/* ========================= Status ========================= */}
+        {/* ========================= Employee Status & Progress ========================= */}
 
         <div className="border-b border-slate-100 px-5 py-4">
-          <SectionLabel label="Status" />
+          <div className="mb-3 flex items-center justify-between">
+            <SectionLabel label="Employee Status & Progress" />
 
-          <div className="mt-2 grid grid-cols-2 gap-2">
-            <StatusButton
-              label="To Do"
-              value="TODO"
-              currentStatus={
-                details.status
-              }
-              disabled={
-                isUpdatingStatus
-              }
-              onClick={() =>
-                onStatusChange?.(
-                  "TODO"
-                )
-              }
-            />
-
-            <StatusButton
-              label="In Progress"
-              value="IN_PROGRESS"
-              currentStatus={
-                details.status
-              }
-              disabled={
-                isUpdatingStatus
-              }
-              onClick={() =>
-                onStatusChange?.(
-                  "IN_PROGRESS"
-                )
-              }
-            />
-
-            <StatusButton
-              label="In Review"
-              value="IN_REVIEW"
-              currentStatus={
-                details.status
-              }
-              disabled={
-                isUpdatingStatus
-              }
-              onClick={() =>
-                onStatusChange?.(
-                  "IN_REVIEW"
-                )
-              }
-            />
-
-            <StatusButton
-              label="Completed"
-              value="COMPLETED"
-              currentStatus={
-                details.status
-              }
-              disabled={
-                isUpdatingStatus
-              }
-              onClick={() =>
-                onStatusChange?.(
-                  "COMPLETED"
-                )
-              }
-            />
+            <span className="text-[9px] font-medium text-slate-400">
+              {task && "assignments" in task
+                ? task.assignments?.length || 0
+                : 0}{" "}
+              Assignments
+            </span>
           </div>
+
+          {"assignments" in task &&
+          task.assignments &&
+          task.assignments.length > 0 ? (
+            <div className="space-y-4">
+              {task.assignments.map((assignment) => {
+                const employee = assignment.employee;
+
+                const employeeName =
+                  employee?.name ||
+                  [
+                    employee?.first_name,
+                    employee?.last_name,
+                  ]
+                    .filter(Boolean)
+                    .join(" ") ||
+                  "Employee";
+
+                const employeeInitials =
+                  getInitials(employeeName);
+
+                const employeeProgress =
+                  normalizeProgress(assignment.progress);
+
+                return (
+                  <div
+                    key={assignment.id}
+                    className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"
+                  >
+                    {/* Employee Information */}
+
+                    <div className="flex items-center gap-2.5">
+                      {employee?.profile_image ? (
+                        <img
+                          src={employee.profile_image}
+                          alt={employeeName}
+                          className="h-9 w-9 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2E3192]/10 text-[10px] font-semibold text-[#2E3192]">
+                          {employeeInitials}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-xs font-semibold text-slate-800">
+                          {employeeName}
+                        </p>
+
+                        {employee?.designation && (
+                          <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                            {employee.designation}
+                          </p>
+                        )}
+                      </div>
+
+                      <AssignmentStatusBadge
+                        status={assignment.status}
+                      />
+                    </div>
+
+                    {/* Individual Progress */}
+
+                    <div className="mt-3">
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="text-[10px] font-medium text-slate-500">
+                          Individual Progress
+                        </span>
+
+                        <span className="text-[10px] font-semibold text-[#2E3192]">
+                          {employeeProgress}%
+                        </span>
+                      </div>
+
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                        <div
+                          className="h-full rounded-full bg-[#2E3192] transition-all duration-300"
+                          style={{
+                            width: `${employeeProgress}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Completion Date */}
+
+                    {assignment.completed_at && (
+                      <p className="mt-2 text-[9px] text-emerald-600">
+                        Completed: {formatDate(assignment.completed_at)}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="rounded-xl border border-dashed border-slate-200 px-3 py-5 text-center">
+              <UsersRound className="mx-auto h-5 w-5 text-slate-300" />
+
+              <p className="mt-2 text-xs font-medium text-slate-600">
+                No employee assignments
+              </p>
+
+              <p className="mt-1 text-[10px] text-slate-400">
+                Assign employees to track their individual progress.
+              </p>
+            </div>
+          )}
         </div>
 
         {/* ========================= Assignment ========================= */}
@@ -683,6 +731,56 @@ const filteredEmployees = useMemo(() => {
 
         {/* ========================= Client ========================= */}
 
+        {/* ========================= Overdue Reason Reviews ========================= */}
+
+        {"assignments" in task &&
+          task.assignments &&
+          task.assignments.some(
+            (assignment) =>
+              Boolean(assignment.overdue_reason)
+          ) && (
+            <div className="border-b border-slate-100 px-5 py-4">
+              <div className="mb-3">
+                <SectionLabel label="Overdue Reason Reviews" />
+
+                <p className="mt-1 text-[10px] text-slate-400">
+                  Review the overdue explanations submitted by assigned employees.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {task.assignments
+                  .filter(
+                    (assignment) =>
+                      Boolean(assignment.overdue_reason)
+                  )
+                  .map((assignment) => (
+                    <OverdueReasonReview
+                      key={assignment.id}
+                      assignment={assignment}
+                      onReview={async (
+                        assignmentId,
+                        payload
+                      ) => {
+                        if (!onReviewOverdueReason) {
+                          return false;
+                        }
+
+                        return onReviewOverdueReason(
+                          assignmentId,
+                          payload
+                        );
+                      }}
+                      isReviewing={
+                        reviewingAssignmentId ===
+                        assignment.id
+                      }
+                    />
+                  ))}
+              </div>
+            </div>
+          )}
+
         {details.clientName && (
           <div className="border-b border-slate-100 px-5 py-4">
             <SectionLabel label="Client" />
@@ -929,7 +1027,7 @@ function normalizeTask(
     id: task.id,
     uuid: task.uuid,
     taskCode: task.task_code,
-
+    assignments,
     title: task.title,
     description: task.description,
 
@@ -1010,60 +1108,6 @@ function DetailRow({
   );
 }
 
-/* ========================= Status Button ========================= */
-
-function StatusButton({
-  label,
-  value,
-  currentStatus,
-  onClick,
-  disabled = false,
-}: {
-  label: string;
-  value: TaskStatus;
-  currentStatus: TaskStatus;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  const isActive =
-    value === currentStatus;
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={
-        disabled || isActive
-      }
-      className={`rounded-lg border px-2 py-2 text-left text-[10px] font-medium transition ${
-        isActive
-          ? getActiveStatusClass(
-              value
-            )
-          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-      } ${
-        disabled
-          ? "cursor-not-allowed opacity-60"
-          : ""
-      }`}
-    >
-      <div className="flex items-center gap-1.5">
-        <span
-          className={`h-1.5 w-1.5 rounded-full ${
-            isActive
-              ? getStatusDotClass(
-                  value
-                )
-              : "bg-slate-300"
-          }`}
-        />
-
-        {label}
-      </div>
-    </button>
-  );
-}
-
 /* ========================= Priority Badge ========================= */
 
 function PriorityBadge({
@@ -1080,6 +1124,57 @@ function PriorityBadge({
       {getPriorityLabel(
         priority
       )}
+    </span>
+  );
+}
+
+/* ========================= Assignment Status Badge ========================= */
+
+function AssignmentStatusBadge({
+  status,
+}: {
+  status: TaskStatus;
+}) {
+  const statusConfig: Record<
+    TaskStatus,
+    {
+      label: string;
+      className: string;
+    }
+  > = {
+    TODO: {
+      label: "To Do",
+      className: "bg-slate-100 text-slate-600",
+    },
+
+    IN_PROGRESS: {
+      label: "In Progress",
+      className: "bg-blue-50 text-blue-600",
+    },
+
+    IN_REVIEW: {
+      label: "In Review",
+      className: "bg-amber-50 text-amber-600",
+    },
+
+    COMPLETED: {
+      label: "Completed",
+      className: "bg-emerald-50 text-emerald-600",
+    },
+
+    OVERDUE: {
+      label: "Overdue",
+      className: "bg-red-50 text-red-600",
+    },
+  };
+
+  const config = statusConfig[status];
+
+  return (
+    <span
+      className={`shrink-0 rounded-md px-2 py-1 text-[9px] font-semibold ${config.className}`}
+    >
+      {config.label}
     </span>
   );
 }
@@ -1200,49 +1295,4 @@ function getPriorityClass(
   };
 
   return classes[priority];
-}
-
-function getActiveStatusClass(
-  status: TaskStatus
-) {
-  const classes: Record<
-    TaskStatus,
-    string
-  > = {
-    TODO:
-      "border-slate-300 bg-slate-50 text-slate-700",
-
-    IN_PROGRESS:
-      "border-blue-200 bg-blue-50 text-blue-700",
-
-    IN_REVIEW:
-      "border-amber-200 bg-amber-50 text-amber-700",
-
-    COMPLETED:
-      "border-emerald-200 bg-emerald-50 text-emerald-700",
-  };
-
-  return classes[status];
-}
-
-function getStatusDotClass(
-  status: TaskStatus
-) {
-  const classes: Record<
-    TaskStatus,
-    string
-  > = {
-    TODO: "bg-slate-500",
-
-    IN_PROGRESS:
-      "bg-blue-500",
-
-    IN_REVIEW:
-      "bg-amber-500",
-
-    COMPLETED:
-      "bg-emerald-500",
-  };
-
-  return classes[status];
 }

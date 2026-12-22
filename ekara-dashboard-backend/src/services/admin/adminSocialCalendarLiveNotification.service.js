@@ -3,6 +3,7 @@
 
 const {
     adminSocialCalendarLiveRepository,
+    adminNotificationRepository,
 } = require("../../repositories/index");
 
 const adminNotificationService =
@@ -20,7 +21,7 @@ const REFERENCE_TYPE = "SOCIAL_CALENDAR_LIVE";
    HELPERS
 ========================================================= */
 
-// Get live details with employee and creator information
+// Get live details with employee information
 const getLiveDetails = async (liveId) => {
     const live =
         await adminSocialCalendarLiveRepository
@@ -33,6 +34,16 @@ const getLiveDetails = async (liveId) => {
     }
 
     return live;
+};
+
+// Get all active Admin and Super Admin user IDs
+const getActiveAdminUserIds = async () => {
+    const admins =
+        await adminNotificationRepository.getActiveAdminUsers();
+
+    return admins.map(
+        (admin) => admin.id
+    );
 };
 
 // Create notification safely
@@ -101,6 +112,29 @@ const createNotificationsSafely = async (payload) => {
 
         return [];
     }
+};
+
+// Notify all active Admin and Super Admin users
+const notifyAllAdmins = async ({
+    title,
+    message,
+    reference_id,
+}) => {
+    const adminUserIds =
+        await getActiveAdminUserIds();
+
+    const notifications = adminUserIds.map(
+        (userId) => ({
+            user_id: userId,
+            title,
+            message,
+            reference_id,
+        })
+    );
+
+    return await createNotificationsSafely(
+        notifications
+    );
 };
 
 /* =========================================================
@@ -176,20 +210,50 @@ const notifyLiveCancelled = async (liveId) => {
 };
 
 /* =========================================================
-   4. LIVE STATUS UPDATED
-   Employee updates status -> Notify Admin
+   4. EMPLOYEE LIVE CREATED
+   Employee creates live -> Notify All Admins
+========================================================= */
+
+const notifyEmployeeLiveCreated = async (liveId) => {
+    const live = await getLiveDetails(liveId);
+
+    return await notifyAllAdmins({
+        title: "New Social Media Live Created",
+
+        message:
+            `${live.employee?.first_name || "An employee"} has created a new ${live.platform} live activity scheduled for ${live.post_date}. Please review the details.`,
+
+        reference_id: live.id,
+    });
+};
+
+/* =========================================================
+   5. EMPLOYEE LIVE UPDATED
+   Employee updates live -> Notify All Admins
+========================================================= */
+
+const notifyEmployeeLiveUpdated = async (liveId) => {
+    const live = await getLiveDetails(liveId);
+
+    return await notifyAllAdmins({
+        title: "Social Media Live Updated",
+
+        message:
+            `${live.employee?.first_name || "An employee"} has updated the ${live.platform} live activity scheduled for ${live.post_date}. Please review the latest details.`,
+
+        reference_id: live.id,
+    });
+};
+
+/* =========================================================
+   6. LIVE STATUS UPDATED
+   Employee updates status -> Notify All Admins
 ========================================================= */
 
 const notifyLiveStatusUpdated = async (liveId) => {
     const live = await getLiveDetails(liveId);
 
-    if (!live.created_by) {
-        return null;
-    }
-
-    return await createNotificationSafely({
-        user_id: live.created_by,
-
+    return await notifyAllAdmins({
         title: "Social Media Live Status Updated",
 
         message:
@@ -200,20 +264,14 @@ const notifyLiveStatusUpdated = async (liveId) => {
 };
 
 /* =========================================================
-   5. LIVE COMPLETED
-   Employee completes live -> Notify Admin
+   7. LIVE COMPLETED
+   Employee completes live -> Notify All Admins
 ========================================================= */
 
 const notifyLiveCompleted = async (liveId) => {
     const live = await getLiveDetails(liveId);
 
-    if (!live.created_by) {
-        return null;
-    }
-
-    return await createNotificationSafely({
-        user_id: live.created_by,
-
+    return await notifyAllAdmins({
         title: "Social Media Live Completed",
 
         message:
@@ -224,8 +282,8 @@ const notifyLiveCompleted = async (liveId) => {
 };
 
 /* =========================================================
-   6. LIVE OVERDUE
-   Planned live date passed -> Notify Employee and Admin
+   8. LIVE OVERDUE
+   Planned live date passed -> Notify Employee and All Admins
 ========================================================= */
 
 const notifyLiveOverdue = async (liveId) => {
@@ -247,10 +305,13 @@ const notifyLiveOverdue = async (liveId) => {
         });
     }
 
-    // Admin notification
-    if (live.created_by) {
+    // All active Admin and Super Admin notifications
+    const adminUserIds =
+        await getActiveAdminUserIds();
+
+    for (const adminUserId of adminUserIds) {
         notifications.push({
-            user_id: live.created_by,
+            user_id: adminUserId,
 
             title: "Social Media Live Overdue",
 
@@ -271,10 +332,19 @@ const notifyLiveOverdue = async (liveId) => {
 ========================================================= */
 
 module.exports = {
+    // Admin creates/updates/cancels Live -> Employee
     notifyLiveCreated,
     notifyLiveUpdated,
     notifyLiveCancelled,
+
+    // Employee creates/updates Live -> All Admins
+    notifyEmployeeLiveCreated,
+    notifyEmployeeLiveUpdated,
+
+    // Employee status workflow -> All Admins
     notifyLiveStatusUpdated,
     notifyLiveCompleted,
+
+    // Overdue -> Employee + All Admins
     notifyLiveOverdue,
 };

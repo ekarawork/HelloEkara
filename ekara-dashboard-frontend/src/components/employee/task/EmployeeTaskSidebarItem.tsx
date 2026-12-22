@@ -8,7 +8,8 @@ export type EmployeeTaskSidebarItemStatus =
   | "TODO"
   | "IN_PROGRESS"
   | "IN_REVIEW"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "OVERDUE";
 
 export interface EmployeeTaskSidebarItemData {
   id: number;
@@ -233,6 +234,10 @@ function EmployeeTaskStatusBadge({
       label: "Completed",
       className: "bg-emerald-50 text-emerald-600",
     },
+    OVERDUE: {
+  label: "Overdue",
+  className: "bg-red-50 text-red-600",
+},
   };
 
   const config = statusConfig[status];

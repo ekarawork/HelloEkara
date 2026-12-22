@@ -67,6 +67,82 @@ module.exports = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
 
+            // ========================= OVERDUE REASON =========================
+
+      overdue_reason: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+
+      overdue_reason_submitted_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+
+      // ========================= OVERDUE REVIEW =========================
+
+      overdue_review_status: {
+        type: Sequelize.ENUM(
+          "PENDING",
+          "VALID",
+          "INVALID"
+        ),
+        allowNull: true,
+        defaultValue: null,
+      },
+
+      overdue_admin_remark: {
+        type: Sequelize.TEXT,
+        allowNull: true,
+      },
+
+      overdue_reviewed_by: {
+        type: Sequelize.BIGINT.UNSIGNED,
+        allowNull: true,
+        references: {
+          model: "users",
+          key: "id",
+        },
+        onUpdate: "CASCADE",
+        onDelete: "SET NULL",
+      },
+
+      overdue_reviewed_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+
+
+      // ========================= INDIVIDUAL STATUS =========================
+
+      status: {
+        type: Sequelize.ENUM(
+          "TODO",
+          "IN_PROGRESS",
+          "IN_REVIEW",
+          "COMPLETED",
+          "OVERDUE"
+        ),
+        allowNull: false,
+        defaultValue: "TODO",
+      },
+
+      // ========================= INDIVIDUAL PROGRESS =========================
+
+      progress: {
+        type: Sequelize.TINYINT.UNSIGNED,
+        allowNull: false,
+        defaultValue: 0,
+      },
+
+      // ========================= INDIVIDUAL COMPLETION =========================
+
+      completed_at: {
+        type: Sequelize.DATE,
+        allowNull: true,
+      },
+
+
       // ========================= TIMESTAMPS =========================
 
       createdAt: {
@@ -110,6 +186,22 @@ module.exports = {
       }
     );
 
+        await queryInterface.addIndex(
+      "task_assignments",
+      ["overdue_review_status"],
+      {
+        name: "idx_task_assignments_overdue_review_status",
+      }
+    );
+
+    await queryInterface.addIndex(
+      "task_assignments",
+      ["overdue_reviewed_by"],
+      {
+        name: "idx_task_assignments_overdue_reviewed_by",
+      }
+    );
+    
     await queryInterface.addIndex(
       "task_assignments",
       ["assigned_by"],

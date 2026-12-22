@@ -30,7 +30,8 @@ export type TaskSidebarStatus =
   | "TODO"
   | "IN_PROGRESS"
   | "IN_REVIEW"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "OVERDUE";
 
 /* ========================= Props ========================= */
 
@@ -98,6 +99,9 @@ export default function TaskSidebar({
     ).length,
     completed: tasks.filter(
       (task) => task.status === "COMPLETED"
+    ).length,
+    overdue: tasks.filter(
+      (task) => task.status === "OVERDUE"
     ).length,
   };
 
@@ -230,6 +234,13 @@ aria-label={
               count={filterCounts.completed}
               onClick={() => handleFilterChange("COMPLETED")}
             />
+            <TaskFilterButton
+  active={activeFilter === "OVERDUE"}
+  icon={<Clock3 size={15} />}
+  label="Overdue"
+  count={filterCounts.overdue}
+  onClick={() => handleFilterChange("OVERDUE")}
+/>
           </div>
         )}
       </div>
@@ -395,8 +406,11 @@ function getFilterLabel(filter: TaskSidebarStatus) {
 
     case "COMPLETED":
       return "Completed";
+      case "OVERDUE":
+  return "Overdue";
 
     default:
       return "All Tasks";
+      
   }
 }

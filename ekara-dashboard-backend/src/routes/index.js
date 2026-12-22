@@ -21,6 +21,8 @@ const adminTeamRoutes = require("./api/v1/admin/team.routes");
 const adminEmployeeTaskRoutes = require("./api/v1/admin/employeeTask.routes");
 const adminEmployeePerformanceRoutes = require("./api/v1/admin/employeePerformance.routes");
 const adminSocialCalendarLiveRoutes = require("./api/v1/admin/socialCalendarLive.routes");
+const adminAttendanceRoutes = require("./api/v1/admin/attendance.routes");
+const adminMonthlyFacebookReviewRoutes = require("./api/v1/admin/MonthlyFacebookReview.routes");
 
 // client routes
 const clientmetaadsPerformanceRoutes = require("./api/v1/client/metaadsPerformance.route");
@@ -31,6 +33,7 @@ const clientSocialCalendarRoutes = require("./api/v1/client/socialCalendar.route
 const clientDashboardRoutes = require("./api/v1/client/dashboard.route");
 const clientSettingRoutes = require("./api/v1/client/settings.routes");
 const clientNotificationRoutes = require("./api/v1/client/notification.routes");
+const clientFacebookReviewRoutes = require("./api/v1/client/clientMonthlyFacebookReview.route");
 
 // employee routes
 const employeeSettingRoutes = require("./api/v1/employee/settings.routes");
@@ -42,6 +45,8 @@ const employeeMyTaskRoutes = require("./api/v1/employee/employeeTask.router");
 const employeePerformanceRoutes = require("./api/v1/employee/employeePerformance.routes");
 const employeeSocialCalendarLiveRoutes = require("./api/v1/employee/socialCalendarLive.routes");
 const employeeNotificationRoutes = require("./api/v1/employee/notification.routes");
+const employeeLeaveRoutes = require("./api/v1/employee/employeeLeave.routes");
+const employeeAttendanceRoutes = require("./api/v1/employee/attendance.routes");
 
 // data entry routes
 const dataEntryPerformanceRoutes = require("./api/v1/dataEntry/performance.routes");
@@ -71,6 +76,8 @@ router.use("/admin/team", adminTeamRoutes);
 router.use("/admin/employee-task", adminEmployeeTaskRoutes);
 router.use("/admin/employee-performance", adminEmployeePerformanceRoutes);
 router.use("/admin/social-calendar-lives", adminSocialCalendarLiveRoutes);
+router.use("/admin/attendance", adminAttendanceRoutes);
+router.use("/admin/monthly-facebook-reviews", adminMonthlyFacebookReviewRoutes);
 
 // client routes
 router.use("/client", clientmetaadsPerformanceRoutes);
@@ -81,6 +88,7 @@ router.use("/client", clientSocialCalendarRoutes);
 router.use("/client", clientDashboardRoutes);
 router.use("/client/settings", clientSettingRoutes);
 router.use("/client/notifications", clientNotificationRoutes);
+router.use("/client/monthly-facebook-review", clientFacebookReviewRoutes);
 
 // employee routes
 router.use("/employee/settings", employeeSettingRoutes);
@@ -92,6 +100,8 @@ router.use("/employee/personal-tasks", employeeMyTaskRoutes);
 router.use("/employee/performance", employeePerformanceRoutes);
 router.use("/employee/social-calendar-lives", employeeSocialCalendarLiveRoutes);
 router.use("/employee/notifications", employeeNotificationRoutes);
+router.use("/employee/leaves", employeeLeaveRoutes);
+router.use("/employee/attendance", employeeAttendanceRoutes);
 
 // data entry routes
 router.use("/data-entry/performance", dataEntryPerformanceRoutes);

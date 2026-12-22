@@ -6,7 +6,15 @@ export type TaskStatus =
   | "TODO"
   | "IN_PROGRESS"
   | "IN_REVIEW"
-  | "COMPLETED";
+  | "COMPLETED"
+  | "OVERDUE";
+
+  /* ========================= Overdue Review Status ========================= */
+
+export type OverdueReviewStatus =
+  | "PENDING"
+  | "VALID"
+  | "INVALID";
 
 /* ========================= Task Employee Status ========================= */
 
@@ -108,7 +116,6 @@ export interface TaskUser {
 }
 
 /* ========================= Task Assignment ========================= */
-
 export interface TaskAssignment {
   id: number;
 
@@ -122,13 +129,37 @@ export interface TaskAssignment {
 
   assigned_at: string;
 
+  // Individual Assignment Status
+  status: TaskStatus;
+
+  // Individual Assignment Progress
+  progress: number;
+
+  // Individual Completion
+  completed_at: string | null;
+
   createdAt: string;
 
   updatedAt: string;
 
+  // Overdue Reason
+  overdue_reason?: string | null;
+
+  overdue_reason_submitted_at?: string | null;
+
+  overdue_review_status?: OverdueReviewStatus | null;
+
+  overdue_admin_remark?: string | null;
+
+  overdue_reviewed_by?: number | null;
+
+  overdue_reviewed_at?: string | null;
+
   employee?: TaskEmployee;
 
   assignedBy?: TaskUser | null;
+
+  overdueReviewedBy?: TaskUser | null;
 }
 
 /* ========================= Task Message Attachment ========================= */
@@ -313,16 +344,8 @@ export interface TaskListItem {
 
 /* ========================= Employee Task Status Payload ========================= */
 
-/**
- * Employee can update only allowed task statuses.
- *
- * TODO
- * IN_PROGRESS
- * IN_REVIEW
- */
-
 export interface TaskStatusUpdatePayload {
-  status: Exclude<TaskStatus, "COMPLETED">;
+  status: TaskStatus;
 }
 
 /* ========================= Employee Task Progress Payload ========================= */
@@ -330,6 +353,26 @@ export interface TaskStatusUpdatePayload {
 export interface TaskProgressUpdatePayload {
   progress: number;
 }
+
+/* ========================= Overdue Reason Payload ========================= */
+
+export interface OverdueReasonSubmitPayload {
+  reason: string;
+}
+
+/* ========================= Overdue Reason Validation ========================= */
+
+export interface OverdueReasonValidation {
+  minLength: number;
+
+  maxLength: number;
+}
+
+export const OVERDUE_REASON_VALIDATION: OverdueReasonValidation = {
+  minLength: 5,
+
+  maxLength: 5000,
+};
 
 /* ========================= Task Message Create Payload ========================= */
 
@@ -558,6 +601,9 @@ export type GetLatestTaskMessageResponse =
 
 export type GetTaskMessageCountResponse =
   ApiResponse<number>;
+
+  export type SubmitOverdueReasonResponse =
+  ApiResponse<Task>;
 
 /* ========================= Task Message API Responses ========================= */
 

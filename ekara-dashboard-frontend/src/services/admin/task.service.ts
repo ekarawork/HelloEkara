@@ -8,6 +8,8 @@ import {
   TaskAttachmentListQuery,
   TaskAttachmentListResponseData,
   TaskCreatePayload,
+    MonthlyTaskCreatePayload,
+  CreateMonthlyTasksResponse,
   TaskListQuery,
   TaskListResponseData,
   TaskMessage,
@@ -16,8 +18,9 @@ import {
   TaskMessageListResponseData,
   TaskMessageUpdatePayload,
   TaskPriorityUpdatePayload,
-  TaskStatusUpdatePayload,
   TaskUpdatePayload,
+  OverdueReasonReviewPayload,
+  ReviewOverdueReasonResponse,
 } from "@/src/types/admin/task.types";
 
 /* ========================= Create Task ========================= */
@@ -32,6 +35,24 @@ const createTask = async (
     throw new Error(
       response.message ||
         "Task creation failed."
+    );
+  }
+
+  return response.data;
+};
+
+/* ========================= Create Monthly Tasks ========================= */
+
+const createMonthlyTasks = async (
+  payload: MonthlyTaskCreatePayload
+): Promise<Task[]> => {
+  const response: CreateMonthlyTasksResponse =
+    await taskApi.createMonthlyTasks(payload);
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message ||
+        "Monthly task creation failed."
     );
   }
 
@@ -112,28 +133,6 @@ const updateTaskPriority = async (
     throw new Error(
       response.message ||
         "Task priority update failed."
-    );
-  }
-
-  return response.data;
-};
-
-/* ========================= Update Task Status ========================= */
-
-const updateTaskStatus = async (
-  uuid: string,
-  payload: TaskStatusUpdatePayload
-): Promise<Task> => {
-  const response =
-    await taskApi.updateTaskStatus(
-      uuid,
-      payload
-    );
-
-  if (!response.success || !response.data) {
-    throw new Error(
-      response.message ||
-        "Task status update failed."
     );
   }
 
@@ -270,6 +269,30 @@ const getAssignments = async (
     throw new Error(
       response.message ||
         "Failed to fetch task assignments."
+    );
+  }
+
+  return response.data;
+};
+
+/* ========================= Review Overdue Reason ========================= */
+
+const reviewOverdueReason = async (
+  taskUuid: string,
+  assignmentId: number,
+  payload: OverdueReasonReviewPayload
+): Promise<TaskAssignment> => {
+  const response =
+    await taskApi.reviewOverdueReason(
+      taskUuid,
+      assignmentId,
+      payload
+    );
+
+  if (!response.success || !response.data) {
+    throw new Error(
+      response.message ||
+        "Failed to review overdue reason."
     );
   }
 
@@ -755,11 +778,11 @@ const deleteAttachment = async (
 
 export const taskService = {
   createTask,
+  createMonthlyTasks,
   getTasks,
   getTask,
   updateTask,
   updateTaskPriority,
-  updateTaskStatus,
   deleteTask,
   restoreTask,
   forceDeleteTask,
@@ -768,6 +791,7 @@ export const taskService = {
   assignEmployee,
   removeEmployee,
   getAssignments,
+  reviewOverdueReason,
 
   createMessage,
   getMessages,

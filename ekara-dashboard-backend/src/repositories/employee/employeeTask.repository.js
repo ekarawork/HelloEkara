@@ -323,6 +323,36 @@ const completeEmployeeTask = async (
     return taskData;
 };
 
+/* ========================= Overdue Reason Submission ========================= */
+
+// Submit employee overdue task reason
+const submitOverdueReason = async (
+    taskData,
+    reason,
+    transaction
+) => {
+    await taskData.update(
+        {
+            overdue_reason: reason,
+
+            overdue_reason_submitted_at: new Date(),
+
+            overdue_review_status: "PENDING",
+
+            overdue_admin_remark: null,
+
+            overdue_reviewed_by: null,
+
+            overdue_reviewed_at: null,
+        },
+        {
+            transaction,
+        }
+    );
+
+    return taskData;
+};
+
 /* ========================= Overdue Tasks ========================= */
 
 // Get overdue employee tasks
@@ -961,6 +991,79 @@ const findUserById = async (
     );
 };
 
+/* ========================= Employee Task Details By ID ========================= */
+
+const getEmployeeTaskDetailsById = async (id) => {
+    return await employee_task.findByPk(id, {
+        include: [
+            {
+                model: employee,
+                as: "employee",
+                attributes: [
+                    "id",
+                    "uuid",
+                    "user_id",
+                    "first_name",
+                    "last_name",
+                    "employee_code",
+                ],
+                required: false,
+            },
+        ],
+    });
+};
+
+/* ========================= Get Task Admin Users ========================= */
+
+const getTaskAdminUsers = async () => {
+    return await user.findAll({
+        where: {
+            role: {
+                [Op.in]: ["SUPER_ADMIN", "ADMIN"],
+            },
+            status: "ACTIVE",
+        },
+        attributes: ["id"],
+        raw: true,
+    });
+};
+
+/* ========================= Newly Overdue Employee Tasks ========================= */
+
+// Get tasks that are becoming overdue for the first time
+const getNewlyOverdueEmployeeTasks = async (
+    employee_id,
+    user_id
+) => {
+    const today = new Date().toISOString().slice(0, 10);
+
+    return await employee_task.findAll({
+        where: {
+            employee_id,
+            created_by: user_id,
+
+            status: {
+                [Op.in]: [
+                    "PENDING",
+                    "IN_PROGRESS",
+                ],
+            },
+
+            due_date: {
+                [Op.lt]: today,
+            },
+        },
+
+        attributes: [
+            "id",
+            "uuid",
+            "title",
+            "employee_id",
+            "created_by",
+        ],
+    });
+};
+
 /* ========================= Exports ========================= */
 
 module.exports = {
@@ -991,7 +1094,10 @@ module.exports = {
     getDailyTaskProgress,
     getWeeklyTaskProgress,
     getCategoryTaskProgress,
-
+    submitOverdueReason,
     findEmployeeById,
     findUserById,
+    getEmployeeTaskDetailsById,
+getTaskAdminUsers,
+getNewlyOverdueEmployeeTasks,
 };

@@ -4,6 +4,8 @@ import {
   AssignTaskEmployeeResponse,
   CreateTaskMessageResponse,
   CreateTaskResponse,
+  CreateMonthlyTasksResponse,
+MonthlyTaskCreatePayload,
   DeleteTaskAttachmentResponse,
   DeleteTaskMessageResponse,
   DeleteTaskResponse,
@@ -39,14 +41,14 @@ import {
   TaskMessageListQuery,
   TaskMessageUpdatePayload,
   TaskPriorityUpdatePayload,
-  TaskStatusUpdatePayload,
   TaskUpdatePayload,
   UpdateTaskAttachmentResponse,
   UpdateTaskMessageResponse,
   UpdateTaskPriorityResponse,
   UpdateTaskResponse,
-  UpdateTaskStatusResponse,
   UploadTaskAttachmentResponse,
+  OverdueReasonReviewPayload,
+  ReviewOverdueReasonResponse,
 } from "@/src/types/admin/task.types";
 
 /* ========================= Create Task ========================= */
@@ -62,6 +64,22 @@ const createTask = async (
 
   return response.data;
 };
+
+
+/* ========================= Create Monthly Tasks ========================= */
+
+const createMonthlyTasks = async (
+  payload: MonthlyTaskCreatePayload
+): Promise<CreateMonthlyTasksResponse> => {
+  const response =
+    await axiosInstance.post<CreateMonthlyTasksResponse>(
+      "/admin/task/monthly",
+      payload
+    );
+
+  return response.data;
+};
+
 
 /* ========================= Get Tasks ========================= */
 
@@ -116,21 +134,6 @@ const updateTaskPriority = async (
   const response =
     await axiosInstance.patch<UpdateTaskPriorityResponse>(
       `/admin/task/priority/${uuid}`,
-      payload
-    );
-
-  return response.data;
-};
-
-/* ========================= Update Task Status ========================= */
-
-const updateTaskStatus = async (
-  uuid: string,
-  payload: TaskStatusUpdatePayload
-): Promise<UpdateTaskStatusResponse> => {
-  const response =
-    await axiosInstance.patch<UpdateTaskStatusResponse>(
-      `/admin/task/status/${uuid}`,
       payload
     );
 
@@ -235,6 +238,22 @@ const getAssignments = async (
   const response =
     await axiosInstance.get<GetTaskAssignmentsResponse>(
       `/admin/task/${taskUuid}/assignments`
+    );
+
+  return response.data;
+};
+
+/* ========================= Review Overdue Reason ========================= */
+
+const reviewOverdueReason = async (
+  taskUuid: string,
+  assignmentId: number,
+  payload: OverdueReasonReviewPayload
+): Promise<ReviewOverdueReasonResponse> => {
+  const response =
+    await axiosInstance.patch<ReviewOverdueReasonResponse>(
+      `/admin/task/${taskUuid}/assignments/${assignmentId}/overdue-review`,
+      payload
     );
 
   return response.data;
@@ -631,11 +650,11 @@ const deleteAttachment = async (
 
 export const taskApi = {
   createTask,
+  createMonthlyTasks,
   getTasks,
   getTask,
   updateTask,
   updateTaskPriority,
-  updateTaskStatus,
   deleteTask,
   restoreTask,
   forceDeleteTask,
@@ -644,6 +663,7 @@ export const taskApi = {
   assignEmployee,
   removeEmployee,
   getAssignments,
+  reviewOverdueReason,
 
   createMessage,
   getMessages,

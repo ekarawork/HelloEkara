@@ -26,6 +26,7 @@ import useEmployee from "@/src/hooks/admin/useEmployee";
 import type {
   EmployeeTask,
   EmployeeTaskListQuery,
+  ReviewEmployeeTaskOverdueReasonPayload,
 } from "@/src/types/admin/employeeTask.types";
 
 import type {
@@ -78,17 +79,20 @@ const [taskStats, setTaskStats] = useState({
   /* ========================= Task Details ========================= */
 
   const [selectedTask, setSelectedTask] = useState<EmployeeTask | null>(null);
-
+const [isReviewingOverdueReason, setIsReviewingOverdueReason] =
+  useState(false);
   const [isTaskDetailsOpen, setIsTaskDetailsOpen] = useState(false);
 
   /* ========================= Hooks ========================= */
 
-  const {
-    getEmployeeTasks,
-    isLoading,
-    error,
-    clearError,
-  } = useEmployeeTasks();
+const {
+  getEmployeeTasks,
+  getEmployeeTask,
+  reviewEmployeeTaskOverdueReason,
+  isLoading,
+  error,
+  clearError,
+} = useEmployeeTasks();
 
   const {
     getEmployees,
@@ -198,6 +202,49 @@ if (data) {
     [clearError]
   );
 
+  /* ========================= Review Overdue Reason ========================= */
+
+const handleReviewOverdueReason = useCallback(
+  async (payload: ReviewEmployeeTaskOverdueReasonPayload) => {
+    if (!selectedTask || isReviewingOverdueReason) {
+      return;
+    }
+
+    setIsReviewingOverdueReason(true);
+
+    try {
+      const updatedTask =
+        await reviewEmployeeTaskOverdueReason(
+          selectedTask.uuid,
+          payload
+        );
+
+      if (!updatedTask) {
+        return;
+      }
+
+      // Fetch latest task details after admin review
+      const refreshedTask = await getEmployeeTask(
+        selectedTask.uuid
+      );
+
+      setSelectedTask(refreshedTask || updatedTask);
+
+      // Refresh task list and stats
+      await loadTasks();
+    } finally {
+      setIsReviewingOverdueReason(false);
+    }
+  },
+  [
+    selectedTask,
+    isReviewingOverdueReason,
+    reviewEmployeeTaskOverdueReason,
+    getEmployeeTask,
+    loadTasks,
+  ]
+);
+
   /* ========================= Close Task Details ========================= */
 
   const handleCloseTaskDetails = useCallback(() => {
@@ -306,10 +353,12 @@ if (data) {
         {/* ========================= Task Details Modal ========================= */}
 
         <EmployeeTaskDetails
-          task={selectedTask}
-          isOpen={isTaskDetailsOpen}
-          onClose={handleCloseTaskDetails}
-        />
+  task={selectedTask}
+  isOpen={isTaskDetailsOpen}
+  onClose={handleCloseTaskDetails}
+  onReview={handleReviewOverdueReason}
+  isReviewing={isReviewingOverdueReason}
+/>
 
       </div>
     </ProtectedRoute>

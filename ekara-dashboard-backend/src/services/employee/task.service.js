@@ -8,8 +8,15 @@ const ApiError = require("../../utils/ApiError");
 
 const {
     sequelize,
+    task: TaskModel,
+    task_assignment: TaskAssignmentModel,
 } = require("../../database/models");
-
+const {
+    notifyOverdueReasonSubmitted,
+} = require("../admin/taskInAppNotification.service");
+const {
+    sendOverdueReasonSubmittedEmails,
+} = require("../admin/taskNotification.service");
 const logger = require("../../utils/winston.util");
 
 /* =========================================================
@@ -20,6 +27,7 @@ const EMPLOYEE_ALLOWED_STATUS = [
     "TODO",
     "IN_PROGRESS",
     "IN_REVIEW",
+    "COMPLETED",
 ];
 
 const EMPLOYEE_ALLOWED_PROGRESS_MIN = 0;
@@ -141,6 +149,12 @@ const sanitizeTask = (taskData) => {
             if (sanitizedAssignment.assignedBy) {
                 sanitizedAssignment.assignedBy = sanitizeUser(
                     sanitizedAssignment.assignedBy
+                );
+            }
+
+            if (sanitizedAssignment.overdueReviewedBy) {
+                sanitizedAssignment.overdueReviewedBy = sanitizeUser(
+                    sanitizedAssignment.overdueReviewedBy
                 );
             }
 
@@ -302,6 +316,134 @@ const validateProgress = (progress) => {
     return normalizedProgress;
 };
 
+/**
+ * Validate overdue reason.
+ */
+const validateOverdueReason = (reason) => {
+    if (
+        typeof reason !== "string" ||
+        !reason.trim()
+    ) {
+        throw new ApiError(
+            400,
+            "Overdue reason is required."
+        );
+    }
+
+    const normalizedReason = reason.trim();
+
+    if (normalizedReason.length < 5) {
+        throw new ApiError(
+            400,
+            "Overdue reason must contain at least 5 characters."
+        );
+    }
+
+    if (normalizedReason.length > 5000) {
+        throw new ApiError(
+            400,
+            "Overdue reason cannot exceed 5000 characters."
+        );
+    }
+
+    return normalizedReason;
+};
+
+
+/* =========================================================
+   Overall Task Summary
+   ========================================================= */
+
+/**
+ * Recalculate parent task status and progress
+ * using all individual employee assignments.
+ */
+const recalculateTaskSummary = async (
+    taskId,
+    transaction
+) => {
+    const assignments = await TaskAssignmentModel.findAll({
+        where: {
+            task_id: taskId,
+        },
+        attributes: [
+            "id",
+            "status",
+            "progress",
+        ],
+        transaction,
+        raw: true,
+    });
+
+    if (!assignments.length) {
+        return;
+    }
+
+    const totalAssignments = assignments.length;
+
+    const totalProgress = assignments.reduce(
+        (sum, assignment) => {
+            return sum + Number(assignment.progress || 0);
+        },
+        0
+    );
+
+    const overallProgress = Math.round(
+        totalProgress / totalAssignments
+    );
+
+    const allCompleted = assignments.every(
+        (assignment) => assignment.status === "COMPLETED"
+    );
+
+    let overallStatus = "TODO";
+
+    if (allCompleted) {
+        overallStatus = "COMPLETED";
+    } else if (
+        assignments.some(
+            (assignment) => assignment.status === "OVERDUE"
+        )
+    ) {
+        overallStatus = "OVERDUE";
+    } else if (
+        assignments.some(
+            (assignment) => assignment.status === "IN_PROGRESS"
+        )
+    ) {
+        overallStatus = "IN_PROGRESS";
+    } else if (
+        assignments.some(
+            (assignment) => assignment.status === "IN_REVIEW"
+        )
+    ) {
+        overallStatus = "IN_REVIEW";
+    }
+
+    await TaskModel.update(
+        {
+            status: overallStatus,
+            progress: overallProgress,
+            completed_at:
+                overallStatus === "COMPLETED"
+                    ? new Date()
+                    : null,
+        },
+        {
+            where: {
+                id: taskId,
+            },
+            transaction,
+        }
+    );
+
+    return {
+        status: overallStatus,
+        progress: overallProgress,
+    };
+};
+
+
 /* =========================================================
    Get Employee Tasks
    ========================================================= */
@@ -377,100 +519,111 @@ const getTask = async (
     return sanitizeTask(task);
 };
 
+
 /* =========================================================
-   Update Task Status
+   Update Individual Assignment Status
    ========================================================= */
 
-/**
- * Employee can update only allowed task statuses.
- *
- * Employee cannot update:
- * - title
- * - description
- * - client
- * - assignments
- * - priority
- * - dates
- * - created_by
- * - updated_by
- */
 const updateTaskStatus = async (
     taskUuid,
     employeeId,
     status
 ) => {
-    const normalizedTaskUuid = validateTaskUuid(
-        taskUuid
-    );
-
-    const normalizedEmployeeId = validateEmployeeId(
-        employeeId
-    );
-
-    const normalizedStatus = validateEmployeeStatus(
-        status
-    );
+    const normalizedTaskUuid = validateTaskUuid(taskUuid);
+    const normalizedEmployeeId = validateEmployeeId(employeeId);
+    const normalizedStatus = validateEmployeeStatus(status);
 
     const transaction = await sequelize.transaction();
 
     try {
-        const task = await employeeTaskRepository.getEmployeeTaskDetails(
-            normalizedTaskUuid,
-            normalizedEmployeeId,
-            {
-                transaction,
-                lock: transaction.LOCK.UPDATE,
-            }
-        );
+        const taskData =
+            await employeeTaskRepository.getEmployeeTaskDetails(
+                normalizedTaskUuid,
+                normalizedEmployeeId,
+                {
+                    transaction,
+                    lock: transaction.LOCK.UPDATE,
+                }
+            );
 
-        if (!task) {
+        if (!taskData) {
             throw new ApiError(
                 404,
                 "Task not found or you are not assigned to this task."
             );
         }
 
-        const taskId = task.id;
+        const assignment = taskData.assignments?.[0];
 
-        const updateData = {
-            status: normalizedStatus,
-        };
-
-        /*
-         * If employee moves task to IN_REVIEW,
-         * progress should be at least 100.
-         *
-         * We do not automatically mark COMPLETED because
-         * employee is not allowed to complete the task here.
-         */
-        if (
-            normalizedStatus === "IN_REVIEW" &&
-            Number(task.progress || 0) < 100
-        ) {
-            updateData.progress = 100;
+        if (!assignment) {
+            throw new ApiError(
+                404,
+                "Employee task assignment not found."
+            );
         }
 
-        /*
-         * Employee status update should not set completed_at.
-         * COMPLETED is not allowed in employee status list.
-         */
-        updateData.completed_at = null;
+        const currentStatus = assignment.status;
 
-        await employeeTaskRepository.updateTaskStatus(
-            taskId,
-            normalizedStatus,
-            updateData,
-            {
-                transaction,
+        const allowedTransitions = {
+            TODO: ["IN_PROGRESS"],
+            IN_PROGRESS: ["IN_REVIEW"],
+            IN_REVIEW: ["COMPLETED"],
+            OVERDUE: ["IN_PROGRESS", "IN_REVIEW", "COMPLETED"],
+            COMPLETED: [],
+        };
+
+        if (
+            currentStatus !== normalizedStatus &&
+            !allowedTransitions[currentStatus]?.includes(normalizedStatus)
+        ) {
+            throw new ApiError(
+                400,
+                `Status cannot be changed from ${currentStatus} to ${normalizedStatus}.`
+            );
+        }
+
+        const updateData = {};
+
+        if (normalizedStatus === "COMPLETED") {
+            updateData.progress = 100;
+            updateData.completed_at = new Date();
+        } else {
+            updateData.completed_at = null;
+
+            if (normalizedStatus === "IN_REVIEW") {
+                updateData.progress = 100;
             }
+        }
+
+        const updatedCount =
+            await employeeTaskRepository.updateTaskStatus(
+                assignment.id,
+                normalizedStatus,
+                updateData,
+                {
+                    transaction,
+                }
+            );
+
+        if (!updatedCount) {
+            throw new ApiError(
+                500,
+                "Failed to update employee task status."
+            );
+        }
+
+        await recalculateTaskSummary(
+            taskData.id,
+            transaction
         );
 
         await transaction.commit();
 
-        const updatedTask = await employeeTaskRepository.getEmployeeTaskDetails(
-            normalizedTaskUuid,
-            normalizedEmployeeId
-        );
+        const updatedTask =
+            await employeeTaskRepository.getEmployeeTaskDetails(
+                normalizedTaskUuid,
+                normalizedEmployeeId
+            );
 
         return sanitizeTask(updatedTask);
     } catch (error) {
@@ -489,17 +642,145 @@ const updateTaskStatus = async (
     }
 };
 
+
+
 /* =========================================================
-   Update Task Progress
+   Update Individual Assignment Progress
    ========================================================= */
 
-/**
- * Employee can update progress of assigned task.
- */
 const updateTaskProgress = async (
     taskUuid,
     employeeId,
     progress
+) => {
+    const normalizedTaskUuid = validateTaskUuid(taskUuid);
+    const normalizedEmployeeId = validateEmployeeId(employeeId);
+    const normalizedProgress = validateProgress(progress);
+
+    const transaction = await sequelize.transaction();
+
+    try {
+        const taskData =
+            await employeeTaskRepository.getEmployeeTaskDetails(
+                normalizedTaskUuid,
+                normalizedEmployeeId,
+                {
+                    transaction,
+                    lock: transaction.LOCK.UPDATE,
+                }
+            );
+
+        if (!taskData) {
+            throw new ApiError(
+                404,
+                "Task not found or you are not assigned to this task."
+            );
+        }
+
+        const assignment = taskData.assignments?.[0];
+
+        if (!assignment) {
+            throw new ApiError(
+                404,
+                "Employee task assignment not found."
+            );
+        }
+
+        if (
+            !["IN_PROGRESS", "OVERDUE"].includes(assignment.status)
+        ) {
+            throw new ApiError(
+                400,
+                "Progress can only be updated while your assignment is IN_PROGRESS or OVERDUE."
+            );
+        }
+
+        if (
+            normalizedProgress < Number(assignment.progress || 0)
+        ) {
+            throw new ApiError(
+                400,
+                "Task progress cannot be decreased."
+            );
+        }
+
+        const nextStatus =
+            normalizedProgress === 100
+                ? "IN_REVIEW"
+                : assignment.status;
+
+        const updateData = {
+            progress: normalizedProgress,
+        };
+
+        if (normalizedProgress === 100) {
+            updateData.status = nextStatus;
+            updateData.completed_at = null;
+        }
+
+        const updatedCount =
+            normalizedProgress === 100
+                ? await employeeTaskRepository.updateTaskStatus(
+                    assignment.id,
+                    nextStatus,
+                    updateData,
+                    {
+                        transaction,
+                    }
+                )
+                : await employeeTaskRepository.updateTaskProgress(
+                    assignment.id,
+                    normalizedProgress,
+                    {
+                        transaction,
+                    }
+                );
+
+        if (!updatedCount) {
+            throw new ApiError(
+                500,
+                "Failed to update employee task progress."
+            );
+        }
+
+        await recalculateTaskSummary(
+            taskData.id,
+            transaction
+        );
+
+        await transaction.commit();
+
+        const updatedTask =
+            await employeeTaskRepository.getEmployeeTaskDetails(
+                normalizedTaskUuid,
+                normalizedEmployeeId
+            );
+
+        return sanitizeTask(updatedTask);
+    } catch (error) {
+        if (!transaction.finished) {
+            await transaction.rollback();
+        }
+
+        logger.error("Employee task progress update failed", {
+            taskUuid: normalizedTaskUuid,
+            employeeId: normalizedEmployeeId,
+            progress: normalizedProgress,
+            error: error.message,
+        });
+
+        throw error;
+    }
+};
+
+
+/**
+ * Employee submits overdue reason for assigned task.
+ */
+const submitOverdueReason = async (
+    taskUuid,
+    employeeId,
+    reason
 ) => {
     const normalizedTaskUuid = validateTaskUuid(
         taskUuid
@@ -509,8 +790,8 @@ const updateTaskProgress = async (
         employeeId
     );
 
-    const normalizedProgress = validateProgress(
-        progress
+    const normalizedReason = validateOverdueReason(
+        reason
     );
 
     const transaction = await sequelize.transaction();
@@ -532,46 +813,103 @@ const updateTaskProgress = async (
             );
         }
 
-        const updateData = {
-            progress: normalizedProgress,
-        };
+        const assignment = task.assignments?.[0];
 
-        /*
-         * Employee progress 100 means work is ready for review.
-         * We do not automatically set COMPLETED.
-         */
-        if (
-            normalizedProgress === 100 &&
-            task.status !== "COMPLETED"
-        ) {
-            updateData.status = "IN_REVIEW";
+        if (!assignment) {
+            throw new ApiError(
+                404,
+                "Employee task assignment not found."
+            );
         }
 
-        await employeeTaskRepository.updateTask(
-            task.id,
-            updateData,
-            {
-                transaction,
+        if (assignment.status !== "OVERDUE") {
+            throw new ApiError(
+                400,
+                "Overdue reason can only be submitted for your overdue assignment."
+            );
+        }
+
+        /*
+         * Already pending for review.
+         */
+        if (
+            assignment.overdue_review_status === "PENDING"
+        ) {
+            throw new ApiError(
+                409,
+                "Your overdue reason is already pending for admin review."
+            );
+        }
+
+        /*
+         * Already approved by admin.
+         */
+        if (
+            assignment.overdue_review_status === "VALID"
+        ) {
+            throw new ApiError(
+                409,
+                "Your overdue reason has already been approved."
+            );
+        }
+
+        /*
+         * INVALID or NULL allows submission.
+         * Previous review information is reset by repository.
+         */
+        const updatedCount =
+            await employeeTaskRepository.submitOverdueReason(
+                assignment.id,
+                normalizedReason,
+                new Date(),
+                {
+                    transaction,
+                }
+            );
+
+        if (!updatedCount) {
+            throw new ApiError(
+                500,
+                "Failed to submit overdue reason."
+            );
+        }
+
+            await transaction.commit();
+
+            const updatedTask =
+                await employeeTaskRepository.getEmployeeTaskDetails(
+                    normalizedTaskUuid,
+                    normalizedEmployeeId
+                );
+
+            const submittedAssignment =
+                updatedTask?.assignments?.[0];
+
+            if (submittedAssignment) {
+                await Promise.allSettled([
+                    // Email notification to active admins
+                    sendOverdueReasonSubmittedEmails(
+                        updatedTask,
+                        submittedAssignment
+                    ),
+
+                    // In-app notification to active admins
+                    notifyOverdueReasonSubmitted(
+                        updatedTask,
+                        submittedAssignment
+                    ),
+                ]);
             }
-        );
 
-        await transaction.commit();
-
-        const updatedTask = await employeeTaskRepository.getEmployeeTaskDetails(
-            normalizedTaskUuid,
-            normalizedEmployeeId
-        );
-
-        return sanitizeTask(updatedTask);
+            return sanitizeTask(updatedTask);
     } catch (error) {
         if (!transaction.finished) {
             await transaction.rollback();
         }
 
-        logger.error("Employee task progress update failed", {
+        logger.error("Employee overdue reason submission failed", {
             taskUuid: normalizedTaskUuid,
             employeeId: normalizedEmployeeId,
-            progress: normalizedProgress,
             error: error.message,
         });
 
@@ -642,7 +980,6 @@ const countTaskMessages = async (
 /* =========================================================
    Export
    ========================================================= */
-
 module.exports = {
     EMPLOYEE_ALLOWED_STATUS,
 
@@ -651,6 +988,7 @@ module.exports = {
 
     updateTaskStatus,
     updateTaskProgress,
+    submitOverdueReason,
 
     getLatestTaskMessage,
     countTaskMessages,
@@ -660,5 +998,7 @@ module.exports = {
 
     validateEmployeeId,
     validateTaskUuid,
+    validateOverdueReason,
     getAssignedEmployeeTask,
+        recalculateTaskSummary,
 };

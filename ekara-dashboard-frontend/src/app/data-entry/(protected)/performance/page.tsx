@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -6,6 +5,18 @@ import {
   useEffect,
   useState,
 } from "react";
+
+import {
+  RefreshCw,
+  ChartNoAxesCombined,
+} from "lucide-react";
+
+import {
+  motion,
+  type Variants,
+} from "framer-motion";
+
+import { Poppins } from "next/font/google";
 
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import DataEntryNavbar from "@/src/components/data-entry/DataEntryNavbar";
@@ -16,6 +27,8 @@ import DataEntryPerformanceDailyLeadsChart from "@/src/components/data-entry/cli
 
 import DataEntryPerformanceSkeleton from "@/src/components/data-entry/client-performance/DataEntryPerformanceSkeleton";
 
+import DataEntryPerformanceMonthlyComparisonChart from "@/src/components/data-entry/client-performance/DataEntryPerformanceMonthlyComparisonChart";
+
 import useDataEntryPerformance from "@/src/hooks/dataEntry/useDataEntryPerformance";
 
 import {
@@ -23,10 +36,73 @@ import {
   ClientPerformanceServiceName,
 } from "@/src/types/admin/clientPerformance.types";
 
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut",
+    },
+  },
+};
+
+/* =========================================================
+   COMPONENT
+========================================================= */
+
 export default function DataEntryPerformancePage() {
-  /* -------------------------------------------------------------------------- */
-  /* STATE                                                                      */
-  /* -------------------------------------------------------------------------- */
+  /* =======================================================
+     STATE
+  ======================================================= */
 
   const [dashboardData, setDashboardData] =
     useState<ClientPerformanceDashboardData | null>(null);
@@ -37,18 +113,18 @@ export default function DataEntryPerformancePage() {
   const [hasLoadedDashboard, setHasLoadedDashboard] =
     useState(false);
 
-  /* -------------------------------------------------------------------------- */
-  /* HOOK                                                                       */
-  /* -------------------------------------------------------------------------- */
+  /* =======================================================
+     HOOK
+  ======================================================= */
 
   const {
     getDashboardPerformance,
     clearError,
   } = useDataEntryPerformance();
 
-  /* -------------------------------------------------------------------------- */
-  /* LOAD DASHBOARD                                                             */
-  /* -------------------------------------------------------------------------- */
+  /* =======================================================
+     LOAD DASHBOARD
+  ======================================================= */
 
   const loadDashboard = useCallback(async () => {
     const data = await getDashboardPerformance({
@@ -65,17 +141,17 @@ export default function DataEntryPerformancePage() {
     serviceName,
   ]);
 
-  /* -------------------------------------------------------------------------- */
-  /* INITIAL / FILTER LOAD                                                      */
-  /* -------------------------------------------------------------------------- */
+  /* =======================================================
+     INITIAL / FILTER LOAD
+  ======================================================= */
 
   useEffect(() => {
-    loadDashboard();
+    void loadDashboard();
   }, [loadDashboard]);
 
-  /* -------------------------------------------------------------------------- */
-  /* REFRESH                                                                    */
-  /* -------------------------------------------------------------------------- */
+  /* =======================================================
+     REFRESH
+  ======================================================= */
 
   const handleRefresh = useCallback(async () => {
     clearError();
@@ -87,91 +163,181 @@ export default function DataEntryPerformancePage() {
     loadDashboard,
   ]);
 
-  /* -------------------------------------------------------------------------- */
-  /* RENDER                                                                     */
-  /* -------------------------------------------------------------------------- */
+  /* =======================================================
+     LOADING STATE
+  ======================================================= */
+
+  const isLoading = !hasLoadedDashboard;
+
+  /* =======================================================
+     RENDER
+  ======================================================= */
 
   return (
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
-      <div className="min-h-screen bg-slate-50">
+      <div
+        className={`${poppins.className} min-h-screen bg-[#F8FAFF] lg:pl-[72px]`}
+      >
+        {/* NAVBAR */}
+
         <DataEntryNavbar />
 
-        <main className="w-full">
-          <div className="mx-auto w-full max-w-[1700px] px-4 py-6 sm:px-5 lg:px-6 xl:px-8">
+        {/* HEADER */}
 
-            {/* Header */}
-            <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h1 className="text-2xl font-bold tracking-tight text-slate-950">
+        <motion.header
+          variants={headerVariants}
+          initial="hidden"
+          animate="visible"
+          className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
+        >
+          {/* BACKGROUND DECORATION */}
+
+          <div className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-indigo-50/70 blur-3xl" />
+
+          <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            {/* PAGE TITLE */}
+
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                <ChartNoAxesCombined
+                  size={21}
+                  strokeWidth={1.8}
+                />
+              </div>
+
+              <div className="min-w-0">
+                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                   Performance
                 </h1>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Overview of agency performance and daily leads.
+                <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                  Monitor agency performance, daily leads and monthly growth.
                 </p>
               </div>
-
-              <button
-                type="button"
-                onClick={handleRefresh}
-                disabled={!hasLoadedDashboard}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M20 7v5h-5" />
-                  <path d="M4 17v-5h5" />
-                  <path d="M5.64 9A8 8 0 0 1 19 7l1 5" />
-                  <path d="M18.36 15A8 8 0 0 1 5 17l-1-5" />
-                </svg>
-
-                Refresh
-              </button>
             </div>
 
-            {/* Dashboard */}
-            {!hasLoadedDashboard ? (
-              <DataEntryPerformanceSkeleton />
-            ) : dashboardData ? (
-              <div className="space-y-5">
+            {/* REFRESH BUTTON */}
 
-                {/* Dashboard Stats */}
+            <button
+              type="button"
+              onClick={() => {
+                void handleRefresh();
+              }}
+              disabled={isLoading}
+              className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+            >
+              <RefreshCw
+                size={15}
+                strokeWidth={2}
+                className={isLoading ? "animate-spin" : ""}
+              />
+
+              <span>
+                {isLoading ? "Refreshing..." : "Refresh"}
+              </span>
+            </button>
+          </div>
+        </motion.header>
+
+        {/* MAIN CONTENT */}
+
+        <main className="w-full px-4 pb-8 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pt-7">
+          {isLoading ? (
+            <DataEntryPerformanceSkeleton />
+          ) : dashboardData ? (
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="w-full space-y-5 lg:space-y-6"
+            >
+              {/* DASHBOARD STATS */}
+
+              <motion.div variants={itemVariants}>
                 <DataEntryPerformanceDashboardStats
                   stats={dashboardData.stats}
                 />
+              </motion.div>
 
-                {/* Daily Leads Chart */}
+              {/* DAILY LEADS CHART */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{
+                  y: -2,
+                }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
                 <DataEntryPerformanceDailyLeadsChart
                   dailyLeads={dashboardData.dailyLeads}
                 />
+              </motion.div>
 
+              {/* MONTHLY COMPARISON CHART */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{
+                  y: -2,
+                }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <DataEntryPerformanceMonthlyComparisonChart
+                  data={dashboardData.monthlyComparison}
+                />
+              </motion.div>
+            </motion.div>
+          ) : (
+            /* ERROR STATE */
+
+            <motion.div
+              initial={{
+                opacity: 0,
+                y: 15,
+              }}
+              animate={{
+                opacity: 1,
+                y: 0,
+              }}
+              transition={{
+                duration: 0.4,
+                ease: "easeOut",
+              }}
+              className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center shadow-sm"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50 text-red-500">
+                <ChartNoAxesCombined size={25} />
               </div>
-            ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white px-5 py-12 text-center">
-                <p className="text-sm font-medium text-slate-700">
-                  Unable to load performance dashboard.
-                </p>
 
-                <button
-                  type="button"
-                  onClick={handleRefresh}
-                  className="mt-4 rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800"
-                >
-                  Try Again
-                </button>
-              </div>
-            )}
+              <h2 className="mt-4 text-sm font-bold text-slate-800">
+                Unable to load performance dashboard
+              </h2>
 
-          </div>
+              <p className="mt-2 max-w-sm text-xs leading-5 text-slate-500">
+                Something went wrong while loading performance data. Please try again.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  void handleRefresh();
+                }}
+                className="mt-5 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2E3192] px-5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-indigo-800 hover:shadow-md active:scale-95"
+              >
+                <RefreshCw size={14} />
+
+                Try Again
+              </button>
+            </motion.div>
+          )}
         </main>
       </div>
     </ProtectedRoute>

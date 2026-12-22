@@ -21,6 +21,8 @@ const adminTeamService = require("./admin/team.service");
 const adminEmployeeTaskService = require("./admin/employeeTask.service");
 const adminEmployeePerformanceService = require("./admin/employeePerformance.service");
 const adminSocialCalendarLiveService = require("./admin/socialCalendarLive.service");
+const adminAttendanceService = require("./admin/attendance.service");
+const monthlyFacebookReviewService = require("./admin/MonthlyFacebookReview.service");
 
 // client service
 const clientmetaadsPerformanceService = require("./client/metaadsPerformance.service");
@@ -31,6 +33,7 @@ const clientSocialCalendarService = require("./client/socialCalendar.service");
 const clientDashboardService = require("./client/dashboard.service");
 const clientSettingsService = require("./client/settings.service");
 const clientNotificationService = require("./client/notification.service");
+const clientMonthlyFacebookReviewService = require("./client/clientMonthlyFacebookReview.service");
 
 // employee service
 const employeeSettingsService = require("./employee/settings.service");
@@ -42,6 +45,8 @@ const employeeMyTaskService = require("./employee/employeeTask.service");
 const employeePerformanceService = require("./employee/employeePerformance.service");
 const employeeSocialCalendarLiveService = require("./employee/socialCalendarLive.service");
 const employeeNotificationService = require("./employee/notification.service");
+const employeeLeaveService = require("./employee/employeeLeave.service");
+const employeeAttendanceService = require("./employee/attendance.service");
 
 // data entry service
 const dataEntrySettingsService = require("./dataEntry/settings.service");
@@ -72,6 +77,8 @@ module.exports = {
     adminEmployeeTaskService:require("./admin/employeeTask.service"),
     adminEmployeePerformanceService:require("./admin/employeePerformance.service"),
     adminSocialCalendarLiveService:require("./admin/socialCalendarLive.service"),
+    adminAttendanceService:require("./admin/attendance.service"),
+    monthlyFacebookReviewService:require("./admin/MonthlyFacebookReview.service"),
 
     // client service
     clientmetaadsPerformanceService:require('./client/metaadsPerformance.service'),
@@ -82,6 +89,7 @@ module.exports = {
     clientDashboardService:require('./client/dashboard.service'),
     clientSettingsService:require('./client/settings.service'),
     clientNotificationService:require('./client/notification.service'),
+    clientMonthlyFacebookReviewService:require('./client/clientMonthlyFacebookReview.service'),
 
     // employee service
     employeeSettingsService:require('./employee/settings.service'),
@@ -93,6 +101,8 @@ module.exports = {
     employeePerformanceService:require("./employee/employeePerformance.service"),
     employeeSocialCalendarLiveService:require("./employee/socialCalendarLive.service"),
     employeeNotificationService:require("./employee/notification.service"),
+    employeeLeaveService:require("./employee/employeeLeave.service"),
+    employeeAttendanceService:require("./employee/attendance.service"),
 
     // data entry service
     dataEntrySettingsService:require("./dataEntry/settings.service"),

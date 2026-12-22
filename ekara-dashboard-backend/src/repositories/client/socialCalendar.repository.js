@@ -5,6 +5,8 @@ const { Op } = require("sequelize");
 
 const {
     social_calendar_post,
+    social_calendar_post_media,
+    client_social_account,
     user,
 } = require("../../database/models");
 
@@ -56,6 +58,7 @@ const getClientSocialCalendarPosts = async ({
             "id",
             "uuid",
             "client_id",
+            "social_account_id",
             "post_date",
             "platform",
             "status",
@@ -65,6 +68,46 @@ const getClientSocialCalendarPosts = async ({
             "published_at",
             "createdAt",
             "updatedAt",
+        ],
+
+        include: [
+            {
+                model: social_calendar_post_media,
+                as: "media",
+                attributes: [
+                    "id",
+                    "uuid",
+                    "social_calendar_post_id",
+                    "media_type",
+                    "file_url",
+                    "mime_type",
+                    "file_size",
+                    "sort_order",
+                ],
+                required: false,
+                separate: true,
+                order: [
+                    ["sort_order", "ASC"],
+                    ["id", "ASC"],
+                ],
+            },
+            {
+                model: client_social_account,
+                as: "socialAccount",
+                attributes: [
+                    "id",
+                    "uuid",
+                    "client_id",
+                    "platform",
+                    "username",
+                    "display_name",
+                    "profile_url",
+                    "profile_picture_url",
+                    "status",
+                    "is_primary",
+                ],
+                required: false,
+            }
         ],
 
         order: [
@@ -81,10 +124,6 @@ const approveClientSocialCalendarPost = async ({
     client_id,
     uuid,
 }) => {
-    /* =========================================================
-       FIND CLIENT POST
-    ========================================================= */
-
     const post = await social_calendar_post.findOne({
         where: {
             uuid,
@@ -106,20 +145,12 @@ const approveClientSocialCalendarPost = async ({
         };
     }
 
-    /* =========================================================
-       CHECK CURRENT STATUS
-    ========================================================= */
-
     if (post.status !== "draft") {
         return {
             outcome: "INVALID_STATUS",
             currentStatus: post.status,
         };
     }
-
-    /* =========================================================
-       ATOMIC STATUS UPDATE
-    ========================================================= */
 
     const [updatedRows] =
         await social_calendar_post.update(
@@ -153,10 +184,6 @@ const approveClientSocialCalendarPost = async ({
         };
     }
 
-    /* =========================================================
-       FETCH UPDATED POST WITH CREATOR DETAILS
-    ========================================================= */
-
     const updatedPost =
         await social_calendar_post.findOne({
             where: {
@@ -168,6 +195,7 @@ const approveClientSocialCalendarPost = async ({
                 "id",
                 "uuid",
                 "client_id",
+                "social_account_id",
                 "created_by",
                 "post_date",
                 "platform",
@@ -189,6 +217,43 @@ const approveClientSocialCalendarPost = async ({
                         "first_name",
                         "last_name",
                         "email",
+                    ],
+                    required: false,
+                },
+                {
+                    model: social_calendar_post_media,
+                    as: "media",
+                    attributes: [
+                        "id",
+                        "uuid",
+                        "social_calendar_post_id",
+                        "media_type",
+                        "file_url",
+                        "mime_type",
+                        "file_size",
+                        "sort_order",
+                    ],
+                    required: false,
+                    separate: true,
+                    order: [
+                        ["sort_order", "ASC"],
+                        ["id", "ASC"],
+                    ],
+                },
+                {
+                    model: client_social_account,
+                    as: "socialAccount",
+                    attributes: [
+                        "id",
+                        "uuid",
+                        "client_id",
+                        "platform",
+                        "username",
+                        "display_name",
+                        "profile_url",
+                        "profile_picture_url",
+                        "status",
+                        "is_primary",
                     ],
                     required: false,
                 },

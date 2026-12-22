@@ -67,6 +67,24 @@ const getAuthenticatedEmployeeId = async (req) => {
 
     return employeeRecord?.id || null;
 };
+
+/**
+ * Resolve users.id from logged-in account.
+ *
+ * req.user.id belongs to users table.
+ */
+const getAuthenticatedUserId = (req) => {
+    const userId = Number(req.user?.id);
+
+    if (
+        !Number.isInteger(userId) ||
+        userId <= 0
+    ) {
+        return null;
+    }
+
+    return userId;
+};
 /* ========================= Task Messages ========================= */
 
 /**
@@ -117,24 +135,27 @@ const createMessage = asyncHandler(
             );
         }
 
-        const employeeId =
-            await getAuthenticatedEmployeeId(req);
+const employeeId =
+    await getAuthenticatedEmployeeId(req);
 
-        if (!employeeId) {
-            return ResponseHelper.error(
-                res,
-                "Employee profile not found or inactive.",
-                null,
-                403
-            );
-        }
+const userId = getAuthenticatedUserId(req);
 
-        const message =
-            await employeeTaskMessageService.createMessage(
-                uuidValue.uuid,
-                employeeId,
-                payload
-            );
+if (!employeeId || !userId) {
+    return ResponseHelper.error(
+        res,
+        "Employee profile or authenticated user not found or inactive.",
+        null,
+        403
+    );
+}
+
+const message =
+    await employeeTaskMessageService.createMessage(
+        uuidValue.uuid,
+        employeeId,
+        userId,
+        payload
+    );
 
         return ResponseHelper.success(
             res,
@@ -481,25 +502,28 @@ const updateMessage = asyncHandler(
             );
         }
 
-        const employeeId =
-            await getAuthenticatedEmployeeId(req);
+const employeeId =
+    await getAuthenticatedEmployeeId(req);
 
-        if (!employeeId) {
-            return ResponseHelper.error(
-                res,
-                "Employee profile not found or inactive.",
-                null,
-                403
-            );
-        }
+const userId = getAuthenticatedUserId(req);
 
-        const message =
-            await employeeTaskMessageService.updateMessage(
-                uuidValue.uuid,
-                uuidValue.message_uuid,
-                employeeId,
-                payload
-            );
+if (!employeeId || !userId) {
+    return ResponseHelper.error(
+        res,
+        "Employee profile or authenticated user not found or inactive.",
+        null,
+        403
+    );
+}
+
+const message =
+    await employeeTaskMessageService.updateMessage(
+        uuidValue.uuid,
+        uuidValue.message_uuid,
+        employeeId,
+        userId,
+        payload
+    );
 
         return ResponseHelper.success(
             res,
@@ -535,23 +559,26 @@ const deleteMessage = asyncHandler(
             );
         }
 
-        const employeeId =
-            await getAuthenticatedEmployeeId(req);
+const employeeId =
+    await getAuthenticatedEmployeeId(req);
 
-        if (!employeeId) {
-            return ResponseHelper.error(
-                res,
-                "Employee profile not found or inactive.",
-                null,
-                403
-            );
-        }
+const userId = getAuthenticatedUserId(req);
 
-        await employeeTaskMessageService.deleteMessage(
-            value.uuid,
-            value.message_uuid,
-            employeeId
-        );
+if (!employeeId || !userId) {
+    return ResponseHelper.error(
+        res,
+        "Employee profile or authenticated user not found or inactive.",
+        null,
+        403
+    );
+}
+
+await employeeTaskMessageService.deleteMessage(
+    value.uuid,
+    value.message_uuid,
+    employeeId,
+    userId
+);
 
         return ResponseHelper.success(
             res,

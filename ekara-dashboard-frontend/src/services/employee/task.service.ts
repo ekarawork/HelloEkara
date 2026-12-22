@@ -14,6 +14,7 @@ import {
   TaskMessageUpdatePayload,
   TaskProgressUpdatePayload,
   TaskStatusUpdatePayload,
+  OverdueReasonSubmitPayload,
 } from "@/src/types/employee/task.types";
 
 /* =========================================================
@@ -106,6 +107,31 @@ const updateTaskProgress = async (
     throw new Error(
       response.message ||
         "Task progress update failed."
+    );
+  }
+
+  return response.data;
+};
+
+/* ========================= Submit Overdue Reason ========================= */
+
+const submitOverdueReason = async (
+  taskUuid: string,
+  payload: OverdueReasonSubmitPayload
+): Promise<Task> => {
+  const response =
+    await taskApi.submitOverdueReason(
+      taskUuid,
+      payload
+    );
+
+  if (
+    !response.success ||
+    !response.data
+  ) {
+    throw new Error(
+      response.message ||
+        "Failed to submit overdue reason."
     );
   }
 
@@ -613,6 +639,7 @@ export const taskService = {
   getTask,
   updateTaskStatus,
   updateTaskProgress,
+    submitOverdueReason,
 
   createMessage,
   getMessages,

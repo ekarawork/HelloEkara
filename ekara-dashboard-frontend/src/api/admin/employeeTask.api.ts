@@ -5,6 +5,8 @@ import {
   EmployeeTaskListQuery,
   GetEmployeeTasksResponse,
   GetEmployeeTaskResponse,
+  ReviewEmployeeTaskOverdueReasonPayload,
+  ReviewEmployeeTaskOverdueReasonResponse,
 } from "@/src/types/admin/employeeTask.types";
 
 /* ========================= Get Employee Tasks ========================= */
@@ -36,9 +38,25 @@ const getEmployeeTask = async (
   return response.data;
 };
 
+/* ========================= Review Employee Task Overdue Reason ========================= */
+
+const reviewEmployeeTaskOverdueReason = async (
+  uuid: string,
+  payload: ReviewEmployeeTaskOverdueReasonPayload
+): Promise<ReviewEmployeeTaskOverdueReasonResponse> => {
+  const response =
+    await axiosInstance.patch<ReviewEmployeeTaskOverdueReasonResponse>(
+      `/admin/employee-task/overdue-reasons/${uuid}/review`,
+      payload
+    );
+
+  return response.data;
+};
+
 /* ========================= Export ========================= */
 
 export const employeeTaskApi = {
   getEmployeeTasks,
   getEmployeeTask,
+  reviewEmployeeTaskOverdueReason,
 };

@@ -104,7 +104,7 @@ const SocialCalendarToolbar = ({
           Add Post
         </button>
 
-        {/* ADD LIVE */}
+        {/* ADS LIVE */}
 
         <button
           type="button"
@@ -116,7 +116,7 @@ const SocialCalendarToolbar = ({
             strokeWidth={2}
           />
 
-          Add Live
+          Ads Live
         </button>
 
       </div>

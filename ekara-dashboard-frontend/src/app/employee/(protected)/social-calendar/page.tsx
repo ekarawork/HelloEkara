@@ -14,6 +14,7 @@ import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
 import SocialCalendarToolbar from "@/src/components/employee/social-calendar/SocialCalendarToolbar";
 import SocialCalendarFilters from "@/src/components/employee/social-calendar/SocialCalendarFilters";
 import SocialCalendarCalendar from "@/src/components/employee/social-calendar/SocialCalendarCalendar";
+import SocialCalendarLiveForm from "@/src/components/employee/social-calendar/SocialCalendarLiveForm";
 
 import useSocialCalendarLive from "@/src/hooks/employee/useSocialCalendarLive";
 
@@ -21,11 +22,9 @@ import type {
   EmployeeSocialCalendarLive,
   SocialCalendarLivePlatform,
   SocialCalendarLiveStatus,
+  CreateEmployeeSocialCalendarLivePayload,
+  UpdateEmployeeSocialCalendarLivePayload,
 } from "@/src/types/employee/socialCalendarLive.types";
-
-/* =========================================================
-   HELPERS
-========================================================= */
 
 const getMonthStart = (date: Date): string => {
   const year = date.getFullYear();
@@ -53,14 +52,7 @@ const getMonthEnd = (date: Date): string => {
   )}-${String(lastDay).padStart(2, "0")}`;
 };
 
-/* =========================================================
-   PAGE
-========================================================= */
-
 export default function EmployeeSocialCalendarPage() {
-  /* =======================================================
-     STATE
-  ======================================================= */
 
   const [currentDate, setCurrentDate] =
     useState<Date>(new Date());
@@ -81,25 +73,29 @@ export default function EmployeeSocialCalendarPage() {
   const [isDetailsOpen, setIsDetailsOpen] =
     useState(false);
 
-  /* =======================================================
-     HOOK
-  ======================================================= */
+  const [isLiveFormOpen, setIsLiveFormOpen] =
+    useState(false);
+
+  const [editingLive, setEditingLive] =
+    useState<EmployeeSocialCalendarLive | null>(null);
 
   const {
     getSocialCalendarLiveDashboard,
     getSocialCalendarLive,
+    createSocialCalendarLive,
+    updateSocialCalendarLive,
     updateSocialCalendarLiveStatus,
+
     isLoading,
     isDetailsLoading,
     isUpdating,
+    isCreating,
+    isEditing,
+
     updatingLiveUuid,
     error,
     clearError,
   } = useSocialCalendarLive();
-
-  /* =======================================================
-     MONTH RANGE
-  ======================================================= */
 
   const monthRange = useMemo(() => {
     return {
@@ -107,10 +103,6 @@ export default function EmployeeSocialCalendarPage() {
       endDate: getMonthEnd(currentDate),
     };
   }, [currentDate]);
-
-  /* =======================================================
-     LOAD CALENDAR DATA
-  ======================================================= */
 
   const loadCalendarData = useCallback(
     async () => {
@@ -137,17 +129,9 @@ export default function EmployeeSocialCalendarPage() {
     ]
   );
 
-  /* =======================================================
-     INITIAL / FILTER / MONTH FETCH
-  ======================================================= */
-
   useEffect(() => {
     void loadCalendarData();
   }, [loadCalendarData]);
-
-  /* =======================================================
-     MONTH NAVIGATION
-  ======================================================= */
 
   const handlePreviousMonth = useCallback(() => {
     clearError();
@@ -178,17 +162,9 @@ export default function EmployeeSocialCalendarPage() {
     setCurrentDate(new Date());
   }, [clearError]);
 
-  /* =======================================================
-     REFRESH
-  ======================================================= */
-
   const handleRefresh = useCallback(() => {
     void loadCalendarData();
   }, [loadCalendarData]);
-
-  /* =======================================================
-     FILTERS
-  ======================================================= */
 
   const handlePlatformChange = useCallback(
     (value: SocialCalendarLivePlatform | "") => {
@@ -216,10 +192,6 @@ export default function EmployeeSocialCalendarPage() {
   const hasActiveFilters =
     Boolean(platform) || Boolean(status);
 
-  /* =======================================================
-     LIVE DETAILS
-  ======================================================= */
-
   const handleViewLive = useCallback(
     async (live: EmployeeSocialCalendarLive) => {
       setSelectedLive(live);
@@ -241,9 +213,92 @@ export default function EmployeeSocialCalendarPage() {
     setSelectedLive(null);
   }, []);
 
-  /* =======================================================
-     UPDATE LIVE STATUS
-  ======================================================= */
+  const handleOpenCreateLive = useCallback(() => {
+    clearError();
+
+    setEditingLive(null);
+    setIsLiveFormOpen(true);
+  }, [clearError]);
+
+  const handleOpenEditLive = useCallback(
+    (live: EmployeeSocialCalendarLive) => {
+      clearError();
+
+      setEditingLive(live);
+      setIsDetailsOpen(false);
+      setSelectedLive(null);
+      setIsLiveFormOpen(true);
+    },
+    [clearError]
+  );
+
+  const handleCloseLiveForm = useCallback(() => {
+    setIsLiveFormOpen(false);
+    setEditingLive(null);
+    clearError();
+  }, [clearError]);
+
+  const handleCreateLive = useCallback(
+    async (
+      payload: CreateEmployeeSocialCalendarLivePayload
+    ) => {
+      const createdLive =
+        await createSocialCalendarLive(payload);
+
+      if (!createdLive) {
+        return;
+      }
+
+      setIsLiveFormOpen(false);
+      setEditingLive(null);
+
+      await loadCalendarData();
+    },
+    [
+      createSocialCalendarLive,
+      loadCalendarData,
+    ]
+  );
+
+  const handleEditLive = useCallback(
+    async (
+      payload: UpdateEmployeeSocialCalendarLivePayload
+    ) => {
+      if (!editingLive) {
+        return;
+      }
+
+      const updatedLive =
+        await updateSocialCalendarLive(
+          editingLive.uuid,
+          payload
+        );
+
+      if (!updatedLive) {
+        return;
+      }
+
+      setLives((previousLives) =>
+        previousLives.map((live) =>
+          live.uuid === updatedLive.uuid
+            ? updatedLive
+            : live
+        )
+      );
+
+      setSelectedLive(updatedLive);
+
+      setIsLiveFormOpen(false);
+      setEditingLive(null);
+
+      await loadCalendarData();
+    },
+    [
+      editingLive,
+      updateSocialCalendarLive,
+      loadCalendarData,
+    ]
+  );
 
   const handleUpdateLiveStatus = useCallback(
     async (
@@ -284,28 +339,27 @@ export default function EmployeeSocialCalendarPage() {
     ]
   );
 
-  /* =======================================================
-     RENDER
-  ======================================================= */
-
   return (
     <ProtectedRoute allowedRoles={["EMPLOYEE"]}>
       <div className="min-h-screen bg-slate-50">
         <EmployeeNavbar />
 
         <main className="w-full bg-slate-50">
+
           {/* ========================= HEADER ========================= */}
 
           <header className="w-full px-4 pt-5 sm:px-5 lg:px-6 lg:pt-6">
             <div className="flex flex-col gap-1">
+
               <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
                 Social Calendar
               </h1>
 
               <p className="text-xs text-slate-500 sm:text-sm">
                 View your assigned social media schedule
-                and manage live post statuses.
+                and manage live post activities.
               </p>
+
             </div>
           </header>
 
@@ -318,9 +372,10 @@ export default function EmployeeSocialCalendarPage() {
 
               {error && !isLoading && (
                 <div className="flex w-full items-start justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
+
                   <div>
                     <p className="text-xs font-semibold text-red-700">
-                      Failed to load Social Calendar
+                      Social Calendar Error
                     </p>
 
                     <p className="mt-0.5 text-[11px] leading-5 text-red-600">
@@ -335,6 +390,7 @@ export default function EmployeeSocialCalendarPage() {
                   >
                     Try Again
                   </button>
+
                 </div>
               )}
 
@@ -342,86 +398,98 @@ export default function EmployeeSocialCalendarPage() {
 
               <SocialCalendarToolbar
                 currentDate={currentDate}
+                isLoading={isLoading}
                 onPreviousMonth={handlePreviousMonth}
                 onNextMonth={handleNextMonth}
                 onToday={handleToday}
+                onRefresh={handleRefresh}
+                onCreateLive={handleOpenCreateLive}
               />
 
+              {/* ========================= FILTERS + CALENDAR ========================= */}
 
-{/* ========================= FILTERS + CALENDAR ========================= */}
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
 
-<div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+                {/* ========================= LEFT SIDE - CALENDAR ========================= */}
 
-  {/* ========================= LEFT SIDE - CALENDAR ========================= */}
+                <div className="order-1 min-w-0">
 
-  <div className="order-1 min-w-0">
+                  {isLoading && lives.length === 0 ? (
+                    <div className="rounded-2xl border border-slate-200 bg-white p-8">
 
-    {isLoading && lives.length === 0 ? (
-      <div className="rounded-2xl border border-slate-200 bg-white p-8">
-        <div className="animate-pulse space-y-4">
-          <div className="h-6 w-48 rounded bg-slate-100" />
+                      <div className="animate-pulse space-y-4">
 
-          <div className="grid grid-cols-7 gap-2">
-            {Array.from(
-              { length: 35 },
-              (_, index) => (
-                <div
-                  key={index}
-                  className="h-20 rounded-lg bg-slate-100"
-                />
-              )
-            )}
-          </div>
-        </div>
-      </div>
-    ) : (
-      <SocialCalendarCalendar
-        currentDate={currentDate}
-        posts={[]}
-        lives={lives}
-        onViewLive={handleViewLive}
-      />
-    )}
+                        <div className="h-6 w-48 rounded bg-slate-100" />
 
-    {!isLoading &&
-      lives.length === 0 &&
-      hasActiveFilters && (
-        <div className="mt-4 flex justify-end">
-          <button
-            type="button"
-            onClick={handleResetFilters}
-            className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-          >
-            Reset Filters
-          </button>
-        </div>
-      )}
+                        <div className="grid grid-cols-7 gap-2">
+                          {Array.from(
+                            { length: 35 },
+                            (_, index) => (
+                              <div
+                                key={index}
+                                className="h-20 rounded-lg bg-slate-100"
+                              />
+                            )
+                          )}
+                        </div>
 
-  </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <SocialCalendarCalendar
+                      currentDate={currentDate}
+                      posts={[]}
+                      lives={lives}
+                      onViewLive={handleViewLive}
+                      onEditLive={handleOpenEditLive}
+                      onAddLive={(liveDate) => {
+                        clearError();
+                        setEditingLive(null);
+                        setIsLiveFormOpen(true);
+                      }}
+                    />
+                  )}
 
-  {/* ========================= RIGHT SIDE - FILTERS ========================= */}
+                  {!isLoading &&
+                    lives.length === 0 &&
+                    hasActiveFilters && (
+                      <div className="mt-4 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={handleResetFilters}
+                          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
+                        >
+                          Reset Filters
+                        </button>
+                      </div>
+                    )}
 
-  <aside className="order-2 w-full">
+                </div>
 
-    <SocialCalendarFilters
-      currentDate={currentDate}
-      onDateChange={setCurrentDate}
-      platform={platform}
-      status={status}
-      onPlatformChange={handlePlatformChange}
-      onStatusChange={handleStatusChange}
-      onReset={handleResetFilters}
-    />
+                {/* ========================= RIGHT SIDE - FILTERS ========================= */}
 
-  </aside>
+                <aside className="order-2 w-full">
 
-</div>
+                  <SocialCalendarFilters
+                    currentDate={currentDate}
+                    onDateChange={setCurrentDate}
+                    platform={platform}
+                    status={status}
+                    onPlatformChange={handlePlatformChange}
+                    onStatusChange={handleStatusChange}
+                    onReset={handleResetFilters}
+                  />
 
+                </aside>
+
+              </div>
             </div>
           </section>
         </main>
 
-        {/* ========================= LIVE DETAILS MODAL ========================= */}
+        {/* =====================================================
+            LIVE DETAILS MODAL
+        ===================================================== */}
 
         {isDetailsOpen && selectedLive && (
           <div
@@ -437,13 +505,14 @@ export default function EmployeeSocialCalendarPage() {
               {/* ========================= MODAL HEADER ========================= */}
 
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
                     Live Details
                   </h2>
 
                   <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
-                    View and update your social media live status
+                    View and update your social media live activity
                   </p>
                 </div>
 
@@ -457,11 +526,13 @@ export default function EmployeeSocialCalendarPage() {
                     ×
                   </span>
                 </button>
+
               </div>
 
               {/* ========================= MODAL CONTENT ========================= */}
 
               <div className="task-scroll max-h-[calc(90vh-73px)] overflow-y-auto px-5 py-5">
+
                 {isDetailsLoading ? (
                   <div className="animate-pulse space-y-4">
                     <div className="h-5 w-32 rounded bg-slate-100" />
@@ -471,7 +542,7 @@ export default function EmployeeSocialCalendarPage() {
                 ) : (
                   <div className="space-y-5">
 
-                    {/* Platform */}
+                    {/* PLATFORM */}
 
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
@@ -483,7 +554,7 @@ export default function EmployeeSocialCalendarPage() {
                       </p>
                     </div>
 
-                    {/* Post Date */}
+                    {/* POST DATE */}
 
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
@@ -501,7 +572,7 @@ export default function EmployeeSocialCalendarPage() {
                       </p>
                     </div>
 
-                    {/* Notes */}
+                    {/* NOTES */}
 
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
@@ -513,7 +584,7 @@ export default function EmployeeSocialCalendarPage() {
                       </p>
                     </div>
 
-                    {/* Status */}
+                    {/* STATUS */}
 
                     <div>
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
@@ -525,28 +596,42 @@ export default function EmployeeSocialCalendarPage() {
                       </p>
                     </div>
 
-                    {/* Status Actions */}
+                    {/* ACTIONS */}
 
                     <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
 
-                      {selectedLive.status === "planned" && (
+                      {/* EDIT LIVE */}
                         <button
                           type="button"
+                          onClick={() => handleOpenEditLive(selectedLive)}
                           disabled={isUpdating}
-                          onClick={() =>
-                            void handleUpdateLiveStatus(
-                              selectedLive.uuid,
-                              "live"
-                            )
-                          }
-                          className="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                          className="rounded-lg border border-[#2E3192]/20 bg-[#2E3192]/5 px-4 py-2 text-xs font-semibold text-[#2E3192] transition-colors hover:bg-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {isUpdating &&
-                          updatingLiveUuid === selectedLive.uuid
-                            ? "Updating..."
-                            : "Mark as Live"}
+                          Edit Live
                         </button>
-                      )}
+
+                      {/* MARK AS LIVE */}
+
+                     {selectedLive.status === "planned" && (
+                          <button
+                            type="button"
+                            disabled={isUpdating}
+                            onClick={() =>
+                              void handleUpdateLiveStatus(
+                                selectedLive.uuid,
+                                "live"
+                              )
+                            }
+                            className="rounded-lg bg-[#2E3192] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#25277d] focus:outline-none focus:ring-2 focus:ring-[#2E3192]/20 focus:ring-offset-1 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                          >
+                            {isUpdating &&
+                            updatingLiveUuid === selectedLive.uuid
+                              ? "Updating..."
+                              : "Mark as Live"}
+                          </button>
+                        )}
+
+                      {/* MARK AS COMPLETED */}
 
                       {selectedLive.status === "live" && (
                         <button
@@ -574,6 +659,82 @@ export default function EmployeeSocialCalendarPage() {
             </div>
           </div>
         )}
+
+        {/* =====================================================
+            CREATE / EDIT LIVE MODAL
+        ===================================================== */}
+
+        {isLiveFormOpen && (
+          <div
+            className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 px-4 py-6 backdrop-blur-[2px]"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                handleCloseLiveForm();
+              }
+            }}
+          >
+            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+
+              {/* ========================= MODAL HEADER ========================= */}
+
+              <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
+                    {editingLive
+                      ? "Ads Social Calendar Live"
+                      : "Ads Social Calendar Live"}
+                  </h2>
+
+                  <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+                    {editingLive
+                      ? "Update your live activity details"
+                      : "Create a new social media live activity"}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCloseLiveForm}
+                  disabled={isCreating || isEditing}
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Close live form"
+                >
+                  <span className="text-lg leading-none">
+                    ×
+                  </span>
+                </button>
+
+              </div>
+
+              {/* ========================= FORM CONTENT ========================= */}
+
+              <div className="px-5 py-5">
+
+                <SocialCalendarLiveForm
+                  key={editingLive?.uuid || "create-live"}
+                  mode={editingLive ? "edit" : "create"}
+                  live={editingLive}
+                  isLoading={isCreating || isEditing}
+                  onSubmit={(payload) => {
+                    if (editingLive) {
+                      return handleEditLive(
+                        payload as UpdateEmployeeSocialCalendarLivePayload
+                      );
+                    }
+
+                    return handleCreateLive(
+                      payload as CreateEmployeeSocialCalendarLivePayload
+                    );
+                  }}
+                  onCancel={handleCloseLiveForm}
+                />
+
+              </div>
+            </div>
+          </div>
+        )}
+
       </div>
     </ProtectedRoute>
   );

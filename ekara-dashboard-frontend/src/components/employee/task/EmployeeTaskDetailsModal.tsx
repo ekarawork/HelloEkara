@@ -38,13 +38,18 @@ export interface EmployeeTaskDetailsModalData {
   employeeProfileImage?: string | null;
 
   priority: TaskPriority;
-  status: TaskStatus;
-
   startDate?: string | null;
   dueDate?: string | null;
 
   estimatedHours?: string | number | null;
+    // Individual employee assignment
+  status: TaskStatus;
   progress?: number | null;
+  completedAt?: string | null;
+
+  // Parent task aggregate
+  parentStatus?: TaskStatus;
+  parentProgress?: number | null;
 
   createdAt?: string | null;
   updatedAt?: string | null;
@@ -76,6 +81,10 @@ export default function EmployeeTaskDetailsModal({
 
   const progress = clampProgress(
     normalizedTask.progress
+  );
+
+  const overallProgress = clampProgress(
+    normalizedTask.parentProgress
   );
 
   /* ========================= Close ========================= */
@@ -149,9 +158,25 @@ export default function EmployeeTaskDetailsModal({
             {/* ========================= Status / Priority ========================= */}
 
             <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[10px] font-medium text-slate-400">
+                My Status:
+              </span>
+
               <StatusBadge
                 status={normalizedTask.status}
               />
+
+              {normalizedTask.parentStatus && (
+                <>
+                  <span className="text-[10px] font-medium text-slate-400">
+                    Overall:
+                  </span>
+
+                  <StatusBadge
+                    status={normalizedTask.parentStatus}
+                  />
+                </>
+              )}
 
               <PriorityBadge
                 priority={normalizedTask.priority}
@@ -304,11 +329,11 @@ export default function EmployeeTaskDetailsModal({
               <div className="mb-3 flex items-center justify-between">
                 <div>
                   <h3 className="text-xs font-semibold text-slate-700">
-                    Task Progress
+                    My Assignment Progress
                   </h3>
 
                   <p className="mt-0.5 text-[10px] text-slate-400">
-                    Current completion
+                    Your individual task completion
                   </p>
                 </div>
 
@@ -333,6 +358,46 @@ export default function EmployeeTaskDetailsModal({
 
                 <span>Completed</span>
               </div>
+              {normalizedTask.completedAt && (
+  <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2">
+    <span className="text-[10px] font-medium text-emerald-700">
+      Assignment Completed On
+    </span>
+
+    <span className="text-[10px] font-semibold text-emerald-700">
+      {formatDateTime(normalizedTask.completedAt)}
+    </span>
+  </div>
+)}
+                            {normalizedTask.parentProgress !== undefined && (
+                <div className="mt-5 border-t border-slate-100 pt-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <div>
+                      <h3 className="text-xs font-semibold text-slate-700">
+                        Overall Task Progress
+                      </h3>
+
+                      <p className="mt-0.5 text-[10px] text-slate-400">
+                        Combined progress of all assigned employees
+                      </p>
+                    </div>
+
+                    <span className="text-sm font-semibold text-indigo-600">
+                      {overallProgress}%
+                    </span>
+                  </div>
+
+                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                    <div
+                      className="h-full rounded-full bg-indigo-500 transition-all duration-300"
+                      style={{
+                        width: `${overallProgress}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
             </section>
 
             {/* ========================= Task Information ========================= */}
@@ -357,16 +422,32 @@ export default function EmployeeTaskDetailsModal({
                 />
 
                 <SimpleInfo
-                  label="Status"
+                  label="My Status"
                   value={formatStatus(
                     normalizedTask.status
                   )}
                 />
 
                 <SimpleInfo
-                  label="Progress"
+                  label="My Progress"
                   value={`${progress}%`}
                 />
+
+                {normalizedTask.parentStatus && (
+                  <SimpleInfo
+                    label="Overall Status"
+                    value={formatStatus(
+                      normalizedTask.parentStatus
+                    )}
+                  />
+                )}
+
+                {normalizedTask.parentProgress !== undefined && (
+                  <SimpleInfo
+                    label="Overall Progress"
+                    value={`${overallProgress}%`}
+                  />
+                )}
 
                 {normalizedTask.createdAt && (
                   <SimpleInfo
@@ -398,11 +479,11 @@ export default function EmployeeTaskDetailsModal({
 
                 <div>
                   <p className="text-xs font-semibold text-emerald-700">
-                    Task Completed
+                    Your Assignment Completed
                   </p>
 
                   <p className="mt-0.5 text-[10px] text-emerald-600">
-                    This task has been marked as completed.
+                    Your individual assignment has been completed successfully.
                   </p>
                 </div>
               </div>
@@ -565,6 +646,7 @@ function formatStatus(status: TaskStatus): string {
     IN_PROGRESS: "In Progress",
     IN_REVIEW: "In Review",
     COMPLETED: "Completed",
+    OVERDUE: "Overdue",
   };
 
   return labels[status];
@@ -576,6 +658,7 @@ function getStatusClass(status: TaskStatus): string {
     IN_PROGRESS: "bg-blue-50 text-blue-600",
     IN_REVIEW: "bg-amber-50 text-amber-600",
     COMPLETED: "bg-emerald-50 text-emerald-600",
+    OVERDUE: "bg-red-50 text-red-600",
   };
 
   return classes[status];
@@ -587,6 +670,7 @@ function getStatusDotClass(status: TaskStatus): string {
     IN_PROGRESS: "bg-blue-500",
     IN_REVIEW: "bg-amber-500",
     COMPLETED: "bg-emerald-500",
+    OVERDUE: "bg-red-500",
   };
 
   return classes[status];
@@ -616,8 +700,9 @@ function normalizeTask(
   task: EmployeeTaskDetailsModalData | Task
 ): EmployeeTaskDetailsModalData {
   if ("task_code" in task) {
-    const employee =
-      task.assignments?.[0]?.employee;
+    const assignment = task.assignments?.[0];
+
+    const employee = assignment?.employee;
 
     const employeeName =
       employee?.name ||
@@ -654,13 +739,19 @@ function normalizeTask(
         employee?.profile_image ?? null,
 
       priority: task.priority,
-      status: task.status,
+  // Individual employee assignment
+status: assignment?.status ?? "TODO",
+progress: assignment?.progress ?? 0,
+completedAt: assignment?.completed_at ?? null,
+
+      // Parent task aggregate
+      parentStatus: task.status,
+      parentProgress: task.progress ?? 0,
 
       startDate: task.start_date,
       dueDate: task.due_date,
 
       estimatedHours: task.estimated_hours,
-      progress: task.progress ?? 0,
 
       createdAt: task.createdAt,
       updatedAt: task.updatedAt,
