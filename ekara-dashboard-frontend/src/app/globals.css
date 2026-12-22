@@ -88,3 +88,14 @@ body {
 .admin-sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: #2E3192;
 }
+
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  min-height: 100%;
+}

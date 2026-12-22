@@ -142,13 +142,9 @@ export default function DataEntryDashboardPage() {
 
         {/* HEADER */}
 
-        <motion.header
-          variants={headerVariants}
-          initial="hidden"
-          animate="visible"
-          className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
-        >
-          <div className="pointer-events-none absolute -right-16 -top-24 h-56 w-56 rounded-full bg-indigo-50/70 blur-3xl" />
+        <header
+  className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
+>
 
           <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
@@ -189,7 +185,7 @@ export default function DataEntryDashboardPage() {
             </button>
 
           </div>
-        </motion.header>
+        </header>
 
         {/* ERROR */}
 

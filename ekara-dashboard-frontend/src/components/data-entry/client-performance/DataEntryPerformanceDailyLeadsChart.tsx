@@ -162,145 +162,120 @@ export default function DataEntryPerformanceDailyLeadsChart({
 
       <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-indigo-50/70 blur-3xl" />
 
-      {/* HEADER */}
 
-      <div className="relative mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+{/* HEADER */}
 
-        {/* TITLE */}
+<div className="relative mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-        <div className="flex min-w-0 items-center gap-3">
+  {/* TITLE */}
 
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] transition-transform duration-300 group-hover:scale-105">
-            <TrendingUp
-              size={21}
-              strokeWidth={1.9}
-            />
-          </div>
+  <div className="flex min-w-0 items-center gap-3">
+    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] transition-transform duration-300 group-hover:scale-105">
+      <TrendingUp size={21} strokeWidth={1.9} />
+    </div>
 
-          <div className="min-w-0">
+    <div className="min-w-0">
+      <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+        Daily Leads
+      </h2>
 
-            <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
-              Daily Leads
-            </h2>
+      <p className="mt-1 text-[10px] font-medium text-slate-500 sm:text-xs">
+        Agency-wide lead performance trend
+      </p>
+    </div>
+  </div>
 
-            <p className="mt-1 text-[10px] font-medium text-slate-500 sm:text-xs">
-              Agency-wide lead performance trend
-            </p>
+  {/* PERIOD DROPDOWN */}
 
-          </div>
+  <div
+    ref={dropdownRef}
+    className="relative z-30 w-full sm:w-fit sm:shrink-0"
+  >
+    <button
+      type="button"
+      aria-label="Select chart period"
+      aria-haspopup="listbox"
+      aria-expanded={isPeriodOpen}
+      onClick={() => setIsPeriodOpen((prev) => !prev)}
+      className={[
+        "flex h-11 w-full sm:w-[145px] items-center justify-between gap-3 rounded-xl border px-3 transition-all duration-200",
+        isPeriodOpen
+          ? "border-[#2E3192] bg-white shadow-[0_0_0_3px_rgba(46,49,146,0.08)]"
+          : "border-indigo-100 bg-indigo-50/50 hover:border-indigo-300 hover:bg-indigo-50",
+      ].join(" ")}
+    >
+      <span className="flex items-center gap-2">
+        <CalendarDays size={16} className="shrink-0 text-[#2E3192]" />
 
-        </div>
+        <span className="text-xs font-semibold text-[#2E3192]">
+          {period} Days
+        </span>
+      </span>
 
-        {/* CUSTOM PERIOD DROPDOWN */}
+      <ChevronDown
+        size={16}
+        className={[
+          "shrink-0 text-[#2E3192] transition-transform duration-300",
+          isPeriodOpen ? "rotate-180" : "",
+        ].join(" ")}
+      />
+    </button>
 
-        <div
-          ref={dropdownRef}
-          className="relative z-20 w-fit shrink-0"
+    {/* OPTIONS */}
+
+    <div
+      className={[
+        "absolute left-0 right-0 top-[calc(100%+9px)] w-full origin-top rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_12px_35px_rgba(15,23,42,0.14)] transition-all duration-200 sm:left-auto sm:right-0 sm:w-[190px]",
+        isPeriodOpen
+          ? "visible translate-y-0 scale-100 opacity-100"
+          : "invisible -translate-y-2 scale-95 opacity-0 pointer-events-none",
+      ].join(" ")}
+    >
+      <div
+        role="listbox"
+        aria-label="Chart period options"
+        className="space-y-1"
+      >
+        <button
+          type="button"
+          role="option"
+          aria-selected={period === 7}
+          onClick={() => handlePeriodChange(7)}
+          className={[
+            "flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-xs font-semibold transition-all duration-200",
+            period === 7
+              ? "bg-indigo-50 text-[#2E3192]"
+              : "text-slate-700 hover:bg-slate-50 hover:text-[#2E3192]",
+          ].join(" ")}
         >
-          {/* DROPDOWN TRIGGER */}
+          <span>7 Days</span>
+          {period === 7 && (
+            <Check size={16} strokeWidth={2.5} className="text-[#2E3192]" />
+          )}
+        </button>
 
-          <button
-            type="button"
-            aria-label="Select chart period"
-            aria-haspopup="listbox"
-            aria-expanded={isPeriodOpen}
-            onClick={() => setIsPeriodOpen((prev) => !prev)}
-            className={[
-              "flex h-10 min-w-[125px] items-center justify-between gap-3 rounded-xl border px-3 transition-all duration-200",
-              isPeriodOpen
-                ? "border-[#2E3192] bg-white shadow-[0_0_0_3px_rgba(46,49,146,0.08)]"
-                : "border-indigo-100 bg-indigo-50/50 hover:border-indigo-300 hover:bg-indigo-50",
-            ].join(" ")}
-          >
-            <span className="flex items-center gap-2">
-              <CalendarDays
-                size={15}
-                className="shrink-0 text-[#2E3192]"
-              />
-
-              <span className="text-xs font-semibold text-[#2E3192]">
-                {period} Days
-              </span>
-            </span>
-
-            <ChevronDown
-              size={15}
-              className={[
-                "shrink-0 text-[#2E3192] transition-transform duration-300",
-                isPeriodOpen ? "rotate-180" : "",
-              ].join(" ")}
-            />
-          </button>
-
-          {/* DROPDOWN OPTIONS */}
-
-          <div
-            className={[
-              "absolute right-0 top-[calc(100%+9px)] w-[190px] origin-top-right rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_12px_35px_rgba(15,23,42,0.14)] transition-all duration-200",
-              isPeriodOpen
-                ? "visible translate-y-0 scale-100 opacity-100"
-                : "invisible -translate-y-2 scale-95 opacity-0 pointer-events-none",
-            ].join(" ")}
-          >
-            <div
-              role="listbox"
-              aria-label="Chart period options"
-              className="space-y-1"
-            >
-              {/* 7 DAYS */}
-
-              <button
-                type="button"
-                role="option"
-                aria-selected={period === 7}
-                onClick={() => handlePeriodChange(7)}
-                className={[
-                  "flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-xs font-semibold transition-all duration-200",
-                  period === 7
-                    ? "bg-indigo-50 text-[#2E3192]"
-                    : "text-slate-700 hover:bg-slate-50 hover:text-[#2E3192]",
-                ].join(" ")}
-              >
-                <span>7 Days</span>
-
-                {period === 7 && (
-                  <Check
-                    size={16}
-                    strokeWidth={2.5}
-                    className="text-[#2E3192]"
-                  />
-                )}
-              </button>
-
-              {/* 30 DAYS */}
-
-              <button
-                type="button"
-                role="option"
-                aria-selected={period === 30}
-                onClick={() => handlePeriodChange(30)}
-                className={[
-                  "flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-xs font-semibold transition-all duration-200",
-                  period === 30
-                    ? "bg-indigo-50 text-[#2E3192]"
-                    : "text-slate-700 hover:bg-slate-50 hover:text-[#2E3192]",
-                ].join(" ")}
-              >
-                <span>30 Days</span>
-
-                {period === 30 && (
-                  <Check
-                    size={16}
-                    strokeWidth={2.5}
-                    className="text-[#2E3192]"
-                  />
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-
+        <button
+          type="button"
+          role="option"
+          aria-selected={period === 30}
+          onClick={() => handlePeriodChange(30)}
+          className={[
+            "flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-xs font-semibold transition-all duration-200",
+            period === 30
+              ? "bg-indigo-50 text-[#2E3192]"
+              : "text-slate-700 hover:bg-slate-50 hover:text-[#2E3192]",
+          ].join(" ")}
+        >
+          <span>30 Days</span>
+          {period === 30 && (
+            <Check size={16} strokeWidth={2.5} className="text-[#2E3192]" />
+          )}
+        </button>
       </div>
+    </div>
+  </div>
+</div>
+
 
       {/* CHART */}
 

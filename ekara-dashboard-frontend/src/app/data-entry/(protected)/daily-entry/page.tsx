@@ -716,11 +716,11 @@ const handleConfirmDelete = useCallback(async () => {
   return (
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
       <div
-        className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
-      >
-        <DataEntryNavbar />
+  className={`${poppins.className} relative min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[#F8FAFF]`}
+>
+  <DataEntryNavbar />
 
-        <main className="w-full lg:pl-[72px]">
+  <main className="w-full min-w-0 max-w-full lg:pl-[72px]">
           <div className="mx-auto w-full max-w-[1700px] px-3 py-5 sm:px-5 sm:py-6 lg:px-7 lg:py-7 xl:px-9">
 
             {/* =================================================
