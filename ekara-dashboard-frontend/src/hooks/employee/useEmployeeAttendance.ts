@@ -33,9 +33,9 @@ interface UseEmployeeAttendanceReturn {
 
   getTodayEmployeeAttendance: () => Promise<TodayEmployeeAttendanceData | null>;
 
-  getEmployeeAttendanceHistory: (
-    query?: EmployeeAttendanceHistoryQuery
-  ) => Promise<EmployeeAttendanceHistoryData | null>;
+getEmployeeAttendanceHistory: (
+  query: EmployeeAttendanceHistoryQuery
+) => Promise<EmployeeAttendanceHistoryData | null>;
 
   exportEmployeeAttendance: (
     query: EmployeeAttendanceExportQuery
@@ -277,9 +277,9 @@ const useEmployeeAttendance =
 
     const getEmployeeAttendanceHistory =
       useCallback(
-        async (
-          query?: EmployeeAttendanceHistoryQuery
-        ): Promise<EmployeeAttendanceHistoryData | null> => {
+       async (
+  query: EmployeeAttendanceHistoryQuery
+): Promise<EmployeeAttendanceHistoryData | null> => {
           try {
             setIsHistoryLoading(true);
             setError(null);
