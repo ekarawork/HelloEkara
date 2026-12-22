@@ -70,7 +70,7 @@ const getTodayEmployeeAttendance =
 ========================================================= */
 
 const getEmployeeAttendanceHistory = async (
-  query?: EmployeeAttendanceHistoryQuery
+  query: EmployeeAttendanceHistoryQuery
 ): Promise<EmployeeAttendanceHistoryData> => {
   const response =
     await employeeAttendanceApi.getEmployeeAttendanceHistory(
