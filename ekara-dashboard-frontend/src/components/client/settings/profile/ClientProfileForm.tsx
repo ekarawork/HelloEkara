@@ -1,7 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Loader2, Save } from "lucide-react";
+import type { ChangeEvent, FormEvent } from "react";
+
+import {
+  Loader2,
+  Save,
+  RotateCcw,
+  UserRound,
+  Mail,
+  CheckCircle2,
+  AlertCircle,
+} from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import {
   updateClientProfileSchema,
@@ -12,6 +24,16 @@ import type {
   ClientProfile,
   UpdateClientProfilePayload,
 } from "@/src/types/client/settings.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    TYPES
@@ -46,7 +68,9 @@ export default function ClientProfileForm({
     });
 
   const [errors, setErrors] = useState<
-    Partial<Record<keyof UpdateClientProfileFormData, string>>
+    Partial<
+      Record<keyof UpdateClientProfileFormData, string>
+    >
   >({});
 
   const [submitError, setSubmitError] = useState<string | null>(
@@ -76,7 +100,7 @@ export default function ClientProfileForm({
   ======================================================= */
 
   const handleChange = (
-    event: React.ChangeEvent<HTMLInputElement>
+    event: ChangeEvent<HTMLInputElement>
   ) => {
     const { name, value } = event.target;
 
@@ -99,7 +123,8 @@ export default function ClientProfileForm({
   ======================================================= */
 
   const validateForm = (): boolean => {
-    const result = updateClientProfileSchema.safeParse(formData);
+    const result =
+      updateClientProfileSchema.safeParse(formData);
 
     if (result.success) {
       setErrors({});
@@ -129,7 +154,7 @@ export default function ClientProfileForm({
   ======================================================= */
 
   const handleSubmit = async (
-    event: React.FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>
   ) => {
     event.preventDefault();
 
@@ -179,98 +204,150 @@ export default function ClientProfileForm({
   };
 
   /* =======================================================
+     INPUT CLASS
+  ======================================================= */
+
+  const getInputClass = (
+    hasError: boolean
+  ) => `
+    h-[46px] w-full rounded-xl border
+    bg-slate-50/60 px-4
+    text-sm font-medium text-slate-800
+    outline-none transition-all duration-200
+    placeholder:font-normal placeholder:text-slate-400
+    hover:border-slate-300 hover:bg-white
+    focus:bg-white focus:ring-[3px]
+    disabled:cursor-not-allowed disabled:opacity-60
+    ${
+      hasError
+        ? "border-red-300 focus:border-red-400 focus:ring-red-100"
+        : "border-slate-200 focus:border-[#7779D5] focus:ring-indigo-100"
+    }
+  `;
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
   return (
-    <section className="rounded-xl border border-gray-200 bg-white">
-      {/* ===================================================
-          HEADER
-      =================================================== */}
-
-      <div className="border-b border-gray-200 px-6 py-5">
-        <h2 className="text-base font-semibold text-gray-900">
-          Personal Information
-        </h2>
-
-        <p className="mt-1 text-sm text-gray-500">
-          Update your name and email address.
-        </p>
-      </div>
-
-      {/* ===================================================
-          FORM
-      =================================================== */}
+    <section className={`${poppins.className} w-full min-w-0`}>
 
       <form onSubmit={handleSubmit}>
-        <div className="space-y-5 px-6 py-6">
-          {/* =================================================
-              FIRST NAME
-          ================================================= */}
 
-          <div>
-            <label
-              htmlFor="first_name"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              First Name
-              <span className="ml-1 text-red-500">*</span>
-            </label>
+        {/* =================================================
+            FORM CONTENT
+        ================================================= */}
 
-            <input
-              id="first_name"
-              name="first_name"
-              type="text"
-              value={formData.first_name}
-              onChange={handleChange}
-              disabled={isUpdating}
-              placeholder="Enter first name"
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:ring-2 disabled:cursor-not-allowed disabled:bg-gray-50 ${
-                errors.first_name
-                  ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-                  : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-100"
-              }`}
-            />
+        <div className="space-y-6">
 
-            {errors.first_name && (
-              <p className="mt-1.5 text-xs text-red-600">
-                {errors.first_name}
+          {/* FORM INTRODUCTION */}
+
+          <div className="flex items-start gap-3 rounded-xl border border-indigo-100/80 bg-indigo-50/50 p-4">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+              <UserRound size={17} />
+            </div>
+
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-800 sm:text-sm">
+                Personal Details
               </p>
-            )}
+
+              <p className="mt-1 text-[11px] leading-5 text-slate-500 sm:text-xs">
+                Keep your account information up to date.
+                Fields marked with
+                <span className="mx-1 font-semibold text-red-500">
+                  *
+                </span>
+                are required.
+              </p>
+            </div>
           </div>
 
           {/* =================================================
-              LAST NAME
+              NAME FIELDS
           ================================================= */}
 
-          <div>
-            <label
-              htmlFor="last_name"
-              className="mb-2 block text-sm font-medium text-gray-700"
-            >
-              Last Name
-            </label>
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
 
-            <input
-              id="last_name"
-              name="last_name"
-              type="text"
-              value={formData.last_name || ""}
-              onChange={handleChange}
-              disabled={isUpdating}
-              placeholder="Enter last name"
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:ring-2 disabled:cursor-not-allowed disabled:bg-gray-50 ${
-                errors.last_name
-                  ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-                  : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-100"
-              }`}
-            />
+            {/* FIRST NAME */}
 
-            {errors.last_name && (
-              <p className="mt-1.5 text-xs text-red-600">
-                {errors.last_name}
-              </p>
-            )}
+            <div className="min-w-0">
+              <label
+                htmlFor="first_name"
+                className="mb-2 block text-xs font-semibold text-slate-700 sm:text-sm"
+              >
+                First Name
+                <span className="ml-1 text-red-500">*</span>
+              </label>
+
+              <input
+                id="first_name"
+                name="first_name"
+                type="text"
+                value={formData.first_name}
+                onChange={handleChange}
+                disabled={isUpdating}
+                placeholder="Enter first name"
+                aria-invalid={!!errors.first_name}
+                aria-describedby={
+                  errors.first_name
+                    ? "first_name_error"
+                    : undefined
+                }
+                className={getInputClass(!!errors.first_name)}
+              />
+
+              {errors.first_name && (
+                <p
+                  id="first_name_error"
+                  className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-red-600"
+                >
+                  <AlertCircle size={12} />
+                  {errors.first_name}
+                </p>
+              )}
+            </div>
+
+            {/* LAST NAME */}
+
+            <div className="min-w-0">
+              <label
+                htmlFor="last_name"
+                className="mb-2 block text-xs font-semibold text-slate-700 sm:text-sm"
+              >
+                Last Name
+                <span className="ml-1 text-[10px] font-normal text-slate-400">
+                  (Optional)
+                </span>
+              </label>
+
+              <input
+                id="last_name"
+                name="last_name"
+                type="text"
+                value={formData.last_name || ""}
+                onChange={handleChange}
+                disabled={isUpdating}
+                placeholder="Enter last name"
+                aria-invalid={!!errors.last_name}
+                aria-describedby={
+                  errors.last_name
+                    ? "last_name_error"
+                    : undefined
+                }
+                className={getInputClass(!!errors.last_name)}
+              />
+
+              {errors.last_name && (
+                <p
+                  id="last_name_error"
+                  className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-red-600"
+                >
+                  <AlertCircle size={12} />
+                  {errors.last_name}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* =================================================
@@ -280,29 +357,41 @@ export default function ClientProfileForm({
           <div>
             <label
               htmlFor="email"
-              className="mb-2 block text-sm font-medium text-gray-700"
+              className="mb-2 block text-xs font-semibold text-slate-700 sm:text-sm"
             >
               Email Address
               <span className="ml-1 text-red-500">*</span>
             </label>
 
-            <input
-              id="email"
-              name="email"
-              type="email"
-              value={formData.email}
-              onChange={handleChange}
-              disabled={isUpdating}
-              placeholder="Enter email address"
-              className={`w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-gray-900 outline-none transition placeholder:text-gray-400 focus:ring-2 disabled:cursor-not-allowed disabled:bg-gray-50 ${
-                errors.email
-                  ? "border-red-300 focus:border-red-400 focus:ring-red-100"
-                  : "border-gray-300 focus:border-indigo-500 focus:ring-indigo-100"
-              }`}
-            />
+            <div className="relative">
+              <div className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                <Mail size={16} strokeWidth={1.8} />
+              </div>
+
+              <input
+                id="email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                disabled={isUpdating}
+                placeholder="Enter email address"
+                aria-invalid={!!errors.email}
+                aria-describedby={
+                  errors.email
+                    ? "email_error"
+                    : undefined
+                }
+                className={`${getInputClass(!!errors.email)} pl-10`}
+              />
+            </div>
 
             {errors.email && (
-              <p className="mt-1.5 text-xs text-red-600">
+              <p
+                id="email_error"
+                className="mt-1.5 flex items-center gap-1 text-[11px] font-medium text-red-600"
+              >
+                <AlertCircle size={12} />
                 {errors.email}
               </p>
             )}
@@ -313,8 +402,13 @@ export default function ClientProfileForm({
           ================================================= */}
 
           {submitError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-              <p className="text-sm text-red-700">
+            <div className="flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+              <AlertCircle
+                size={17}
+                className="mt-0.5 shrink-0 text-red-500"
+              />
+
+              <p className="text-xs font-medium leading-5 text-red-700 sm:text-sm">
                 {submitError}
               </p>
             </div>
@@ -325,43 +419,76 @@ export default function ClientProfileForm({
           ================================================= */}
 
           {isSaved && (
-            <div className="rounded-lg border border-green-200 bg-green-50 px-4 py-3">
-              <p className="text-sm text-green-700">
-                Profile updated successfully.
+            <div className="flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3">
+              <CheckCircle2
+                size={18}
+                className="shrink-0 text-green-600"
+              />
+
+              <p className="text-xs font-medium text-green-700 sm:text-sm">
+                Client profile updated successfully.
               </p>
             </div>
           )}
+
         </div>
 
         {/* =================================================
             FOOTER ACTIONS
         ================================================= */}
 
-        <div className="flex flex-col-reverse gap-3 border-t border-gray-200 px-6 py-4 sm:flex-row sm:items-center sm:justify-end">
+        <div className="mt-7 flex flex-col-reverse gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-end">
+
+          {/* CANCEL / RESET */}
+
           <button
             type="button"
             onClick={handleCancel}
             disabled={isUpdating}
-            className="rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="
+              inline-flex h-11 items-center justify-center gap-2
+              rounded-xl border border-slate-200
+              bg-white px-5
+              text-xs font-semibold text-slate-600
+              transition-all duration-200
+              hover:border-slate-300 hover:bg-slate-50
+              hover:text-slate-800
+              disabled:cursor-not-allowed disabled:opacity-50
+              sm:min-w-[120px] sm:text-sm
+            "
           >
-            Cancel
+            <RotateCcw size={15} />
+            Reset
           </button>
+
+          {/* SAVE */}
 
           <button
             type="submit"
             disabled={isUpdating}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2E3192] px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all duration-200 hover:bg-[#27297f] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="
+              inline-flex h-11 items-center justify-center gap-2
+              rounded-xl bg-[#2E3192] px-6
+              text-xs font-semibold text-white
+              shadow-[0_4px_12px_rgba(46,49,146,0.18)]
+              transition-all duration-200
+              hover:bg-[#27297F] hover:shadow-md
+              active:scale-[0.98]
+              disabled:cursor-not-allowed disabled:opacity-60
+              sm:min-w-[155px] sm:text-sm
+            "
           >
             {isUpdating ? (
               <>
-                <Loader2 size={16} className="animate-spin" />
-
+                <Loader2
+                  size={16}
+                  className="animate-spin"
+                />
                 Saving...
               </>
             ) : (
               <>
                 <Save size={16} />
-
                 Save Changes
               </>
             )}

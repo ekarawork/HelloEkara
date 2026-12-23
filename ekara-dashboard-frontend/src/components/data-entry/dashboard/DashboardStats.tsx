@@ -126,9 +126,9 @@ export default function DashboardStats({
   ======================================================= */
 
   return (
-    <section
-      className={`${poppins.className} w-full px-4 pt-5 sm:px-5 lg:px-6 lg:pt-6`}
-    >
+<section
+ className={`${poppins.className} w-full pt-1 lg:pt-1`}
+>
 
       {/* STATS GRID */}
 
@@ -140,7 +140,7 @@ export default function DashboardStats({
           return (
             <div
               key={stat.title}
-              className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-[0_12px_30px_rgba(46,49,146,0.09)]"
+className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 py-5 shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-[0_12px_30px_rgba(46,49,146,0.09)]"
             >
 
               {/* TOP ACCENT */}

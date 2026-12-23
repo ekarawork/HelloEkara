@@ -1,5 +1,7 @@
 "use client";
 
+import { Poppins } from "next/font/google";
+
 import ClientNavbar from "@/src/components/client/ClientNavbar";
 import ClientPortalGuard from "@/src/components/admin/auth/ClientPortalGuard";
 
@@ -11,6 +13,16 @@ import SecuritySettings from "@/src/components/client/settings/security/Security
 import type {
   ClientSettingsSection,
 } from "@/src/types/client/settings.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    SETTINGS CONTENT
@@ -40,20 +52,20 @@ function SettingsContent({
 export default function SettingsPage() {
   return (
     <ClientPortalGuard>
-      <div className="min-h-screen bg-slate-50">
-        {/* =================================================
-            NAVBAR
-        ================================================= */}
+      <div className={`${poppins.className} min-h-screen bg-[#F8F9FC]`}>
+
+        {/* NAVBAR */}
 
         <ClientNavbar />
 
-        {/* =================================================
-            PAGE CONTENT
-        ================================================= */}
+        {/* MAIN PAGE - SAME AS GOOGLE ADS LAYOUT */}
 
-        <main className="w-full bg-slate-50">
-          <section className="w-full px-4 py-6 sm:px-5 lg:px-6">
+        <div className="w-full min-w-0 lg:pl-[72px]">
+
+          <main className="min-h-screen w-full bg-[#F8F9FC] px-4 py-5 sm:px-5 sm:py-6 lg:px-6 lg:py-7">
+
             <div className="mx-auto w-full max-w-[1600px]">
+
               <SettingsLayout>
                 {(activeSection) => (
                   <SettingsContent
@@ -61,9 +73,13 @@ export default function SettingsPage() {
                   />
                 )}
               </SettingsLayout>
+
             </div>
-          </section>
-        </main>
+
+          </main>
+
+        </div>
+
       </div>
     </ClientPortalGuard>
   );

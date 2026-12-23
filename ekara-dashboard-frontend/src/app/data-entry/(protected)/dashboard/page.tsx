@@ -268,24 +268,22 @@ export default function DataEntryDashboardPage() {
                 />
               </motion.div>
 
-              {/* THREE COLUMN DASHBOARD */}
+              {/* FOUR COLUMN ALIGNED DASHBOARD */}
 
               <motion.div
                 variants={itemVariants}
-                className="grid w-full grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(230px,0.8fr)_minmax(230px,0.8fr)] xl:gap-5"
+                className="grid w-full grid-cols-1 items-stretch gap-4 xl:grid-cols-4"
               >
 
-                {/* LEFT - RECENT ENTRIES */}
+                {/* RECENT ENTRIES - FIRST TWO COLUMNS */}
 
                 <motion.div
-                  whileHover={{
-                    y: -2,
-                  }}
+                  whileHover={{ y: -2 }}
                   transition={{
                     duration: 0.25,
                     ease: "easeOut",
                   }}
-                  className="min-w-0"
+                  className="min-w-0 xl:col-span-2"
                 >
                   <DashboardRecentEntries
                     entries={dashboard?.recent_entries || []}
@@ -293,12 +291,10 @@ export default function DataEntryDashboardPage() {
                   />
                 </motion.div>
 
-                {/* CENTER - ENTRY OVERVIEW */}
+                {/* ENTRY OVERVIEW - THIRD COLUMN */}
 
                 <motion.div
-                  whileHover={{
-                    y: -2,
-                  }}
+                  whileHover={{ y: -2 }}
                   transition={{
                     duration: 0.25,
                     ease: "easeOut",
@@ -311,12 +307,10 @@ export default function DataEntryDashboardPage() {
                   />
                 </motion.div>
 
-                {/* RIGHT - QUICK ACTIONS */}
+                {/* QUICK ACTIONS - FOURTH COLUMN */}
 
                 <motion.div
-                  whileHover={{
-                    y: -2,
-                  }}
+                  whileHover={{ y: -2 }}
                   transition={{
                     duration: 0.25,
                     ease: "easeOut",

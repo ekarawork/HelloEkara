@@ -431,7 +431,7 @@ export default function ClientNavbar() {
       {/* DESKTOP TOP HEADER */}
 
       <header
-        className={`${poppins.className} sticky top-0 z-30 hidden h-[76px] items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm lg:flex xl:px-7`}
+        className={`${poppins.className} sticky top-0 z-30 ml-0 hidden h-[76px] items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm lg:ml-[72px] lg:flex lg:w-[calc(100%-72px)] xl:px-7`}
       >
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-slate-400">

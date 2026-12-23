@@ -7,11 +7,27 @@ import {
   CreditCard,
   Bell,
   AlertCircle,
+  Wallet,
+  ShieldCheck,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
+
 import DashboardPaymentSkeleton from "./DashboardPaymentSkeleton";
+
 import {
   ClientDashboardPayment,
 } from "@/src/types/client/dashboard.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 /* =========================================================
    PROPS
@@ -26,21 +42,15 @@ interface DashboardPaymentProps {
    FORMAT CURRENCY
 ========================================================= */
 
-const formatCurrency = (
-  value: number
-): string => {
-  return `₹${Number(value || 0).toLocaleString(
-    "en-IN"
-  )}`;
+const formatCurrency = (value: number): string => {
+  return `₹${Number(value || 0).toLocaleString("en-IN")}`;
 };
 
 /* =========================================================
    FORMAT DATE
 ========================================================= */
 
-const formatDate = (
-  dateString: string | null
-): string => {
+const formatDate = (dateString: string | null): string => {
   if (!dateString) {
     return "—";
   }
@@ -64,9 +74,7 @@ const formatDate = (
    FORMAT PAYMENT MONTH
 ========================================================= */
 
-const formatPaymentMonth = (
-  dateString: string
-): string => {
+const formatPaymentMonth = (dateString: string): string => {
   if (!dateString) {
     return "—";
   }
@@ -97,16 +105,18 @@ const getStatusConfig = (
       return {
         label: "Paid",
         className:
-          "bg-emerald-50 text-emerald-700 border-emerald-100",
+          "border-emerald-200 bg-emerald-50 text-emerald-700",
         icon: CheckCircle2,
+        dot: "bg-emerald-500",
       };
 
     case "overdue":
       return {
         label: "Overdue",
         className:
-          "bg-red-50 text-red-700 border-red-100",
+          "border-red-200 bg-red-50 text-red-700",
         icon: AlertCircle,
+        dot: "bg-red-500",
       };
 
     case "due":
@@ -114,8 +124,9 @@ const getStatusConfig = (
       return {
         label: "Due",
         className:
-          "bg-amber-50 text-amber-700 border-amber-100",
+          "border-amber-200 bg-amber-50 text-amber-700",
         icon: Clock3,
+        dot: "bg-amber-500",
       };
   }
 };
@@ -133,7 +144,11 @@ export default function DashboardPayment({
   ======================================================= */
 
   if (isLoading) {
-    return <DashboardPaymentSkeleton />;
+    return (
+      <div className={poppins.className}>
+        <DashboardPaymentSkeleton />
+      </div>
+    );
   }
 
   /* =======================================================
@@ -142,22 +157,23 @@ export default function DashboardPayment({
 
   if (!payment) {
     return (
-      <section className="w-full">
-        <div className="relative flex min-h-[280px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 py-8 text-center shadow-[0_4px_20px_rgba(15,23,42,0.04)] sm:px-6">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-            <CreditCard
-              size={22}
-              strokeWidth={1.8}
-            />
+      <section className={`${poppins.className} w-full`}>
+        <div className="relative flex min-h-[280px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center shadow-[0_4px_20px_rgba(15,23,42,0.04)] sm:px-6">
+          <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-indigo-100/50 blur-3xl" />
+
+          <div className="relative">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#2E3192] ring-1 ring-inset ring-indigo-100">
+              <CreditCard size={25} strokeWidth={1.8} />
+            </div>
+
+            <h3 className="mt-4 text-base font-bold text-slate-900 sm:text-lg">
+              No Payment Information
+            </h3>
+
+            <p className="mx-auto mt-2 max-w-sm text-xs leading-6 text-slate-400 sm:text-sm">
+              Your payment details will appear here once billing information is available.
+            </p>
           </div>
-
-          <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-            Payment
-          </h3>
-
-          <p className="mt-2 max-w-sm text-sm text-slate-400">
-            No payment information is available yet.
-          </p>
         </div>
       </section>
     );
@@ -167,9 +183,7 @@ export default function DashboardPayment({
      STATUS
   ======================================================= */
 
-  const statusConfig =
-    getStatusConfig(payment.status);
-
+  const statusConfig = getStatusConfig(payment.status);
   const StatusIcon = statusConfig.icon;
 
   /* =======================================================
@@ -177,139 +191,174 @@ export default function DashboardPayment({
   ======================================================= */
 
   return (
-    <section className="w-full">
+    <section className={`${poppins.className} w-full`}>
       {/* Header */}
-      <div className="mb-4">
-        <h2 className="text-base font-bold text-slate-900 sm:text-lg">
-          Payment
-        </h2>
+      <div className="mb-4 flex items-center gap-3">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192] ring-1 ring-inset ring-indigo-100">
+          <Wallet size={19} strokeWidth={1.8} />
+        </div>
 
-        <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-          Current payment and billing information
-        </p>
+        <div>
+          <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+            Payment
+          </h2>
+
+          <p className="mt-0.5 text-[11px] text-slate-400 sm:text-xs">
+            Current payment and billing information
+          </p>
+        </div>
       </div>
 
-      {/* Card */}
-      <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-all duration-300 hover:border-slate-300 hover:shadow-[0_10px_30px_rgba(15,23,42,0.08)] sm:p-6">
-        {/* Subtle Background */}
-        <div className="pointer-events-none absolute -right-16 -top-16 h-32 w-32 rounded-full bg-slate-100/60 blur-3xl" />
+      {/* Main Card */}
+      <div className="group relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_12px_32px_rgba(46,49,146,0.08)] sm:p-6">
+        {/* Top Accent */}
+        <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#2E3192] via-indigo-500 to-violet-400" />
+
+        {/* Background Decoration */}
+        <div className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-indigo-100/60 blur-3xl transition-opacity duration-500 group-hover:opacity-100" />
 
         <div className="relative">
-          {/* Top */}
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          {/* Payment Header */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex min-w-0 items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A]">
-                <CreditCard
-                  size={21}
-                  strokeWidth={1.8}
-                />
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-indigo-50 text-[#2E3192] ring-1 ring-inset ring-indigo-100">
+                <CreditCard size={22} strokeWidth={1.8} />
               </div>
 
               <div className="min-w-0">
-                <p className="text-xs font-medium text-slate-400">
-                  Payment for
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Payment For
                 </p>
 
-                <h3 className="mt-0.5 truncate text-base font-bold text-slate-900">
-                  {formatPaymentMonth(
-                    payment.paymentMonth
-                  )}
+                <h3 className="mt-1 truncate text-base font-bold text-slate-900 sm:text-lg">
+                  {formatPaymentMonth(payment.paymentMonth)}
                 </h3>
               </div>
             </div>
 
-            {/* Status */}
+            {/* Status Badge */}
             <div
-              className={`inline-flex w-fit items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold ${statusConfig.className}`}
+              className={`inline-flex w-fit items-center gap-2 rounded-full border px-3.5 py-2 text-xs font-semibold ${statusConfig.className}`}
             >
-              <StatusIcon
-                size={14}
-                strokeWidth={2}
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${statusConfig.dot}`}
               />
 
-              <span>
-                {statusConfig.label}
-              </span>
+              <StatusIcon size={14} strokeWidth={2} />
+
+              <span>{statusConfig.label}</span>
             </div>
           </div>
 
-          {/* Amount */}
-          <div className="mt-6 rounded-xl border border-slate-100 bg-slate-50/70 p-4">
-            <p className="text-xs font-medium text-slate-400">
-              Payment Amount
-            </p>
+          {/* Amount Highlight */}
+          <div className="relative mt-6 overflow-hidden rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-violet-50 p-5 sm:p-6">
+            <div className="pointer-events-none absolute -right-8 -top-10 h-28 w-28 rounded-full bg-indigo-100/70 blur-2xl" />
 
-            <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              {formatCurrency(payment.amount)}
-            </p>
+            <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <Wallet size={15} className="text-[#2E3192]" />
+
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                    Payment Amount
+                  </p>
+                </div>
+
+                <p className="mt-2 break-all text-3xl font-extrabold tracking-tight text-[#2E3192] sm:text-4xl">
+                  {formatCurrency(payment.amount)}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2 rounded-xl border border-white/80 bg-white/80 px-3 py-2 shadow-sm">
+                <ShieldCheck
+                  size={17}
+                  className="text-[#2E3192]"
+                />
+
+                <span className="text-[10px] font-semibold text-slate-600">
+                  Billing Details
+                </span>
+              </div>
+            </div>
           </div>
 
-          {/* Details */}
-          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {/* Due Date */}
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                <CalendarDays
-                  size={17}
-                  strokeWidth={1.8}
-                />
+          {/* Payment Details */}
+          <div className="mt-6">
+            <h4 className="mb-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Payment Details
+            </h4>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {/* Due Date */}
+              <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 transition-colors duration-300 hover:border-indigo-100 hover:bg-indigo-50/40">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#2E3192] shadow-sm ring-1 ring-slate-100">
+                  <CalendarDays size={18} strokeWidth={1.8} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Due Date
+                  </p>
+
+                  <p className="mt-1 truncate text-sm font-bold text-slate-800">
+                    {formatDate(payment.dueDate)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Paid Date */}
+              <div className="flex items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/80 p-3.5 transition-colors duration-300 hover:border-emerald-100 hover:bg-emerald-50/40">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm ring-1 ring-slate-100">
+                  <CheckCircle2 size={18} strokeWidth={1.8} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    Paid Date
+                  </p>
+
+                  <p className="mt-1 truncate text-sm font-bold text-slate-800">
+                    {formatDate(payment.paidAt)}
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Reminder Footer */}
+          <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192]">
+                <Bell size={17} strokeWidth={1.8} />
               </div>
 
               <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                  Due Date
+                <p className="text-xs font-bold text-slate-800">
+                  Payment Reminders
                 </p>
 
-                <p className="mt-1 truncate text-sm font-semibold text-slate-800">
-                  {formatDate(
-                    payment.dueDate
-                  )}
+                <p className="mt-0.5 text-[10px] text-slate-400">
+                  Notifications for payment updates
                 </p>
               </div>
             </div>
 
-            {/* Paid Date */}
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-                <CheckCircle2
-                  size={17}
-                  strokeWidth={1.8}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">
-                  Paid Date
-                </p>
-
-                <p className="mt-1 truncate text-sm font-semibold text-slate-800">
-                  {formatDate(
-                    payment.paidAt
-                  )}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Reminder */}
-          <div className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
-              <Bell
-                size={15}
-                strokeWidth={1.8}
+            <div
+              className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-bold ${
+                payment.remindersEnabled
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-slate-100 text-slate-500"
+              }`}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  payment.remindersEnabled
+                    ? "bg-emerald-500"
+                    : "bg-slate-400"
+                }`}
               />
-            </div>
 
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-slate-500">
-                Payment reminders
-              </p>
-
-              <p className="mt-0.5 text-xs font-semibold text-slate-800">
-                {payment.remindersEnabled
-                  ? "Enabled"
-                  : "Disabled"}
-              </p>
+              {payment.remindersEnabled ? "Enabled" : "Disabled"}
             </div>
           </div>
         </div>

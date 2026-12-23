@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, ArrowUpRight } from "lucide-react";
 
 import {
   FaFacebookF,
@@ -9,6 +9,8 @@ import {
   FaYoutube,
 } from "react-icons/fa";
 
+import { Poppins } from "next/font/google";
+
 import {
   ClientSocialCalendarPost,
   SocialCalendarContentType,
@@ -16,17 +18,29 @@ import {
   SocialCalendarStatus,
 } from "@/src/types/client/socialCalendar.types";
 
-/* ========================= Types ========================= */
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 interface SocialCalendarPostCardProps {
   post: ClientSocialCalendarPost;
-  onClick?: (
-    post: ClientSocialCalendarPost
-  ) => void;
+  onClick?: (post: ClientSocialCalendarPost) => void;
   compact?: boolean;
 }
 
-/* ========================= Platform Config ========================= */
+/* =========================================================
+   PLATFORM CONFIG
+========================================================= */
 
 const platformConfig: Record<
   SocialCalendarPlatform,
@@ -56,9 +70,9 @@ const platformConfig: Record<
   },
 };
 
-/* ========================= Status Config ========================= */
-
-/* ========================= Status Config ========================= */
+/* =========================================================
+   STATUS CONFIG
+========================================================= */
 
 const statusConfig: Record<
   SocialCalendarStatus,
@@ -69,31 +83,33 @@ const statusConfig: Record<
 > = {
   draft: {
     label: "Draft",
-    className: "bg-slate-100 text-slate-600",
+    className: "border-slate-200 bg-slate-50 text-slate-600",
   },
 
   approved: {
     label: "Approved",
-    className: "bg-blue-50 text-blue-700",
+    className: "border-blue-100 bg-blue-50 text-blue-700",
   },
 
   scheduled: {
     label: "Scheduled",
-    className: "bg-amber-50 text-amber-700",
+    className: "border-amber-100 bg-amber-50 text-amber-700",
   },
 
   published: {
     label: "Published",
-    className: "bg-emerald-50 text-emerald-700",
+    className: "border-emerald-100 bg-emerald-50 text-emerald-700",
   },
 
   Overdue: {
     label: "Overdue",
-    className: "bg-red-50 text-red-700",
+    className: "border-red-100 bg-red-50 text-red-700",
   },
 };
 
-/* ========================= Content Type Config ========================= */
+/* =========================================================
+   CONTENT TYPE CONFIG
+========================================================= */
 
 const contentTypeConfig: Record<
   SocialCalendarContentType,
@@ -105,7 +121,9 @@ const contentTypeConfig: Record<
   story: "Story",
 };
 
-/* ========================= Helpers ========================= */
+/* =========================================================
+   HELPERS
+========================================================= */
 
 const getPlatformConfig = (
   platform: SocialCalendarPlatform
@@ -119,59 +137,38 @@ const getStatusConfig = (
   return statusConfig[status];
 };
 
-const formatPostDate = (
-  date: string
-): string => {
-  if (!date) {
-    return "";
-  }
+const formatPostDate = (date: string): string => {
+  if (!date) return "";
 
-  const parsedDate = new Date(
-    `${date.slice(0, 10)}T00:00:00`
-  );
+  const parsedDate = new Date(`${date.slice(0, 10)}T00:00:00`);
 
-  if (
-    Number.isNaN(
-      parsedDate.getTime()
-    )
-  ) {
+  if (Number.isNaN(parsedDate.getTime())) {
     return date;
   }
 
-  return parsedDate.toLocaleDateString(
-    "en-IN",
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }
-  );
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 };
 
-/* ========================= Component ========================= */
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function SocialCalendarPostCard({
   post,
   onClick,
   compact = false,
 }: SocialCalendarPostCardProps) {
-  const platform =
-    getPlatformConfig(
-      post.platform
-    );
+  const platform = getPlatformConfig(post.platform);
 
-  const status =
-    getStatusConfig(
-      post.status
-    );
+  const status = getStatusConfig(post.status);
 
-  const PlatformIcon =
-    platform.icon;
+  const PlatformIcon = platform.icon;
 
-  const contentType =
-    contentTypeConfig[
-      post.content_type
-    ];
+  const contentType = contentTypeConfig[post.content_type];
 
   const handleClick = () => {
     onClick?.(post);
@@ -182,87 +179,135 @@ export default function SocialCalendarPostCard({
       type="button"
       onClick={handleClick}
       className={[
-        "group w-full rounded-xl border border-slate-200 bg-white text-left transition-all duration-200",
-        "hover:border-slate-300 hover:shadow-sm",
-        "focus:outline-none focus:ring-2 focus:ring-[#2E3192]/10",
-        compact
-          ? "p-2"
-          : "p-3",
+        poppins.className,
+        "group relative box-border w-full min-w-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white text-left",
+        "transition-all duration-200",
+        "hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-[0_5px_16px_rgba(46,49,146,0.09)]",
+        "focus:outline-none focus:ring-2 focus:ring-[#2E3192]/15 focus:ring-offset-2",
+        compact ? "p-2.5" : "p-3.5",
       ].join(" ")}
     >
-      {/* ========================= HEADER ========================= */}
+      {/* TOP ACCENT */}
 
-      <div className="flex items-start justify-between gap-2">
-        {/* ========================= PLATFORM ========================= */}
+      <div className="absolute left-0 top-0 h-[2px] w-full bg-gradient-to-r from-[#2E3192] via-indigo-400 to-violet-300 opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
 
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-[#2E3192] transition-colors group-hover:bg-[#2E3192]/5">
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
+
+      <div className="flex min-w-0 items-start justify-between gap-2.5">
+
+        {/* PLATFORM */}
+
+        <div className="flex min-w-0 items-center gap-2.5">
+
+          <div
+            className={[
+              "flex shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-white text-[#2E3192] shadow-sm transition-all duration-200 group-hover:border-indigo-200 group-hover:bg-indigo-50",
+              compact ? "h-8 w-8" : "h-10 w-10",
+            ].join(" ")}
+          >
             <PlatformIcon
-              className="h-4 w-4"
+              className={compact ? "h-3.5 w-3.5" : "h-4 w-4"}
             />
           </div>
 
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-slate-800">
+
+            <p className="truncate text-xs font-bold text-slate-800">
               {platform.label}
             </p>
 
-            <p className="text-[10px] text-slate-400">
+            <p className="mt-0.5 text-[10px] font-medium text-slate-400">
               {contentType}
             </p>
+
           </div>
+
         </div>
 
-        {/* ========================= STATUS ========================= */}
+        {/* STATUS */}
 
         <span
           className={[
-            "shrink-0 rounded-full px-2 py-1 text-[9px] font-medium",
+            "shrink-0 rounded-full border px-2 py-1 text-[9px] font-semibold",
             status.className,
           ].join(" ")}
         >
           {status.label}
         </span>
+
       </div>
 
-      {/* ========================= NOTE ========================= */}
+      {/* =====================================================
+          NOTE
+      ===================================================== */}
 
       {post.note?.trim() && (
-        <p
+        <div
           className={[
-            "text-slate-600",
-            compact
-              ? "mt-1 line-clamp-2 text-[10px] leading-4"
-              : "mt-3 line-clamp-3 text-xs leading-5",
+            "min-w-0 rounded-lg border border-slate-100 bg-slate-50/70",
+            compact ? "mt-2 px-2 py-1.5" : "mt-3 px-3 py-2.5",
           ].join(" ")}
         >
-          {post.note}
-        </p>
+          <p className="mb-1 text-[9px] font-semibold uppercase tracking-[0.06em] text-slate-400">
+            Content
+          </p>
+
+          <p
+            className={[
+              "break-words font-medium text-slate-600",
+              compact
+                ? "line-clamp-2 text-[10px] leading-4"
+                : "line-clamp-3 text-[11px] leading-5",
+            ].join(" ")}
+          >
+            {post.note}
+          </p>
+        </div>
       )}
 
-      {/* ========================= FOOTER ========================= */}
+      {/* =====================================================
+          FOOTER
+      ===================================================== */}
 
       {!compact && (
-        <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-2.5">
-          <CalendarDays
-            className="h-3.5 w-3.5 text-slate-400"
-          />
+        <div className="mt-3 flex min-w-0 items-center justify-between gap-2 border-t border-slate-100 pt-2.5">
 
-          <span className="text-[10px] font-medium text-slate-500">
-            {formatPostDate(
-              post.post_date
-            )}
+          <div className="flex min-w-0 items-center gap-1.5">
+
+            <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+              <CalendarDays size={12} />
+            </div>
+
+            <span className="truncate text-[10px] font-semibold text-slate-500">
+              {formatPostDate(post.post_date)}
+            </span>
+
+          </div>
+
+          <span className="flex shrink-0 items-center gap-1 text-[9px] font-semibold text-[#2E3192] transition-all duration-200 group-hover:gap-1.5">
+            View post
+            <ArrowUpRight
+              size={12}
+              className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+            />
+          </span>
+
+        </div>
+      )}
+
+      {/* COMPACT VIEW INDICATOR */}
+
+      {compact && (
+        <div className="mt-1.5 flex justify-end">
+          <span className="flex items-center gap-1 text-[9px] font-semibold text-[#2E3192] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            View post
+            <ArrowUpRight size={11} />
           </span>
         </div>
       )}
 
-      {/* ========================= VIEW INDICATOR ========================= */}
-
-      <div className="mt-1 text-right">
-        <span className="text-[9px] font-medium text-[#2E3192] opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-          View post
-        </span>
-      </div>
     </button>
   );
 }

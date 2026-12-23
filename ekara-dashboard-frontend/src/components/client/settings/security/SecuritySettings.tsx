@@ -1,8 +1,23 @@
 "use client";
 
-import { ShieldCheck } from "lucide-react";
+import {
+  ShieldCheck,
+  LockKeyhole,
+} from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import ChangePasswordForm from "./ChangePasswordForm";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    COMPONENT
@@ -10,31 +25,33 @@ import ChangePasswordForm from "./ChangePasswordForm";
 
 export default function SecuritySettings() {
   return (
-    <div className="space-y-6">
+    <div className={`${poppins.className} w-full min-w-0 space-y-6`}>
+
       {/* ===================================================
           SECURITY HEADER
       =================================================== */}
 
-      <section className="rounded-xl border border-gray-200 bg-white">
-        <div className="border-b border-gray-200 px-6 py-5">
-          <div className="flex items-start gap-3">
-            {/* Icon */}
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
 
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#EEF0FF] text-[#2E3192] shadow-sm">
-              <ShieldCheck size={20} strokeWidth={1.8} />
-            </div>
+        <div className="flex items-start gap-3 border-b border-slate-100 px-5 py-5 sm:px-6">
 
-            {/* Content */}
+          {/* ICON */}
 
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                Security
-              </h2>
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EEF0FF] text-[#2E3192] shadow-sm">
+            <ShieldCheck size={20} strokeWidth={1.8} />
+          </div>
 
-              <p className="mt-1 text-sm text-gray-500">
-                Manage your password and account security.
-              </p>
-            </div>
+          {/* CONTENT */}
+
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold text-slate-900 sm:text-lg">
+              Security Settings
+            </h2>
+
+            <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+              Manage your client account password and keep
+              your account information secure.
+            </p>
           </div>
         </div>
 
@@ -42,17 +59,32 @@ export default function SecuritySettings() {
             SECURITY INFORMATION
         ================================================= */}
 
-        <div className="px-6 py-5">
-          <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-4">
-            <p className="text-sm font-medium text-gray-800">
-              Keep your account secure
-            </p>
+        <div className="p-4 sm:px-6 sm:py-5">
 
-            <p className="mt-1 text-sm leading-5 text-gray-500">
-              Use a strong password that you do not use on
-              other websites or services.
-            </p>
+          <div className="flex items-start gap-3 rounded-xl border border-indigo-100/80 bg-indigo-50/50 p-4">
+
+            {/* INFO ICON */}
+
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+              <LockKeyhole size={17} strokeWidth={1.8} />
+            </div>
+
+            {/* INFORMATION */}
+
+            <div className="min-w-0">
+              <p className="text-xs font-semibold text-slate-800 sm:text-sm">
+                Keep your account secure
+              </p>
+
+              <p className="mt-1 text-[11px] leading-5 text-slate-500 sm:text-xs">
+                Use a strong, unique password that you do not
+                use on other websites or services. Updating
+                your password regularly helps protect your
+                client account.
+              </p>
+            </div>
           </div>
+
         </div>
       </section>
 
@@ -61,6 +93,7 @@ export default function SecuritySettings() {
       =================================================== */}
 
       <ChangePasswordForm />
+
     </div>
   );
 }

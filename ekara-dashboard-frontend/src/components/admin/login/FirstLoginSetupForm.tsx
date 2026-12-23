@@ -1,4 +1,3 @@
-
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
@@ -14,10 +13,27 @@ import {
   Mail,
   RefreshCw,
   ShieldCheck,
+  Sparkles,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import { authService } from "@/src/services/admin/auth.service";
 import { AuthUser } from "@/src/types/admin/auth.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   CONSTANTS
+========================================================= */
 
 const FIRST_LOGIN_SETUP_KEY = "ekara_first_login_setup";
 const RESEND_COOLDOWN = 60;
@@ -27,6 +43,10 @@ interface FirstLoginSetupData {
   email: string;
   remember_me: boolean;
 }
+
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function FirstLoginSetupForm() {
   const router = useRouter();
@@ -235,7 +255,7 @@ export default function FirstLoginSetupForm() {
   };
 
   /* =========================================================
-     OTP INPUT
+     INPUT HANDLERS
   ========================================================= */
 
   const handleOtpChange = (value: string) => {
@@ -245,10 +265,6 @@ export default function FirstLoginSetupForm() {
       setError(null);
     }
   };
-
-  /* =========================================================
-     PASSWORD INPUT
-  ========================================================= */
 
   const handlePasswordChange = (value: string) => {
     setNewPassword(value);
@@ -272,8 +288,10 @@ export default function FirstLoginSetupForm() {
 
   if (!setupData) {
     return (
-      <div className="relative z-10 flex min-h-screen items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-blue-200 border-t-blue-900" />
+      <div
+        className={`${poppins.className} relative z-10 flex min-h-screen items-center justify-center bg-[#F8FAFF]`}
+      >
+        <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-indigo-100 border-t-[#2E3192]" />
       </div>
     );
   }
@@ -283,79 +301,135 @@ export default function FirstLoginSetupForm() {
   ========================================================= */
 
   return (
-    <div className="relative z-10 w-full px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-      <div className="mx-auto flex w-full max-w-[1080px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.10)] sm:rounded-3xl lg:flex-row">
+    <div
+      className={`${poppins.className} relative z-10 flex min-h-screen w-full items-center justify-center overflow-hidden bg-[#F5F7FF] px-4 py-6 sm:px-6 sm:py-8 lg:px-8`}
+    >
+      {/* BACKGROUND DECORATION */}
+
+      <div className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-indigo-200/30 blur-[100px]" />
+
+      <div className="pointer-events-none absolute -bottom-32 -right-32 h-96 w-96 rounded-full bg-blue-200/30 blur-[100px]" />
+
+      {/* MAIN CARD */}
+
+      <div className="relative mx-auto flex w-full max-w-[1120px] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-[0_25px_80px_rgba(30,41,100,0.12)] sm:rounded-3xl lg:min-h-[690px] lg:flex-row">
 
         {/* LEFT SIDE - BRANDING */}
 
-        <div className="relative flex min-h-[220px] w-full flex-col items-center justify-center overflow-hidden bg-white px-6 py-8 text-slate-900 sm:min-h-[260px] lg:min-h-[620px] lg:w-[43%] lg:px-10 lg:py-12">
+        <div className="relative flex min-h-[260px] w-full flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-[#17195E] via-[#25277F] to-[#2E3192] px-6 py-9 text-white sm:min-h-[290px] lg:min-h-[690px] lg:w-[43%] lg:px-10 lg:py-12">
 
-          <div className="pointer-events-none absolute -left-20 -top-20 h-[260px] w-[260px] rounded-full bg-blue-700/18 blur-[80px] lg:-left-32 lg:-top-32 lg:h-[420px] lg:w-[420px] lg:blur-[110px]" />
+          {/* GLOW EFFECTS */}
 
-          <div className="pointer-events-none absolute -bottom-20 -right-20 h-[280px] w-[280px] rounded-full bg-blue-600/16 blur-[85px] lg:-bottom-36 lg:-right-32 lg:h-[460px] lg:w-[460px] lg:blur-[120px]" />
+          <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-indigo-400/20 blur-[90px]" />
+
+          <div className="pointer-events-none absolute -bottom-24 -right-24 h-96 w-96 rounded-full bg-blue-400/20 blur-[100px]" />
+
+          <div className="pointer-events-none absolute right-0 top-0 h-full w-1 bg-gradient-to-b from-blue-300 via-indigo-300 to-transparent opacity-60" />
+
+          {/* DECORATIVE CIRCLES */}
+
+          <div className="pointer-events-none absolute right-[-75px] top-[-75px] h-56 w-56 rounded-full border border-white/10" />
+
+          <div className="pointer-events-none absolute right-[-45px] top-[-45px] h-40 w-40 rounded-full border border-white/10" />
+
+          <div className="pointer-events-none absolute bottom-[-100px] left-[-80px] h-64 w-64 rounded-full border border-white/10" />
+
+          {/* BRAND CONTENT */}
 
           <div className="relative z-10 flex max-w-md flex-col items-center text-center">
 
-            <h1 className="text-4xl font-extrabold tracking-tight text-blue-900 sm:text-5xl md:text-6xl lg:text-7xl">
-              Ekara
-            </h1>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 backdrop-blur-md">
+              <Sparkles size={14} className="text-blue-200" />
 
-            <p className="mt-3 max-w-[260px] text-sm leading-6 text-slate-500">
-              Secure your account and get started with your Ekara dashboard.
-            </p>
-
-            <div className="mt-7 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-50 text-blue-900 shadow-sm">
-              <ShieldCheck size={34} strokeWidth={1.6} />
+              <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-blue-100">
+                Welcome to Ekara
+              </span>
             </div>
 
-            <p className="mt-5 text-sm font-semibold text-blue-900">
+            <h1 className="text-5xl font-extrabold tracking-tight text-white sm:text-6xl lg:text-7xl">
+              Ekara<span className="text-blue-300">.</span>
+            </h1>
+
+            <div className="mt-5 h-1 w-16 rounded-full bg-gradient-to-r from-blue-300 to-indigo-200" />
+
+            <p className="mt-5 max-w-[300px] text-sm leading-7 text-indigo-100/90 sm:text-[15px]">
+              Your workspace, your progress, and your business
+              operations — all in one secure place.
+            </p>
+
+            {/* SECURITY ICON */}
+
+            <div className="mt-9 flex h-[76px] w-[76px] items-center justify-center rounded-2xl border border-white/20 bg-white/10 text-blue-100 shadow-xl shadow-indigo-950/20 backdrop-blur-md">
+              <ShieldCheck size={39} strokeWidth={1.5} />
+            </div>
+
+            <h3 className="mt-5 text-base font-semibold text-white">
               Secure Account Verification
+            </h3>
+
+            <p className="mt-2 max-w-[260px] text-xs leading-6 text-indigo-200/80">
+              Protect your account with an additional layer of
+              email verification and password security.
             </p>
 
           </div>
+
+          {/* LEFT FOOTER */}
+
+          <div className="relative z-10 mt-9 hidden items-center gap-2 text-[10px] font-medium tracking-wide text-indigo-200/70 lg:absolute lg:bottom-8 lg:flex">
+            <ShieldCheck size={14} />
+            Your security matters to us.
+          </div>
+
         </div>
 
-        {/* RIGHT SIDE - OTP SETUP */}
+        {/* RIGHT SIDE - FORM */}
 
-        <div className="relative flex w-full flex-1 items-center justify-center px-5 py-8 sm:px-8 sm:py-10 md:px-12 md:py-12 lg:w-[57%] lg:px-12 lg:py-14">
+        <div className="relative flex w-full flex-1 items-center justify-center px-5 py-9 sm:px-9 sm:py-11 md:px-12 lg:w-[57%] lg:px-14 lg:py-12">
 
-          <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-blue-100/50 blur-3xl" />
+          {/* FORM BACKGROUND DECORATION */}
 
-          <div className="relative w-full max-w-[410px]">
+          <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-indigo-100/50 blur-3xl" />
+
+          <div className="relative w-full max-w-[420px]">
 
             {/* HEADING */}
 
-            <div className="mb-7 text-center lg:text-left">
+            <div className="mb-7">
 
-              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-900">
-                <KeyRound size={23} />
+              <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                <KeyRound size={23} strokeWidth={1.8} />
               </div>
 
-              <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+              <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-[#2E3192]">
+                Account Security
+              </p>
+
+              <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[30px]">
                 Complete Your Setup
               </h2>
 
-              <p className="mt-2 text-sm leading-6 text-slate-500">
-                Verify your email and create a new password to activate your account.
+              <p className="mt-2 text-[12px] leading-6 text-slate-500 sm:text-[13px]">
+                Verify your email and create a new password
+                to activate your account.
               </p>
 
             </div>
 
             {/* EMAIL INFORMATION */}
 
-            <div className="mb-6 flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/70 px-4 py-3">
+            <div className="mb-6 flex items-start gap-3 rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50/90 to-blue-50/60 px-4 py-3.5">
 
-              <Mail
-                size={19}
-                className="mt-0.5 shrink-0 text-blue-800"
-              />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+                <Mail size={17} />
+              </div>
 
-              <div className="min-w-0">
-                <p className="text-xs text-slate-500">
+              <div className="min-w-0 pt-0.5">
+                <p className="text-[10px] font-medium text-slate-500">
                   Verification code sent to
                 </p>
 
-                <p className="mt-0.5 break-all text-sm font-semibold text-slate-800">
+                <p className="mt-1 break-all text-[12px] font-semibold text-slate-800 sm:text-[13px]">
                   {setupData.email}
                 </p>
               </div>
@@ -365,8 +439,12 @@ export default function FirstLoginSetupForm() {
             {/* ERROR */}
 
             {error && (
-              <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600">
-                {error}
+              <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-[12px] leading-5 text-red-600">
+                <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-100 font-bold">
+                  !
+                </span>
+
+                <span>{error}</span>
               </div>
             )}
 
@@ -380,7 +458,7 @@ export default function FirstLoginSetupForm() {
 
                 <label
                   htmlFor="otp"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
+                  className="mb-2 block text-[12px] font-semibold text-slate-700"
                 >
                   Email Verification Code
                 </label>
@@ -398,12 +476,12 @@ export default function FirstLoginSetupForm() {
                   }
                   placeholder="Enter 6-digit OTP"
                   disabled={isLoading}
-                  className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-4 text-center text-lg font-bold tracking-[0.5em] text-slate-900 outline-none transition-all placeholder:text-sm placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 text-center text-lg font-bold tracking-[0.5em] text-slate-900 outline-none transition-all placeholder:text-[12px] placeholder:font-normal placeholder:tracking-normal placeholder:text-slate-400 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                 />
 
                 <div className="mt-2 flex items-center justify-between gap-3">
 
-                  <p className="text-xs text-slate-400">
+                  <p className="text-[10px] text-slate-400 sm:text-xs">
                     OTP expires in 5 minutes.
                   </p>
 
@@ -415,7 +493,7 @@ export default function FirstLoginSetupForm() {
                       isResending ||
                       resendCountdown > 0
                     }
-                    className="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-blue-900 transition-colors hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex shrink-0 items-center gap-1.5 text-[11px] font-semibold text-[#2E3192] transition-colors hover:text-indigo-700 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <RefreshCw
                       size={13}
@@ -439,7 +517,7 @@ export default function FirstLoginSetupForm() {
 
                 <label
                   htmlFor="new-password"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
+                  className="mb-2 block text-[12px] font-semibold text-slate-700"
                 >
                   New Password
                 </label>
@@ -447,9 +525,9 @@ export default function FirstLoginSetupForm() {
                 <div className="group relative">
 
                   <LockKeyhole
-                    size={19}
+                    size={18}
                     strokeWidth={1.8}
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-600"
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#2E3192]"
                   />
 
                   <input
@@ -463,7 +541,7 @@ export default function FirstLoginSetupForm() {
                     }
                     placeholder="Create new password"
                     disabled={isLoading}
-                    className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-11 pr-12 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-12 text-[12px] text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
 
                   <button
@@ -475,18 +553,18 @@ export default function FirstLoginSetupForm() {
                     aria-label={
                       showPassword ? "Hide password" : "Show password"
                     }
-                    className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-600"
+                    className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-indigo-50 hover:text-[#2E3192]"
                   >
                     {showPassword ? (
-                      <EyeOff size={18} />
+                      <EyeOff size={17} />
                     ) : (
-                      <Eye size={18} />
+                      <Eye size={17} />
                     )}
                   </button>
 
                 </div>
 
-                <p className="mt-1.5 text-xs text-slate-400">
+                <p className="mt-1.5 text-[10px] text-slate-400">
                   Use at least 8 characters.
                 </p>
 
@@ -498,7 +576,7 @@ export default function FirstLoginSetupForm() {
 
                 <label
                   htmlFor="confirm-password"
-                  className="mb-2 block text-sm font-semibold text-slate-700"
+                  className="mb-2 block text-[12px] font-semibold text-slate-700"
                 >
                   Confirm New Password
                 </label>
@@ -506,9 +584,9 @@ export default function FirstLoginSetupForm() {
                 <div className="group relative">
 
                   <LockKeyhole
-                    size={19}
+                    size={18}
                     strokeWidth={1.8}
-                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-600"
+                    className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#2E3192]"
                   />
 
                   <input
@@ -522,7 +600,7 @@ export default function FirstLoginSetupForm() {
                     }
                     placeholder="Confirm new password"
                     disabled={isLoading}
-                    className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-11 pr-12 text-sm text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:ring-4 focus:ring-blue-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50/70 pl-11 pr-12 text-[12px] text-slate-900 outline-none transition-all placeholder:text-slate-400 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-4 focus:ring-indigo-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                   />
 
                   <button
@@ -536,12 +614,12 @@ export default function FirstLoginSetupForm() {
                         ? "Hide password"
                         : "Show password"
                     }
-                    className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-slate-100 hover:text-slate-600"
+                    className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-all hover:bg-indigo-50 hover:text-[#2E3192]"
                   >
                     {showConfirmPassword ? (
-                      <EyeOff size={18} />
+                      <EyeOff size={17} />
                     ) : (
-                      <Eye size={18} />
+                      <Eye size={17} />
                     )}
                   </button>
 
@@ -549,12 +627,12 @@ export default function FirstLoginSetupForm() {
 
               </div>
 
-              {/* SUBMIT */}
+              {/* SUBMIT BUTTON */}
 
               <button
                 type="submit"
                 disabled={isLoading || !setupData}
-                className="group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-blue-900 px-5 text-sm font-semibold text-white shadow-[0_10px_25px_rgba(30,58,138,0.25)] transition-all duration-200 hover:bg-blue-950 hover:shadow-[0_14px_30px_rgba(30,58,138,0.30)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+                className="group relative flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-gradient-to-r from-[#25277F] to-[#2E3192] px-5 text-[12px] font-semibold text-white shadow-[0_9px_22px_rgba(46,49,146,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:from-[#1D1F6E] hover:to-[#25277F] hover:shadow-[0_13px_28px_rgba(46,49,146,0.30)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
               >
 
                 {isLoading ? (
@@ -565,8 +643,9 @@ export default function FirstLoginSetupForm() {
                 ) : (
                   <>
                     <span>Verify & Set Password</span>
+
                     <ArrowRight
-                      size={18}
+                      size={17}
                       className="transition-transform duration-200 group-hover:translate-x-1"
                     />
                   </>
@@ -587,9 +666,9 @@ export default function FirstLoginSetupForm() {
                   router.replace("/");
                 }}
                 disabled={isLoading}
-                className="mx-auto flex items-center gap-2 text-sm font-semibold text-slate-500 transition-colors hover:text-blue-900 lg:mx-0"
+                className="mx-auto flex items-center gap-2 text-[12px] font-semibold text-slate-500 transition-colors hover:text-[#2E3192] lg:mx-0"
               >
-                <ArrowLeft size={16} />
+                <ArrowLeft size={15} />
                 Back to Login
               </button>
 
@@ -598,13 +677,14 @@ export default function FirstLoginSetupForm() {
             {/* FOOTER */}
 
             <div className="mt-6 text-center lg:text-left">
-              <p className="text-xs text-slate-400">
+              <p className="text-[10px] font-medium text-slate-400">
                 © {new Date().getFullYear()} Ekara. All rights reserved.
               </p>
             </div>
 
           </div>
         </div>
+
       </div>
     </div>
   );

@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -6,15 +5,26 @@ import { useEffect, useRef } from "react";
 import {
   Bell,
   CheckCheck,
-  ExternalLink,
+  ArrowRight,
   X,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import type {
   Notification,
 } from "@/src/types/client/notification.types";
 
 import NotificationItem from "./NotificationItem";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 /* =========================================================
    PROPS
@@ -126,25 +136,28 @@ export default function NotificationDropdown({
   return (
     <div
       ref={dropdownRef}
-      className="fixed inset-x-3 top-16 z-50 mx-auto max-w-[420px] overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-3 sm:w-[420px]"
+      className={`${poppins.className} fixed inset-x-3 top-16 z-50 mx-auto flex max-w-[420px] flex-col overflow-hidden rounded-2xl border border-gray-200/80 bg-white shadow-[0_12px_45px_-12px_rgba(15,23,42,0.20)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:mx-0 sm:mt-3 sm:w-[420px]`}
     >
       {/* HEADER */}
 
-      <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
+      <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+
         <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-50">
+
+          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50">
             <Bell
-              size={18}
-              className="text-gray-700"
+              size={21}
+              className="text-[#2E3192]"
+              strokeWidth={2}
             />
           </div>
 
           <div>
-            <h3 className="text-sm font-semibold text-gray-900">
+            <h3 className="text-[15px] font-semibold tracking-tight text-gray-900">
               Notifications
             </h3>
 
-            <p className="text-xs text-gray-500">
+            <p className="mt-0.5 text-[11px] font-medium text-gray-500">
               {unreadCount > 0
                 ? `${unreadCount} unread notification${
                     unreadCount > 1 ? "s" : ""
@@ -152,14 +165,16 @@ export default function NotificationDropdown({
                 : "You're all caught up"}
             </p>
           </div>
+
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
+
           {unreadCount > 0 && (
             <button
               type="button"
               onClick={onMarkAllAsRead}
-              className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-600 transition hover:bg-gray-50 hover:text-gray-900"
+              className="flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-[11px] font-semibold text-[#2E3192] transition-colors duration-200 hover:bg-indigo-50"
               title="Mark all as read"
             >
               <CheckCheck size={15} />
@@ -173,67 +188,92 @@ export default function NotificationDropdown({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 transition hover:bg-gray-50 hover:text-gray-900"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors duration-200 hover:bg-gray-100 hover:text-gray-700"
             aria-label="Close notifications"
           >
-            <X size={17} />
+            <X size={18} />
           </button>
+
         </div>
+
       </div>
+
+      {/* NOTIFICATION SUMMARY */}
+
+      {!loading && notifications.length > 0 && (
+        <div className="flex items-center justify-between border-b border-gray-100 bg-gray-50/70 px-5 py-2.5">
+
+          <span className="text-[10px] font-semibold uppercase tracking-[0.8px] text-gray-500">
+            Recent activity
+          </span>
+
+          <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-[#2E3192]">
+            {notifications.length} notifications
+          </span>
+
+        </div>
+      )}
 
       {/* NOTIFICATION LIST */}
 
-      <div className="max-h-[70vh] overflow-y-auto sm:max-h-[420px]">
+      <div className="max-h-[65vh] overflow-y-auto bg-white sm:max-h-[420px]">
+
         {/* LOADING */}
 
         {loading && (
-          <div className="space-y-1 p-2">
+          <div className="space-y-3 p-4">
+
             {Array.from({ length: 4 }).map(
               (_, index) => (
                 <div
                   key={index}
                   className="flex gap-3 rounded-xl p-3"
                 >
-                  <div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-gray-100" />
+                  <div className="h-10 w-10 shrink-0 animate-pulse rounded-xl bg-gray-100" />
 
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="h-3 w-32 animate-pulse rounded bg-gray-100" />
+                  <div className="min-w-0 flex-1 space-y-2 pt-1">
+                    <div className="h-3 w-32 animate-pulse rounded-full bg-gray-100" />
 
-                    <div className="h-3 w-full animate-pulse rounded bg-gray-100" />
+                    <div className="h-3 w-full animate-pulse rounded-full bg-gray-100" />
 
-                    <div className="h-2.5 w-16 animate-pulse rounded bg-gray-100" />
+                    <div className="h-2.5 w-20 animate-pulse rounded-full bg-gray-100" />
                   </div>
                 </div>
               )
             )}
+
           </div>
         )}
 
         {/* EMPTY */}
 
         {!loading && notifications.length === 0 && (
-          <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-gray-50">
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+
+            <div className="mb-4 flex h-[68px] w-[68px] items-center justify-center rounded-2xl bg-gray-50">
               <Bell
-                size={24}
+                size={27}
                 className="text-gray-400"
+                strokeWidth={1.6}
               />
             </div>
 
-            <h4 className="text-sm font-semibold text-gray-900">
-              No notifications
+            <h4 className="text-sm font-semibold text-gray-800">
+              No notifications yet
             </h4>
 
-            <p className="mt-1 max-w-[260px] text-xs text-gray-500">
-              You don't have any notifications right now.
+            <p className="mt-1.5 max-w-[250px] text-[11px] leading-5 text-gray-500">
+              You're all caught up. New updates will appear here.
             </p>
+
           </div>
         )}
 
         {/* NOTIFICATIONS */}
 
         {!loading && notifications.length > 0 && (
-          <div className="space-y-1 p-2">
+          <div className="space-y-1 p-2.5">
+
             {notifications.map((notification) => (
               <NotificationItem
                 key={notification.uuid}
@@ -243,8 +283,10 @@ export default function NotificationDropdown({
                 onDelete={onDelete}
               />
             ))}
+
           </div>
         )}
+
       </div>
 
       {/* FOOTER */}
@@ -252,18 +294,24 @@ export default function NotificationDropdown({
       {!loading &&
         notifications.length > 0 &&
         onViewAll && (
-          <div className="border-t border-gray-100 p-2">
+          <div className="border-t border-gray-100 bg-white p-3">
+
             <button
               type="button"
               onClick={onViewAll}
-              className="flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold text-gray-700 transition hover:bg-gray-50"
+              className="group flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-50/70 px-4 py-3 text-xs font-semibold text-[#2E3192] transition-all duration-200 hover:bg-indigo-100"
             >
               View all notifications
 
-              <ExternalLink size={14} />
+              <ArrowRight
+                size={15}
+                className="transition-transform duration-200 group-hover:translate-x-1"
+              />
             </button>
+
           </div>
         )}
+
     </div>
   );
 }

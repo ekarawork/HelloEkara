@@ -1,4 +1,3 @@
-
 "use client";
 
 import { Poppins } from "next/font/google";
@@ -55,38 +54,36 @@ export default function SettingsPage() {
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
       <div className={`${poppins.className} min-h-screen bg-[#F8F9FC]`}>
 
-        {/* =================================================
-            NAVBAR
-        ================================================= */}
+        {/* NAVBAR */}
 
         <DataEntryNavbar />
 
-        {/* =================================================
-            PAGE CONTENT
-        ================================================= */}
+        {/* MAIN PAGE - SAME SIDEBAR SPACING */}
 
-        <main
-          className="
-            min-h-screen w-full
-            px-4 py-5
-            sm:px-6 sm:py-7
-            lg:ml-[72px]
-            lg:w-[calc(100%-72px)]
-            lg:px-8 lg:py-8
-          "
-        >
-          <div className="mx-auto w-full max-w-[1600px]">
+        <div className="w-full min-w-0 lg:pl-[72px]">
 
-            <SettingsLayout>
-              {(activeSection) => (
-                <SettingsContent
-                  activeSection={activeSection}
-                />
-              )}
-            </SettingsLayout>
+          <main
+            className="
+              min-h-screen w-full
+              px-4 py-5
+              sm:px-5 sm:py-6
+              lg:px-6 lg:py-7
+            "
+          >
+            <div className="mx-auto w-full max-w-[1600px]">
 
-          </div>
-        </main>
+              <SettingsLayout>
+                {(activeSection) => (
+                  <SettingsContent
+                    activeSection={activeSection}
+                  />
+                )}
+              </SettingsLayout>
+
+            </div>
+          </main>
+
+        </div>
 
       </div>
     </ProtectedRoute>

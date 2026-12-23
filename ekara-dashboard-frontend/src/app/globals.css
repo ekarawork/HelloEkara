@@ -99,3 +99,44 @@ body {
 body {
   min-height: 100%;
 }
+
+
+
+.jump-posts-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #5145cd transparent;
+  scrollbar-gutter: stable;
+}
+
+.jump-posts-scroll::-webkit-scrollbar {
+  height: 7px;
+}
+
+.jump-posts-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-inline: 8px;
+}
+
+.jump-posts-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    90deg,
+    #2e3192 0%,
+    #6256d9 55%,
+    #9185ff 100%
+  );
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  border-radius: 20px;
+  min-width: 45px;
+}
+
+.jump-posts-scroll::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    90deg,
+    #22256f 0%,
+    #5145cd 55%,
+    #7668f5 100%
+  );
+  border: 1px solid transparent;
+  background-clip: padding-box;
+}

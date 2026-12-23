@@ -173,7 +173,8 @@ className={`${poppins.className} group relative h-full w-full overflow-hidden ro
             x="80"
             y="75"
             textAnchor="middle"
-            className="fill-slate-900 text-[21px] font-bold"
+            dominantBaseline="middle"
+            className="fill-slate-900 text-[16px] font-bold"
           >
             {totalEntries.toLocaleString("en-IN")}
           </text>
@@ -182,7 +183,8 @@ className={`${poppins.className} group relative h-full w-full overflow-hidden ro
             x="80"
             y="91"
             textAnchor="middle"
-            className="fill-slate-500 text-[8px] font-medium"
+            dominantBaseline="middle"
+            className="fill-slate-500 text-[7px] font-medium"
           >
             Entries
           </text>

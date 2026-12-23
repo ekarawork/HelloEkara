@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { Poppins } from "next/font/google";
+
+import {
+  WalletCards,
+} from "lucide-react";
 
 import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -19,6 +22,16 @@ import {
 } from "@/src/types/client/googleadsPerformance.types";
 
 import GoogleAdsSpendChartSkeleton from "./GoogleAdsSpendChartSkeleton";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 /* =========================================================
    CHART DATA TYPE
@@ -43,25 +56,29 @@ const SpendTooltip = ({
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg">
-      <p className="mb-1 text-xs font-semibold text-slate-700">
+    <div
+      className={`${poppins.className} min-w-[155px] rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_8px_30px_rgba(15,23,42,0.12)]`}
+    >
+      <p className="mb-2 text-[11px] font-semibold text-slate-400">
         {label}
       </p>
 
       {payload.map((item: any) => (
         <div
           key={item.dataKey}
-          className="flex items-center justify-between gap-4 text-xs"
+          className="flex items-center justify-between gap-4"
         >
-          <span className="text-slate-500">
-            {item.name}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#2E3192]" />
 
-          <span className="font-semibold text-slate-900">
+            <span className="text-xs font-medium text-slate-500">
+              {item.name}
+            </span>
+          </div>
+
+          <span className="text-sm font-bold text-slate-900">
             ₹
-            {Number(
-              item.value || 0
-            ).toLocaleString("en-IN")}
+            {Number(item.value || 0).toLocaleString("en-IN")}
           </span>
         </div>
       ))}
@@ -131,9 +148,7 @@ export default function GoogleAdsSpendChart({
 
     const formattedSpend: SpendChartItem[] =
       dailySpend.map(
-        (
-          item: ClientGoogleAdsDailySpend
-        ) => ({
+        (item: ClientGoogleAdsDailySpend) => ({
           day: formatChartDate(item.date),
 
           spend: Number(
@@ -148,18 +163,17 @@ export default function GoogleAdsSpendChart({
        TOTAL SPEND
     ===================================================== */
 
-    const total =
-      formattedSpend.reduce(
-        (sum, item) =>
-          sum + Number(item.spend || 0),
-        0
-      );
+    const total = formattedSpend.reduce(
+      (sum, item) =>
+        sum + Number(item.spend || 0),
+      0
+    );
 
     setTotalSpend(total);
   }, [dailySpend]);
 
   /* =======================================================
-     LOADING
+     LOADING STATE
   ======================================================= */
 
   if (isLoading) {
@@ -172,17 +186,39 @@ export default function GoogleAdsSpendChart({
 
   if (!spendData.length) {
     return (
-      <div className="relative flex h-[380px] w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 py-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] sm:px-6">
-        <div className="text-center">
-          <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-            Daily Ad Spend
-          </h3>
+      <section className={`${poppins.className} w-full`}>
+        <div className="relative flex min-h-[380px] w-full items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 py-8 shadow-[0_4px_20px_rgba(15,23,42,0.035)]">
 
-          <p className="mt-2 text-sm text-slate-400">
-            No Google Ads spend data available.
-          </p>
+          {/* TOP ACCENT */}
+
+          <div className="absolute left-0 top-0 h-[3px] w-full bg-[#2E3192]" />
+
+          {/* BACKGROUND DECORATION */}
+
+          <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-indigo-50/70 blur-3xl" />
+
+          {/* EMPTY CONTENT */}
+
+          <div className="relative text-center">
+
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192]">
+              <WalletCards
+                size={25}
+                strokeWidth={1.8}
+              />
+            </div>
+
+            <h3 className="mt-4 text-base font-bold text-slate-900 sm:text-lg">
+              Daily Ad Spend
+            </h3>
+
+            <p className="mt-2 text-xs leading-5 text-slate-400 sm:text-sm">
+              No Google Ads spend data available.
+            </p>
+
+          </div>
         </div>
-      </div>
+      </section>
     );
   }
 
@@ -191,112 +227,151 @@ export default function GoogleAdsSpendChart({
   ======================================================= */
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 pb-5 pt-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] sm:px-6 sm:pb-6 sm:pt-6">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-            Daily Ad Spend
-          </h3>
+    <section className={`${poppins.className} w-full`}>
 
-          <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-            Total recorded spend ₹
-            {totalSpend.toLocaleString("en-IN")}
-          </p>
+      <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-4 pb-4 pt-5 shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition-all duration-300 hover:border-indigo-100 hover:shadow-[0_10px_30px_rgba(46,49,146,0.06)] sm:px-6 sm:pb-6 sm:pt-6">
+
+        {/* TOP ACCENT */}
+
+        <div className="absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-[#2E3192] via-indigo-500 to-violet-400" />
+
+        {/* BACKGROUND DECORATION */}
+
+        <div className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-indigo-50/60 blur-3xl transition-all duration-500 group-hover:bg-indigo-100/70" />
+
+        {/* HEADER */}
+
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+          <div className="flex min-w-0 items-center gap-3">
+
+            {/* ICON */}
+
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+              <WalletCards
+                size={21}
+                strokeWidth={1.9}
+              />
+            </div>
+
+            {/* TITLE */}
+
+            <div className="min-w-0">
+
+              <h3 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                Daily Ad Spend
+              </h3>
+
+              <p className="mt-1 text-[11px] font-medium text-slate-400 sm:text-xs">
+                Total recorded spend{" "}
+                <span className="font-bold text-[#2E3192]">
+                  ₹{totalSpend.toLocaleString("en-IN")}
+                </span>
+              </p>
+
+            </div>
+          </div>
+
+          {/* PERFORMANCE LABEL */}
+
+          <div className="inline-flex h-10 w-fit shrink-0 items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/60 px-3.5 text-xs font-semibold text-[#2E3192]">
+            <WalletCards
+              size={15}
+              strokeWidth={1.9}
+            />
+
+            <span>Daily Performance</span>
+          </div>
+
         </div>
 
-        {/* Period */}
-        <button
-          type="button"
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:px-4"
-        >
-          <span>7 days</span>
+        {/* CHART */}
 
-          <ChevronDown
-            size={15}
-            strokeWidth={1.8}
-          />
-        </button>
-      </div>
+        <div className="relative mt-6 h-[280px] w-full sm:mt-7 sm:h-[320px]">
 
-      {/* Chart */}
-      <div className="mt-5 h-[300px] w-full sm:h-[320px]">
-        <ResponsiveContainer
-          width="100%"
-          height="100%"
-        >
-          <BarChart
-            data={spendData}
-            barCategoryGap="55%"
-            margin={{
-              top: 8,
-              right: 8,
-              left: 0,
-              bottom: 10,
-            }}
+          <ResponsiveContainer
+            width="100%"
+            height="100%"
           >
-            <CartesianGrid
-              stroke="#DCE3F0"
-              strokeDasharray="3 4"
-              vertical={false}
-            />
-
-            <XAxis
-              dataKey="day"
-              axisLine={false}
-              tickLine={false}
-              tick={{
-                fill: "#64748B",
-                fontSize: 12,
+            <BarChart
+              data={spendData}
+              barCategoryGap="55%"
+              margin={{
+                top: 10,
+                right: 8,
+                left: -12,
+                bottom: 5,
               }}
-              dy={10}
-            />
+            >
 
-            <YAxis
-              domain={[0, "auto"]}
-              axisLine={false}
-              tickLine={false}
-              tick={{
-                fill: "#64748B",
-                fontSize: 12,
-              }}
-              width={48}
-              tickFormatter={(value) =>
-                `₹${Number(value).toLocaleString(
-                  "en-IN"
-                )}`
-              }
-            />
+              {/* GRID */}
 
-            <Tooltip
-              content={<SpendTooltip />}
-              cursor={{
-                fill: "rgba(148,163,184,0.08)",
-              }}
-            />
+              <CartesianGrid
+                stroke="#E8ECF4"
+                strokeDasharray="4 5"
+                vertical={false}
+              />
 
-            <Bar
-              dataKey="spend"
-              name="Total Ad Spend"
-              fill="#30369A"
-              radius={[5, 5, 0, 0]}
-              maxBarSize={24}
-            />
+              {/* X AXIS */}
 
-            <Legend
-              verticalAlign="bottom"
-              align="center"
-              iconType="square"
-              iconSize={16}
-              wrapperStyle={{
-                fontSize: "13px",
-                color: "#334155",
-                paddingTop: "12px",
-              }}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+              <XAxis
+                dataKey="day"
+                axisLine={false}
+                tickLine={false}
+                tick={{
+                  fill: "#94A3B8",
+                  fontSize: 11,
+                  fontWeight: 500,
+                }}
+                dy={10}
+                minTickGap={18}
+              />
+
+              {/* Y AXIS */}
+
+              <YAxis
+                domain={[0, "auto"]}
+                axisLine={false}
+                tickLine={false}
+                tick={{
+                  fill: "#94A3B8",
+                  fontSize: 11,
+                  fontWeight: 500,
+                }}
+                width={58}
+                tickFormatter={(value) =>
+                  `₹${Number(value).toLocaleString("en-IN")}`
+                }
+              />
+
+              {/* TOOLTIP */}
+
+              <Tooltip
+                content={<SpendTooltip />}
+                cursor={{
+                  fill: "rgba(148,163,184,0.08)",
+                }}
+              />
+
+              {/* BARS */}
+
+              <Bar
+                dataKey="spend"
+                name="Total Ad Spend"
+                fill="#2E3192"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={28}
+                animationDuration={900}
+                animationEasing="ease-out"
+              />
+
+            </BarChart>
+          </ResponsiveContainer>
+
+        </div>
+
       </div>
-    </div>
+
+    </section>
   );
 }

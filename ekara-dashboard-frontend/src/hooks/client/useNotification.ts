@@ -8,7 +8,7 @@ import {
 } from "react";
 
 import notificationService from "@/src/services/client/notification.service";
-
+import { isAuthenticated } from "@/src/utils/storage";
 import type {
   Notification,
   NotificationListQuery,
@@ -42,7 +42,7 @@ const useNotification = () => {
     useState({
       count: 0,
       page: 1,
-      limit: 10,
+      limit: 100,
       totalPages: 0,
     });
 
@@ -63,11 +63,6 @@ const useNotification = () => {
             query
           );
 
-console.log(
-  "CLIENT NOTIFICATION API RESPONSE:",
-  response
-);
-
 const responseData =
   (response as any)?.data?.data ||
   response?.data;
@@ -76,11 +71,6 @@ const rows =
   Array.isArray(responseData)
     ? responseData
     : responseData?.rows || [];
-
-console.log(
-  "CLIENT NOTIFICATION ROWS:",
-  rows
-);
 
 setNotifications(rows);
 
@@ -426,13 +416,26 @@ if (!Array.isArray(responseData) && responseData) {
 
   const refreshNotifications = useCallback(
     async () => {
+      // Do not call notification APIs after logout.
+      if (!isAuthenticated()) {
+        setNotifications([]);
+        setUnreadCount(0);
+        setPagination({
+          count: 0,
+          page: 1,
+          limit: 100,
+          totalPages: 0,
+        });
+        return;
+      }
+
       try {
         setError(null);
 
         await Promise.all([
           getNotifications({
             page: 1,
-            limit: 10,
+            limit: 100,
           }),
           getUnreadNotificationCount(),
         ]);
@@ -451,12 +454,25 @@ if (!Array.isArray(responseData) && responseData) {
   ======================================================= */
 
   useEffect(() => {
+    // Do not load notifications without authentication.
+    if (!isAuthenticated()) {
+      setNotifications([]);
+      setUnreadCount(0);
+      setPagination({
+        count: 0,
+        page: 1,
+        limit: 100,
+        totalPages: 0,
+      });
+      return;
+    }
+
     const loadNotificationData = async () => {
       try {
         await Promise.all([
           getNotifications({
             page: 1,
-            limit: 10,
+            limit: 100,
           }),
           getUnreadNotificationCount(),
         ]);
