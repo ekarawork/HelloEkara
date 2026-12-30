@@ -7,8 +7,13 @@ import {
     X,
     Send,
 } from "lucide-react";
-
+import { Poppins } from "next/font/google";
 import useClientMonthlyFacebookReview from "@/src/hooks/client/useClientMonthlyFacebookReview";
+
+const poppins = Poppins({
+    subsets: ["latin"],
+    weight: ["400", "500", "600", "700", "800"],
+});
 
 /* =========================================================
    PROPS
@@ -195,7 +200,7 @@ const ClientMonthlyFacebookReviewPopup = ({
     return (
         <AnimatePresence>
             <motion.div
-                className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-sm"
+className={`fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-sm ${poppins.className}`}
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}

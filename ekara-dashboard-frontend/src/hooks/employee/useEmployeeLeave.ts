@@ -196,47 +196,46 @@ const useEmployeeLeave =
         [isCreating]
       );
 
-    /* =======================================================
-       GET EMPLOYEE LEAVE DASHBOARD
-    ======================================================= */
+/* =======================================================
+   GET EMPLOYEE LEAVE DASHBOARD
+======================================================= */
 
-    const getEmployeeLeaves =
-      useCallback(
-        async (
-          query?: EmployeeLeaveDashboardQuery
-        ): Promise<EmployeeLeaveDashboardData | null> => {
-          try {
-            setIsLoading(true);
-            setError(null);
+const getEmployeeLeaves =
+  useCallback(
+    async (
+      query?: EmployeeLeaveDashboardQuery
+    ): Promise<EmployeeLeaveDashboardData | null> => {
+      try {
+        setIsLoading(true);
+        setError(null);
 
-            const data =
-              await employeeLeaveService
-                .getEmployeeLeaves(query);
+        const data =
+          await employeeLeaveService.getEmployeeLeaves(query);
 
-            return data;
-          } catch (error: unknown) {
-            const message =
-              getErrorMessage(
-                error,
-                "Unable to fetch employee leave requests."
-              );
+        return data;
+      } catch (error: unknown) {
+        const message =
+          getErrorMessage(
+            error,
+            "Unable to fetch employee leave requests."
+          );
 
-            setError(message);
+        setError(message);
 
-            toast.error(
-              "Failed to load leave requests",
-              {
-                description: message,
-              }
-            );
-
-            return null;
-          } finally {
-            setIsLoading(false);
+        toast.error(
+          "Failed to load leave requests",
+          {
+            description: message,
           }
-        },
-        []
-      );
+        );
+
+        return null;
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    []
+  );
 
     /* =======================================================
        GET EMPLOYEE LEAVE DETAILS

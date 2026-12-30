@@ -19,9 +19,18 @@
   }
 }
 
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
+  width: 100%;
+  max-width: 100%;
+  min-height: 100%;
+  background: #F8FAFF;
+}
+
+body {
+  min-height: 100vh;
+  background-color: #F8FAFF;
+  color: #171717;
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -140,3 +149,56 @@ body {
   border: 1px solid transparent;
   background-clip: padding-box;
 }
+
+
+/* Employee Task Workspace Custom Gray Scrollbar */
+
+.employee-task-workspace-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.employee-task-workspace-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.employee-task-workspace-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 6px;
+}
+
+.employee-task-workspace-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 20px;
+}
+
+.employee-task-workspace-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+
+/* Employee Task Chat Custom Gray Scrollbar */
+
+.employee-task-chat-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 transparent;
+}
+
+.employee-task-chat-scrollbar::-webkit-scrollbar {
+  width: 5px;
+}
+
+.employee-task-chat-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 6px;
+}
+
+.employee-task-chat-scrollbar::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 20px;
+}
+
+.employee-task-chat-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+

@@ -162,6 +162,7 @@ const refreshOverdueEmployeeTasks = async (
     userId
 ) => {
     try {
+        // 1. Find newly overdue tasks
         const newlyOverdueTasks =
             await employeeMyTaskRepository.getNewlyOverdueEmployeeTasks(
                 employeeId,
@@ -172,12 +173,13 @@ const refreshOverdueEmployeeTasks = async (
             return;
         }
 
-      await refreshOverdueEmployeeTasks(
-    employeeId,
-    userId
-);
+        // 2. Update task status to OVERDUE
+        await employeeMyTaskRepository.updateOverdueEmployeeTasks(
+            employeeId,
+            userId
+        );
 
-        // Send notifications without interrupting task workflow
+        // 3. Send notifications
         await Promise.allSettled(
             newlyOverdueTasks.map((task) =>
                 employeeTaskOverdueNotificationService

@@ -1,5 +1,6 @@
-
 "use client";
+
+import { Poppins } from "next/font/google";
 
 import {
   Activity,
@@ -8,10 +9,10 @@ import {
   AlertCircle,
   Target,
   TrendingUp,
-  TrendingDown,
-  CalendarDays,
   CalendarCheck,
   Ban,
+  CalendarDays,
+  type LucideIcon,
 } from "lucide-react";
 
 import type {
@@ -19,112 +20,179 @@ import type {
   EmployeePerformanceSummary,
 } from "@/src/types/employee/employeePerformance.types";
 
-/* =========================================================
-   COMPONENT PROPS
-========================================================= */
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 interface EmployeePerformanceOverviewProps {
   performance: EmployeeMonthlyPerformanceData | null;
   isLoading: boolean;
 }
 
-/* =========================================================
-   HELPERS
-========================================================= */
+type AccentColor = "slate" | "blue" | "emerald" | "amber" | "rose";
 
-function formatNumber(value: number): string {
-  return Number(value || 0).toLocaleString("en-IN");
+interface OverviewStatCardProps {
+  label: string;
+  value: string | number;
+  icon: LucideIcon;
+  description: string;
+  percentage?: number;
+  accent: AccentColor;
 }
 
-function formatPercentage(value: number): string {
-  return `${Number(value || 0).toFixed(1)}%`;
+interface PerformanceRateCardProps {
+  title: string;
+  percentage: number;
+  description: string;
+  icon: LucideIcon;
+  accent: AccentColor;
 }
 
-function getMonthName(month: number, year: number): string {
-  return new Date(year, month - 1, 1).toLocaleDateString(
-    "en-IN",
-    {
-      month: "long",
-      year: "numeric",
-    }
-  );
+interface CompletionDetailProps {
+  label: string;
+  value: number;
+  icon: LucideIcon;
+  accent: AccentColor;
 }
 
-/* =========================================================
-   SHARED CARD STYLES
-========================================================= */
+const accentStyles: Record<
+  AccentColor,
+  {
+    iconBg: string;
+    iconColor: string;
+    topLine: string;
+    progress: string;
+    softBg: string;
+    decoration: string;
+  }
+> = {
+  slate: {
+    iconBg: "bg-slate-100",
+    iconColor: "text-slate-600",
+    topLine: "bg-slate-500",
+    progress: "bg-slate-500",
+    softBg: "bg-slate-50",
+    decoration: "bg-slate-100",
+  },
+  blue: {
+    iconBg: "bg-blue-50",
+    iconColor: "text-blue-600",
+    topLine: "bg-blue-500",
+    progress: "bg-blue-500",
+    softBg: "bg-blue-50/60",
+    decoration: "bg-blue-100",
+  },
+  emerald: {
+    iconBg: "bg-emerald-50",
+    iconColor: "text-emerald-600",
+    topLine: "bg-emerald-500",
+    progress: "bg-emerald-500",
+    softBg: "bg-emerald-50/60",
+    decoration: "bg-emerald-100",
+  },
+  amber: {
+    iconBg: "bg-amber-50",
+    iconColor: "text-amber-600",
+    topLine: "bg-amber-500",
+    progress: "bg-amber-500",
+    softBg: "bg-amber-50/60",
+    decoration: "bg-amber-100",
+  },
+  rose: {
+    iconBg: "bg-rose-50",
+    iconColor: "text-rose-600",
+    topLine: "bg-rose-500",
+    progress: "bg-rose-500",
+    softBg: "bg-rose-50/60",
+    decoration: "bg-rose-100",
+  },
+};
 
 const cardClassName =
-  "group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] transition-all duration-300 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_10px_30px_rgba(15,23,42,0.08)]";
+  "group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition-all duration-300 hover:-translate-y-1 hover:border-slate-300 hover:shadow-[0_12px_30px_rgba(15,23,42,0.08)]";
 
-const shineClassName =
-  "pointer-events-none absolute -right-12 -top-12 h-28 w-28 rounded-full bg-slate-100/50 blur-3xl transition-all duration-500 group-hover:bg-slate-200/50";
+const formatNumber = (value: number) =>
+  new Intl.NumberFormat("en-IN").format(value);
 
-const iconClassName =
-  "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A] transition-transform duration-300 group-hover:scale-105";
+const formatPercentage = (value: number) =>
+  `${Number(value || 0).toFixed(1)}%`;
 
-/* =========================================================
-   SKELETON
-========================================================= */
+const getMonthName = (month: number, year: number) => {
+  const date = new Date(year, month - 1, 1);
 
-function EmployeePerformanceOverviewSkeleton() {
+  return date.toLocaleDateString("en-IN", {
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const getSafePercentage = (value: number) =>
+  Math.min(100, Math.max(0, Number(value) || 0));
+
+/* -------------------------------------------------------------------------- */
+/*                                Skeleton                                    */
+/* -------------------------------------------------------------------------- */
+
+export function EmployeePerformanceOverviewSkeleton() {
   return (
-    <section className="w-full animate-pulse">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_4px_20px_rgba(15,23,42,0.04)] sm:p-6">
-
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <div className="h-5 w-48 rounded bg-slate-200" />
-            <div className="mt-2 h-3 w-64 max-w-full rounded bg-slate-100" />
+    <div className={`${poppins.className} space-y-6`}>
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-2">
+            <div className="h-5 w-48 animate-pulse rounded-lg bg-slate-100" />
+            <div className="h-3 w-64 max-w-full animate-pulse rounded-lg bg-slate-100" />
           </div>
 
-          <div className="h-10 w-10 rounded-xl bg-slate-200" />
+          <div className="h-9 w-36 animate-pulse rounded-xl bg-slate-100" />
         </div>
 
-        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
               className="rounded-2xl border border-slate-100 p-5"
             >
-              <div className="h-3 w-24 rounded bg-slate-100" />
-              <div className="mt-4 h-8 w-16 rounded bg-slate-200" />
-              <div className="mt-4 h-2 w-full rounded-full bg-slate-100" />
-              <div className="mt-3 h-3 w-32 rounded bg-slate-100" />
+              <div className="mb-5 flex items-center justify-between">
+                <div className="h-3 w-24 animate-pulse rounded bg-slate-100" />
+                <div className="h-10 w-10 animate-pulse rounded-xl bg-slate-100" />
+              </div>
+
+              <div className="mb-3 h-8 w-20 animate-pulse rounded-lg bg-slate-100" />
+              <div className="h-2 w-full animate-pulse rounded-full bg-slate-100" />
+              <div className="mt-4 h-3 w-32 animate-pulse rounded bg-slate-100" />
             </div>
           ))}
         </div>
 
-        <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {Array.from({ length: 2 }).map((_, index) => (
-            <div
-              key={index}
-              className="rounded-2xl border border-slate-100 p-5"
-            >
-              <div className="h-4 w-36 rounded bg-slate-200" />
-              <div className="mt-4 h-8 w-24 rounded bg-slate-200" />
-              <div className="mt-4 h-2 w-full rounded-full bg-slate-100" />
-            </div>
-          ))}
-        </div>
+        <div className="mt-8 space-y-4">
+          <div className="h-4 w-40 animate-pulse rounded bg-slate-100" />
 
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {Array.from({ length: 2 }).map((_, index) => (
+              <div
+                key={index}
+                className="rounded-2xl border border-slate-100 p-5"
+              >
+                <div className="mb-5 flex items-center justify-between">
+                  <div className="h-4 w-32 animate-pulse rounded bg-slate-100" />
+                  <div className="h-10 w-10 animate-pulse rounded-xl bg-slate-100" />
+                </div>
+                <div className="mb-4 h-8 w-24 animate-pulse rounded-lg bg-slate-100" />
+                <div className="h-2 w-full animate-pulse rounded-full bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }
 
-/* =========================================================
-   STAT CARD
-========================================================= */
-
-interface OverviewStatCardProps {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-  description: string;
-  percentage?: number;
-  progressColor?: string;
-}
+/* -------------------------------------------------------------------------- */
+/*                             Overview Stat Card                             */
+/* -------------------------------------------------------------------------- */
 
 function OverviewStatCard({
   label,
@@ -132,198 +200,204 @@ function OverviewStatCard({
   icon: Icon,
   description,
   percentage,
-  progressColor,
+  accent,
 }: OverviewStatCardProps) {
-  const safePercentage = Math.min(
-    100,
-    Math.max(0, Number(percentage || 0))
-  );
+  const style = accentStyles[accent];
+  const safePercentage =
+    percentage !== undefined ? getSafePercentage(percentage) : undefined;
 
   return (
     <div className={cardClassName}>
-      <div className={shineClassName} />
+      <div
+        className={`absolute left-0 top-0 h-1 w-0 ${style.topLine} transition-all duration-300 group-hover:w-full`}
+      />
 
-      <div className="relative">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="text-sm font-medium text-slate-500">
-              {label}
-            </p>
+      <div
+        className={`pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full ${style.decoration} opacity-40 transition-transform duration-500 group-hover:scale-125`}
+      />
 
-            <h3 className="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-              {formatNumber(value)}
-            </h3>
-          </div>
+      <div className="relative z-10">
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xs font-semibold tracking-wide text-slate-500">
+            {label}
+          </p>
 
-          <div className={iconClassName}>
-            <Icon size={21} strokeWidth={1.8} />
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor} transition-transform duration-300 group-hover:scale-110`}
+          >
+            <Icon size={19} strokeWidth={2.2} />
           </div>
         </div>
 
-        {percentage !== undefined && (
+        <div className="mt-5">
+          <h3 className="text-3xl font-bold tracking-tight text-slate-800">
+            {typeof value === "number" ? formatNumber(value) : value}
+          </h3>
+        </div>
+
+        {safePercentage !== undefined && (
           <div className="mt-4">
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
-                style={{
-                  width: `${safePercentage}%`,
-                }}
+                className={`h-full rounded-full ${style.progress} transition-all duration-700`}
+                style={{ width: `${safePercentage}%` }}
               />
             </div>
           </div>
         )}
 
-        <p className="mt-3 text-xs font-medium text-emerald-600">
+        <p className="mt-4 text-[11px] font-medium leading-relaxed text-slate-400">
           {description}
         </p>
       </div>
+
+      <div
+        className={`absolute bottom-0 left-5 right-5 h-px ${style.topLine} opacity-0 transition-opacity duration-300 group-hover:opacity-30`}
+      />
     </div>
   );
 }
 
-/* =========================================================
-   PERFORMANCE RATE CARD
-========================================================= */
-
-interface PerformanceRateCardProps {
-  title: string;
-  percentage: number;
-  description: string;
-  icon: React.ElementType;
-  progressColor: string;
-}
+/* -------------------------------------------------------------------------- */
+/*                           Performance Rate Card                            */
+/* -------------------------------------------------------------------------- */
 
 function PerformanceRateCard({
   title,
   percentage,
   description,
   icon: Icon,
-  progressColor,
+  accent,
 }: PerformanceRateCardProps) {
-  const safePercentage = Math.min(
-    100,
-    Math.max(0, Number(percentage || 0))
-  );
+  const style = accentStyles[accent];
+  const safePercentage = getSafePercentage(percentage);
 
   return (
     <div className={cardClassName}>
-      <div className={shineClassName} />
+      <div
+        className={`absolute left-0 top-0 h-1 w-0 ${style.topLine} transition-all duration-300 group-hover:w-full`}
+      />
 
-      <div className="relative">
+      <div
+        className={`pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full ${style.decoration} opacity-30 transition-transform duration-500 group-hover:scale-125`}
+      />
+
+      <div className="relative z-10">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className={iconClassName}>
-              <Icon size={21} strokeWidth={1.8} />
-            </div>
-
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-800">
-                {title}
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">
-                {description}
-              </p>
-            </div>
+          <div>
+            <p className="text-sm font-semibold text-slate-700">{title}</p>
+            <p className="mt-1 text-[11px] font-medium text-slate-400">
+              Monthly performance
+            </p>
           </div>
 
-          <p className="shrink-0 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            {formatPercentage(percentage)}
-          </p>
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor} transition-transform duration-300 group-hover:scale-110`}
+          >
+            <Icon size={20} strokeWidth={2.2} />
+          </div>
         </div>
 
-        <div className="mt-5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+        <div className="mt-6 flex items-end justify-between gap-3">
+          <h3 className="text-3xl font-bold tracking-tight text-slate-800">
+            {formatPercentage(percentage)}
+          </h3>
+
+          <span
+            className={`rounded-lg px-2.5 py-1 text-[10px] font-semibold ${style.iconBg} ${style.iconColor}`}
+          >
+            {safePercentage >= 80
+              ? "Excellent"
+              : safePercentage >= 50
+                ? "Good"
+                : "Needs improvement"}
+          </span>
+        </div>
+
+        <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
           <div
-            className={`h-full rounded-full transition-all duration-500 ${progressColor}`}
-            style={{
-              width: `${safePercentage}%`,
-            }}
+            className={`h-full rounded-full ${style.progress} transition-all duration-700`}
+            style={{ width: `${safePercentage}%` }}
           />
         </div>
+
+        <p className="mt-4 text-[11px] font-medium leading-relaxed text-slate-400">
+          {description}
+        </p>
       </div>
+
+      <div
+        className={`absolute bottom-0 left-5 right-5 h-px ${style.topLine} opacity-0 transition-opacity duration-300 group-hover:opacity-30`}
+      />
     </div>
   );
 }
 
-/* =========================================================
-   COMPLETION DETAIL
-========================================================= */
-
-interface CompletionDetailProps {
-  label: string;
-  value: number;
-  icon: React.ElementType;
-}
+/* -------------------------------------------------------------------------- */
+/*                           Completion Detail                                */
+/* -------------------------------------------------------------------------- */
 
 function CompletionDetail({
   label,
   value,
   icon: Icon,
+  accent,
 }: CompletionDetailProps) {
+  const style = accentStyles[accent];
+
   return (
-    <div className={cardClassName}>
-      <div className={shineClassName} />
-
-      <div className="relative flex items-center gap-3">
-        <div className={iconClassName}>
-          <Icon size={19} strokeWidth={1.8} />
+    <div className="group flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-white p-4 transition-all duration-300 hover:border-slate-200 hover:bg-slate-50/70">
+      <div className="flex min-w-0 items-center gap-3">
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${style.iconBg} ${style.iconColor} transition-transform duration-300 group-hover:scale-105`}
+        >
+          <Icon size={18} strokeWidth={2.2} />
         </div>
 
-        <div className="min-w-0">
-          <p className="truncate text-xs font-medium text-slate-500">
-            {label}
-          </p>
-
-          <p className="mt-1 text-lg font-bold tracking-tight text-slate-900">
-            {formatNumber(value)}
-          </p>
-        </div>
+        <p className="truncate text-xs font-semibold text-slate-600">
+          {label}
+        </p>
       </div>
+
+      <span className="text-lg font-bold tabular-nums text-slate-800">
+        {formatNumber(value)}
+      </span>
     </div>
   );
 }
 
-/* =========================================================
-   COMPONENT
-========================================================= */
+/* -------------------------------------------------------------------------- */
+/*                           Main Overview Component                          */
+/* -------------------------------------------------------------------------- */
 
 export default function EmployeePerformanceOverview({
   performance,
   isLoading,
 }: EmployeePerformanceOverviewProps) {
-  /* =======================================================
-     LOADING
-  ======================================================= */
-
   if (isLoading) {
     return <EmployeePerformanceOverviewSkeleton />;
   }
 
-  /* =======================================================
-     EMPTY STATE
-  ======================================================= */
-
-  if (!performance || !performance.summary) {
+  if (!performance?.summary) {
     return (
-      <section className="w-full">
-        <div className="rounded-2xl border border-slate-200 bg-white px-5 py-10 text-center shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
-          <Activity className="mx-auto h-9 w-9 text-slate-300" />
-
-          <h3 className="mt-3 text-sm font-semibold text-slate-700">
-            No performance overview available
-          </h3>
-
-          <p className="mt-1 text-xs text-slate-400">
-            Performance information will appear here once task data is available.
-          </p>
+      <div
+        className={`${poppins.className} rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center shadow-sm`}
+      >
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+          <Activity size={26} />
         </div>
-      </section>
+
+        <h3 className="mt-4 text-sm font-semibold text-slate-700">
+          No Performance Data
+        </h3>
+
+        <p className="mx-auto mt-2 max-w-sm text-xs leading-relaxed text-slate-400">
+          Performance information will appear here once tasks are assigned to
+          you.
+        </p>
+      </div>
     );
   }
-
-  /* =======================================================
-     PERFORMANCE DATA
-  ======================================================= */
 
   const summary: EmployeePerformanceSummary = performance.summary;
 
@@ -341,200 +415,179 @@ export default function EmployeePerformanceOverview({
     overdueRate = 0,
   } = summary;
 
-  const monthLabel = getMonthName(
-    performance.month,
-    performance.year
-  );
-
-  const activeTasks = Math.max(
-    0,
-    totalAssigned - cancelled
-  );
-
-  /* =======================================================
-     RENDER
-  ======================================================= */
+  const monthLabel = getMonthName(performance.month, performance.year);
+  const activeTasks = Math.max(0, totalAssigned - cancelled);
 
   return (
-    <section className="w-full">
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
-
-        {/* =================================================
-            HEADER
-        ================================================= */}
-
-        <div className="flex flex-wrap items-center justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6">
-
-          <div>
-            <div className="flex items-center gap-2">
-              <Activity className="h-5 w-5 text-[#1E3A8A]" />
-
-              <h2 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
-                Performance Overview
-              </h2>
+    <div className={`${poppins.className} space-y-6`}>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_24px_rgba(15,23,42,0.04)]">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 px-5 py-5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+              <Activity size={21} strokeWidth={2.2} />
             </div>
 
-            <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-              Your overall task performance and productivity summary.
-            </p>
+            <div>
+              <h2 className="text-base font-bold text-slate-800">
+                Performance Overview
+              </h2>
+
+              <p className="mt-1 text-[11px] font-medium text-slate-400">
+                Your monthly task performance summary
+              </p>
+            </div>
           </div>
 
-          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-            <CalendarDays className="h-4 w-4 text-slate-500" />
+          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5">
+            <CalendarDays size={15} className="text-slate-500" />
 
-            <span className="text-xs font-semibold text-slate-700">
+            <span className="text-xs font-semibold text-slate-600">
               {monthLabel}
             </span>
           </div>
-
         </div>
 
-        {/* =================================================
-            MAIN STATISTICS
-        ================================================= */}
+        <div className="space-y-8 p-5 sm:p-6">
+          {/* Overview Stats */}
+          <div>
+            <div className="mb-4 flex items-center gap-2">
+              <Target size={16} className="text-slate-500" />
 
-        <div className="grid grid-cols-1 gap-4 px-5 pb-5 pt-5 sm:grid-cols-2 sm:px-6 xl:grid-cols-4">
+              <h3 className="text-sm font-bold text-slate-700">
+                Task Statistics
+              </h3>
+            </div>
 
-          <OverviewStatCard
-            label="Total Assigned"
-            value={totalAssigned}
-            icon={Target}
-            description="Tasks assigned during this month"
-            percentage={100}
-            progressColor="bg-blue-500"
-          />
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <OverviewStatCard
+                label="Total Assigned"
+                value={totalAssigned}
+                icon={Target}
+                description="Total tasks assigned this month"
+                percentage={100}
+                accent="slate"
+              />
 
-          <OverviewStatCard
-            label="Completed Tasks"
-            value={completed}
-            icon={CheckCircle2}
-            description="Successfully completed tasks"
-            percentage={
-              activeTasks > 0
-                ? (completed / activeTasks) * 100
-                : 0
-            }
-            progressColor="bg-emerald-500"
-          />
+              <OverviewStatCard
+                label="Completed Tasks"
+                value={completed}
+                icon={CheckCircle2}
+                description="Tasks successfully completed"
+                percentage={
+                  activeTasks > 0 ? (completed / activeTasks) * 100 : 0
+                }
+                accent="emerald"
+              />
 
-          <OverviewStatCard
-            label="Pending Tasks"
-            value={pending}
-            icon={Clock3}
-            description="Tasks awaiting completion"
-            percentage={
-              activeTasks > 0
-                ? (pending / activeTasks) * 100
-                : 0
-            }
-            progressColor="bg-amber-500"
-          />
+              <OverviewStatCard
+                label="Pending Tasks"
+                value={pending}
+                icon={Clock3}
+                description="Tasks awaiting completion"
+                percentage={
+                  activeTasks > 0 ? (pending / activeTasks) * 100 : 0
+                }
+                accent="amber"
+              />
 
-          <OverviewStatCard
-            label="Overdue Tasks"
-            value={overdue}
-            icon={AlertCircle}
-            description="Tasks past their due date"
-            percentage={overdueRate}
-            progressColor="bg-rose-500"
-          />
+              <OverviewStatCard
+                label="Overdue Tasks"
+                value={overdue}
+                icon={AlertCircle}
+                description="Tasks that crossed their due date"
+                percentage={overdueRate}
+                accent="rose"
+              />
+            </div>
+          </div>
 
-        </div>
+          {/* Performance Rates */}
+          <div>
+            <div className="mb-4 flex items-center gap-2">
+              <TrendingUp size={16} className="text-slate-500" />
 
-        {/* =================================================
-            PERFORMANCE RATES
-        ================================================= */}
+              <h3 className="text-sm font-bold text-slate-700">
+                Performance Rates
+              </h3>
+            </div>
 
-        <div className="border-t border-slate-100 px-5 py-5 sm:px-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <PerformanceRateCard
+                title="Completion Rate"
+                percentage={completionRate}
+                description="Percentage of non-cancelled tasks completed."
+                icon={TrendingUp}
+                accent="blue"
+              />
 
-          <div className="mb-4">
-            <h3 className="text-sm font-bold text-slate-800">
-              Performance Rates
-            </h3>
+              <PerformanceRateCard
+                title="On-Time Completion"
+                percentage={onTimeRate}
+                description="Percentage of completed tasks finished within their deadline."
+                icon={CalendarCheck}
+                accent="emerald"
+              />
+            </div>
+          </div>
 
-            <p className="mt-1 text-xs text-slate-400">
-              Understand your completion and deadline performance.
+          {/* Completion Breakdown */}
+          <div>
+            <div className="mb-4 flex items-center gap-2">
+              <CheckCircle2 size={16} className="text-slate-500" />
+
+              <h3 className="text-sm font-bold text-slate-700">
+                Completion Breakdown
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <CompletionDetail
+                label="On-Time Completed"
+                value={onTime}
+                icon={CheckCircle2}
+                accent="emerald"
+              />
+
+              <CompletionDetail
+                label="Late Completed"
+                value={lateCompleted}
+                icon={Clock3}
+                accent="amber"
+              />
+
+              <CompletionDetail
+                label="Cancelled"
+                value={cancelled}
+                icon={Ban}
+                accent="slate"
+              />
+
+              <CompletionDetail
+                label="Timing Unknown"
+                value={completionTimingUnknown}
+                icon={AlertCircle}
+                accent="rose"
+              />
+            </div>
+          </div>
+
+          {/* Footer Note */}
+          <div className="flex items-start gap-3 rounded-xl border border-slate-100 bg-slate-50/80 px-4 py-3.5">
+            <div className="mt-0.5 shrink-0 text-slate-400">
+              <Activity size={15} />
+            </div>
+
+            <p className="text-[11px] font-medium leading-relaxed text-slate-500">
+              Performance is calculated using tasks assigned during{" "}
+              <span className="font-semibold text-slate-700">
+                {monthLabel}
+              </span>
+              . Cancelled tasks are excluded from the completion rate.
             </p>
           </div>
-
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-
-            <PerformanceRateCard
-              title="Completion Rate"
-              percentage={completionRate}
-              description="Percentage of non-cancelled tasks completed"
-              icon={TrendingUp}
-              progressColor="bg-blue-500"
-            />
-
-            <PerformanceRateCard
-              title="On-Time Completion"
-              percentage={onTimeRate}
-              description="Completed tasks finished within their due dates"
-              icon={CalendarCheck}
-              progressColor="bg-emerald-500"
-            />
-
-          </div>
         </div>
-
-        {/* =================================================
-            COMPLETION BREAKDOWN
-        ================================================= */}
-
-        <div className="border-t border-slate-100 px-5 py-5 sm:px-6">
-
-          <div className="mb-4">
-            <h3 className="text-sm font-bold text-slate-800">
-              Completion Breakdown
-            </h3>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Detailed breakdown of completed and cancelled tasks.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-
-            <CompletionDetail
-              label="On-Time Completed"
-              value={onTime}
-              icon={CheckCircle2}
-            />
-
-            <CompletionDetail
-              label="Late Completed"
-              value={lateCompleted}
-              icon={TrendingDown}
-            />
-
-            <CompletionDetail
-              label="Cancelled"
-              value={cancelled}
-              icon={Ban}
-            />
-
-            <CompletionDetail
-              label="Timing Unknown"
-              value={completionTimingUnknown}
-              icon={Clock3}
-            />
-
-          </div>
-        </div>
-
-        {/* =================================================
-            FOOTER
-        ================================================= */}
-
-        <div className="border-t border-slate-100 bg-slate-50/60 px-5 py-3 sm:px-6">
-          <p className="text-[11px] leading-relaxed text-slate-400">
-            Performance is calculated using tasks assigned during {monthLabel}.
-            Cancelled tasks are excluded from the completion rate.
-          </p>
-        </div>
-
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }

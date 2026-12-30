@@ -7,24 +7,94 @@ import {
   useMemo,
   useState,
 } from "react";
+
 import * as XLSX from "xlsx";
+
+import {
+  RefreshCw,
+  CalendarDays,
+  Clock3,
+  ClipboardList,
+  Download,
+  CalendarRange,
+} from "lucide-react";
+
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
+
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
 
-import EmployeeAttendanceHeader from "@/src/components/employee/attendance/EmployeeAttendanceHeader";
 import EmployeeTodayAttendance from "@/src/components/employee/attendance/EmployeeTodayAttendance";
 import EmployeeAttendanceTimer from "@/src/components/employee/attendance/EmployeeAttendanceTimer";
 import EmployeeAttendanceActions from "@/src/components/employee/attendance/EmployeeAttendanceActions";
 import EmployeeAttendanceStats from "@/src/components/employee/attendance/EmployeeAttendanceStats";
 import EmployeeAttendanceCalendar from "@/src/components/employee/attendance/EmployeeAttendanceCalendar";
 import EmployeeAttendanceHistory from "@/src/components/employee/attendance/EmployeeAttendanceHistory";
-
+import AttendancePeriodPicker from "@/src/components/employee/attendance/AttendancePeriodPicker";
 import useEmployeeAttendance from "@/src/hooks/employee/useEmployeeAttendance";
 
 import type {
   TodayEmployeeAttendanceData,
   EmployeeAttendanceHistoryRow,
 } from "@/src/types/employee/attendance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 16,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -10,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: "easeOut",
+    },
+  },
+};
 
 /* =========================================================
    TYPES
@@ -91,24 +161,23 @@ const getYearEnd = (year: number): string => {
 ========================================================= */
 
 export default function EmployeeAttendancePage() {
-
   /* =======================================================
      API HOOK
   ======================================================= */
 
-const {
-  checkInEmployee,
-  checkOutEmployee,
-  getTodayEmployeeAttendance,
-  getEmployeeAttendanceHistory,
-  exportEmployeeAttendance,
+  const {
+    checkInEmployee,
+    checkOutEmployee,
+    getTodayEmployeeAttendance,
+    getEmployeeAttendanceHistory,
+    exportEmployeeAttendance,
 
-  isLoading,
-  isHistoryLoading,
-  isCheckingIn,
-  isCheckingOut,
-  isExporting,
-} = useEmployeeAttendance();
+    isLoading,
+    isHistoryLoading,
+    isCheckingIn,
+    isCheckingOut,
+    isExporting,
+  } = useEmployeeAttendance();
 
   /* =======================================================
      STATE
@@ -147,9 +216,7 @@ const {
   ======================================================= */
 
   const selectedRange = useMemo(() => {
-
     switch (rangeType) {
-
       case "DAY":
         return {
           start_date: selectedDate,
@@ -186,7 +253,6 @@ const {
           end_date: getMonthEnd(today),
         };
     }
-
   }, [
     rangeType,
     selectedDate,
@@ -206,7 +272,6 @@ const {
   ======================================================= */
 
   const loadAttendanceData = useCallback(async () => {
-
     const todayPromise = getTodayEmployeeAttendance();
 
     const historyPromise = isCustomRangeValid
@@ -218,25 +283,19 @@ const {
         })
       : Promise.resolve(null);
 
-    const [todayResult, historyResult] =
-      await Promise.all([
-        todayPromise,
-        historyPromise,
-      ]);
-
-    /* TODAY ATTENDANCE */
+    const [todayResult, historyResult] = await Promise.all([
+      todayPromise,
+      historyPromise,
+    ]);
 
     if (todayResult) {
       setTodayAttendance(todayResult);
       setHasLoadedToday(true);
     }
 
-    /* ATTENDANCE HISTORY */
-
     if (historyResult) {
       setAttendanceRecords(historyResult.rows ?? []);
     }
-
   }, [
     getTodayEmployeeAttendance,
     getEmployeeAttendanceHistory,
@@ -270,7 +329,6 @@ const {
   ======================================================= */
 
   const handleCheckIn = useCallback(async () => {
-
     if (
       !hasLoadedToday ||
       todayAttendance.status === "WORKING"
@@ -283,7 +341,6 @@ const {
     if (result) {
       await loadAttendanceData();
     }
-
   }, [
     hasLoadedToday,
     todayAttendance.status,
@@ -296,7 +353,6 @@ const {
   ======================================================= */
 
   const handleCheckOut = useCallback(async () => {
-
     if (
       !hasLoadedToday ||
       todayAttendance.status !== "WORKING"
@@ -309,7 +365,6 @@ const {
     if (result) {
       await loadAttendanceData();
     }
-
   }, [
     hasLoadedToday,
     todayAttendance.status,
@@ -325,91 +380,90 @@ const {
     await loadAttendanceData();
   }, [loadAttendanceData]);
 
-  /* =========================================================
-   EXPORT ATTENDANCE EXCEL
-========================================================= */
+  /* =======================================================
+     EXPORT ATTENDANCE EXCEL
+  ======================================================= */
 
-const handleExportAttendance = useCallback(async () => {
-  if (!isCustomRangeValid) {
-    return;
-  }
-
-  try {
-    const result = await exportEmployeeAttendance({
-      start_date: selectedRange.start_date,
-      end_date: selectedRange.end_date,
-    });
-
-    if (!result || !result.rows) {
+  const handleExportAttendance = useCallback(async () => {
+    if (!isCustomRangeValid) {
       return;
     }
 
-    const excelData = result.rows.map((record) => ({
-      "Attendance Date": record.attendance_date,
-      "Attendance Status": record.status,
-      "First Check In": record.first_check_in_at
-        ? new Date(record.first_check_in_at).toLocaleString("en-IN")
-        : "-",
-      "Last Check Out": record.last_check_out_at
-        ? new Date(record.last_check_out_at).toLocaleString("en-IN")
-        : "-",
-      "Total Working Hours": (
-        (record.total_working_seconds ?? 0) / 3600
-      ).toFixed(2),
-      "Approved Leave Details": record.leave
-        ? JSON.stringify(record.leave)
-        : "-",
-      "Sessions": record.sessions?.length
-        ? record.sessions
-            .map((session, index) => {
-              const checkIn = session.check_in_at
-                ? new Date(session.check_in_at).toLocaleString("en-IN")
-                : "-";
+    try {
+      const result = await exportEmployeeAttendance({
+        start_date: selectedRange.start_date,
+        end_date: selectedRange.end_date,
+      });
 
-              const checkOut = session.check_out_at
-                ? new Date(session.check_out_at).toLocaleString("en-IN")
-                : "Not Checked Out";
+      if (!result || !result.rows) {
+        return;
+      }
 
-              return `Session ${index + 1}: ${checkIn} - ${checkOut}`;
-            })
-            .join("\n")
-        : "-",
-    }));
+      const excelData = result.rows.map((record) => ({
+        "Attendance Date": record.attendance_date,
+        "Attendance Status": record.status,
+        "First Check In": record.first_check_in_at
+          ? new Date(record.first_check_in_at).toLocaleString("en-IN")
+          : "-",
+        "Last Check Out": record.last_check_out_at
+          ? new Date(record.last_check_out_at).toLocaleString("en-IN")
+          : "-",
+        "Total Working Hours": (
+          (record.total_working_seconds ?? 0) / 3600
+        ).toFixed(2),
+        "Approved Leave Details": record.leave
+          ? JSON.stringify(record.leave)
+          : "-",
+        Sessions: record.sessions?.length
+          ? record.sessions
+              .map((session, index) => {
+                const checkIn = session.check_in_at
+                  ? new Date(session.check_in_at).toLocaleString("en-IN")
+                  : "-";
 
-    const worksheet = XLSX.utils.json_to_sheet(excelData);
+                const checkOut = session.check_out_at
+                  ? new Date(session.check_out_at).toLocaleString("en-IN")
+                  : "Not Checked Out";
 
-    worksheet["!cols"] = [
-      { wch: 16 },
-      { wch: 20 },
-      { wch: 25 },
-      { wch: 25 },
-      { wch: 20 },
-      { wch: 35 },
-      { wch: 55 },
-    ];
+                return `Session ${index + 1}: ${checkIn} - ${checkOut}`;
+              })
+              .join("\n")
+          : "-",
+      }));
 
-    const workbook = XLSX.utils.book_new();
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
 
-    XLSX.utils.book_append_sheet(
-      workbook,
-      worksheet,
-      "Attendance"
-    );
+      worksheet["!cols"] = [
+        { wch: 16 },
+        { wch: 20 },
+        { wch: 25 },
+        { wch: 25 },
+        { wch: 20 },
+        { wch: 35 },
+        { wch: 55 },
+      ];
 
-    const fileName =
-      `Employee_Attendance_${result.start_date}_to_${result.end_date}.xlsx`;
+      const workbook = XLSX.utils.book_new();
 
-    XLSX.writeFile(workbook, fileName);
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Attendance"
+      );
 
-  } catch (error) {
-    console.error("Attendance export failed:", error);
-  }
-}, [
-  exportEmployeeAttendance,
-  selectedRange.start_date,
-  selectedRange.end_date,
-  isCustomRangeValid,
-]);
+      const fileName =
+        `Employee_Attendance_${result.start_date}_to_${result.end_date}.xlsx`;
+
+      XLSX.writeFile(workbook, fileName);
+    } catch (error) {
+      console.error("Attendance export failed:", error);
+    }
+  }, [
+    exportEmployeeAttendance,
+    selectedRange.start_date,
+    selectedRange.end_date,
+    isCustomRangeValid,
+  ]);
 
   /* =======================================================
      DISPLAY VALUES
@@ -431,51 +485,49 @@ const handleExportAttendance = useCallback(async () => {
   const activeSessionCheckInAt =
     activeSession?.check_in_at ?? null;
 
-    /* =======================================================
-   ATTENDANCE STATISTICS
-======================================================= */
+  /* =======================================================
+     ATTENDANCE STATISTICS
+  ======================================================= */
 
-const attendanceStats = useMemo(() => {
+  const attendanceStats = useMemo(() => {
+    const presentDays = attendanceRecords.filter(
+      (record) =>
+        record.status === "WORKING" ||
+        record.status === "COMPLETED"
+    ).length;
 
-  const presentDays = attendanceRecords.filter(
-    (record) =>
-      record.status === "WORKING" ||
-      record.status === "COMPLETED"
-  ).length;
+    const absentDays = attendanceRecords.filter(
+      (record) => record.status === "ABSENT"
+    ).length;
 
-  const absentDays = attendanceRecords.filter(
-    (record) => record.status === "ABSENT"
-  ).length;
+    const totalWorkingSeconds = attendanceRecords.reduce(
+      (total, record) =>
+        total + (record.total_working_seconds ?? 0),
+      0
+    );
 
-  const totalWorkingSeconds = attendanceRecords.reduce(
-    (total, record) =>
-      total + (record.total_working_seconds ?? 0),
-    0
-  );
+    const totalMinutes = Math.floor(
+      totalWorkingSeconds / 60
+    );
 
-  const totalMinutes = Math.floor(
-    totalWorkingSeconds / 60
-  );
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
 
-  const hours = Math.floor(totalMinutes / 60);
-  const minutes = totalMinutes % 60;
+    const totalWorkingDays = presentDays + absentDays;
 
-  const totalWorkingDays = presentDays + absentDays;
+    const attendancePercentage =
+      totalWorkingDays > 0
+        ? (presentDays / totalWorkingDays) * 100
+        : 0;
 
-  const attendancePercentage =
-    totalWorkingDays > 0
-      ? (presentDays / totalWorkingDays) * 100
-      : 0;
-
-  return {
-    presentDays,
-    absentDays,
-    lateDays: 0,
-    totalWorkingHours: `${hours}h ${String(minutes).padStart(2, "0")}m`,
-    attendancePercentage,
-  };
-
-}, [attendanceRecords]);
+    return {
+      presentDays,
+      absentDays,
+      lateDays: 0,
+      totalWorkingHours: `${hours}h ${String(minutes).padStart(2, "0")}m`,
+      attendancePercentage,
+    };
+  }, [attendanceRecords]);
 
   /* =======================================================
      RANGE HANDLERS
@@ -488,336 +540,391 @@ const attendanceStats = useMemo(() => {
   };
 
   /* =======================================================
+     DISPLAY DATE
+  ======================================================= */
+
+  const todayDate = new Date().toLocaleDateString(
+    "en-IN",
+    {
+      weekday: "short",
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      timeZone: "Asia/Kolkata",
+    }
+  );
+
+  const isRefreshing = isLoading || isHistoryLoading;
+
+  /* =======================================================
+     SHARED INPUT STYLES
+  ======================================================= */
+
+  const dateInputClass =
+    "h-11 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-sm outline-none transition-all duration-200 hover:border-slate-300 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/[0.07]";
+
+  const labelClass =
+    "mb-2 block text-[10px] font-semibold uppercase tracking-wider text-slate-500 sm:text-[11px]";
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
   return (
     <ProtectedRoute allowedRoles={["EMPLOYEE"]}>
-      <div className="min-h-screen bg-slate-50">
-
+      <div
+        className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
+      >
         <EmployeeNavbar />
 
-        <main className="w-full bg-slate-50">
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
-          {/* PAGE HEADER */}
+          {/* =================================================
+              PAGE HEADER
+          ================================================= */}
 
-          <header className="w-full px-4 pt-5 sm:px-5 lg:px-6 lg:pt-6">
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
+          >
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-            <EmployeeAttendanceHeader
-              onRefresh={handleRefresh}
-              isRefreshing={isLoading || isHistoryLoading}
-            />
-
-          </header>
-
-          {/* MAIN CONTENT */}
-
-          <section className="w-full px-4 pb-8 pt-5 sm:px-5 lg:px-6 lg:pt-6">
-
-            <div className="space-y-5">
-
-              {/* TODAY'S ATTENDANCE */}
-
-              {!hasLoadedToday ? (
-
-                <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-
-                  {isLoading ? (
-                    <>
-                      <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-indigo-100 border-t-indigo-600" />
-
-                      <p className="text-sm font-medium text-slate-600">
-                        Loading today's attendance...
-                      </p>
-                    </>
-                  ) : (
-                    <>
-                      <p className="text-sm font-semibold text-slate-700">
-                        Unable to load today's attendance.
-                      </p>
-
-                      <p className="mt-1 text-sm text-slate-500">
-                        Please refresh and try again.
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={handleRefresh}
-                        disabled={isLoading}
-                        className="mt-4 rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        Try Again
-                      </button>
-                    </>
-                  )}
-
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <CalendarDays
+                    size={21}
+                    strokeWidth={1.8}
+                  />
                 </div>
 
-              ) : (
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                    Attendance & Time Tracking
+                  </h1>
 
-                <>
-                  <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-
-                    <div className="min-w-0">
-
-                      <EmployeeTodayAttendance
-                        attendance={formattedTodayAttendance}
-                      />
-
-                    </div>
-
-                    <div className="min-w-0">
-
-                      <EmployeeAttendanceActions
-                        status={todayAttendance.status}
-                        onCheckIn={handleCheckIn}
-                        onCheckOut={handleCheckOut}
-                        isCheckingIn={isCheckingIn}
-                        isCheckingOut={isCheckingOut}
-                      />
-
-                    </div>
-
-                  </div>
-
-                  {/* LIVE TIME TRACKING */}
-
-                  <EmployeeAttendanceTimer
-                    workingSeconds={completedWorkingSeconds}
-                    activeSessionCheckInAt={activeSessionCheckInAt}
-                    dailyTargetHours={8}
-                    status={todayAttendance.status}
-                  />
-                </>
-
-              )}
-
-              {/* MONTHLY ATTENDANCE STATS */}
-
-              <EmployeeAttendanceStats
-  presentDays={attendanceStats.presentDays}
-  absentDays={attendanceStats.absentDays}
-  lateDays={attendanceStats.lateDays}
-  totalWorkingHours={attendanceStats.totalWorkingHours}
-  attendancePercentage={attendanceStats.attendancePercentage}
-  isLoading={isHistoryLoading}
-/>
-
-              {/* ATTENDANCE DATE RANGE FILTER */}
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-
-                <div className="mb-4">
-                  <h2 className="text-base font-bold text-slate-800">
-                    Attendance Records
-                  </h2>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    Select a date range to view your attendance and approved leaves.
+                  <p className="mt-1 text-[11px] leading-5 text-slate-500 sm:text-sm">
+                    Manage your daily attendance and working hours.
                   </p>
                 </div>
-
-                {/* RANGE TYPE */}
-
-                <div className="flex flex-wrap gap-2">
-
-                  {([
-                    { value: "DAY", label: "Single Day" },
-                    { value: "MONTH", label: "Full Month" },
-                    { value: "YEAR", label: "Full Year" },
-                    { value: "CUSTOM", label: "Custom Range" },
-                  ] as const).map((item) => (
-
-                    <button
-                      key={item.value}
-                      type="button"
-                      onClick={() =>
-                        handleRangeTypeChange(item.value)
-                      }
-                      className={`rounded-lg border px-4 py-2 text-sm font-semibold transition ${
-                        rangeType === item.value
-                          ? "border-indigo-600 bg-indigo-600 text-white shadow-sm"
-                          : "border-slate-200 bg-white text-slate-600 hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-
-                  ))}
-
-                </div>
-
-                {/* RANGE INPUTS */}
-
-                <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-
-                  {rangeType === "DAY" && (
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-600">
-                        Select Date
-                      </label>
-
-                      <input
-                        type="date"
-                        value={selectedDate}
-                        onChange={(event) =>
-                          setSelectedDate(event.target.value)
-                        }
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-                  )}
-
-                  {rangeType === "MONTH" && (
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-600">
-                        Select Month
-                      </label>
-
-                      <input
-                        type="month"
-                        value={selectedDate.slice(0, 7)}
-                        onChange={(event) => {
-                          const value = event.target.value;
-
-                          if (value) {
-                            setSelectedDate(`${value}-01`);
-                          }
-                        }}
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      />
-                    </div>
-                  )}
-
-                  {rangeType === "YEAR" && (
-                    <div>
-                      <label className="mb-1.5 block text-xs font-semibold text-slate-600">
-                        Select Year
-                      </label>
-
-                      <select
-                        value={selectedYear}
-                        onChange={(event) =>
-                          setSelectedYear(event.target.value)
-                        }
-                        className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                      >
-                        {Array.from(
-                          { length: 10 },
-                          (_, index) =>
-                            today.getFullYear() - index
-                        ).map((year) => (
-                          <option key={year} value={year}>
-                            {year}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-
-                  {rangeType === "CUSTOM" && (
-                    <>
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-slate-600">
-                          Start Date
-                        </label>
-
-                        <input
-                          type="date"
-                          value={customStartDate}
-                          max={customEndDate || undefined}
-                          onChange={(event) =>
-                            setCustomStartDate(event.target.value)
-                          }
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="mb-1.5 block text-xs font-semibold text-slate-600">
-                          End Date
-                        </label>
-
-                        <input
-                          type="date"
-                          value={customEndDate}
-                          min={customStartDate || undefined}
-                          onChange={(event) =>
-                            setCustomEndDate(event.target.value)
-                          }
-                          className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
-                        />
-                      </div>
-                    </>
-                  )}
-
-                </div>
-
-<div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-
-  <div className="flex flex-wrap items-center gap-2">
-
-    <span className="text-xs font-medium text-slate-500">
-      Showing:
-    </span>
-
-    <span className="rounded-md bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">
-      {selectedRange.start_date}
-      {" — "}
-      {selectedRange.end_date}
-    </span>
-
-    {rangeType === "CUSTOM" && !isCustomRangeValid && (
-      <span className="text-xs font-medium text-red-600">
-        Please select a valid date range.
-      </span>
-    )}
-
-  </div>
-
-  <button
-    type="button"
-    onClick={handleExportAttendance}
-    disabled={!isCustomRangeValid || isExporting}
-    className="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
-  >
-    {isExporting ? (
-      <>
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-        Exporting...
-      </>
-    ) : (
-      <>
-        <span>↓</span>
-        Export Excel
-      </>
-    )}
-  </button>
-
-</div>
-
               </div>
 
-              {/* ATTENDANCE CALENDAR */}
+              <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
 
-              <EmployeeAttendanceCalendar
-                attendanceData={attendanceRecords}
-                isLoading={isHistoryLoading}
-              />
+                <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-medium text-slate-600 shadow-sm sm:text-xs">
+                  <CalendarDays
+                    size={15}
+                    className="text-[#2E3192]"
+                    strokeWidth={1.8}
+                  />
 
-              {/* ATTENDANCE HISTORY */}
+                  <span>{todayDate}</span>
+                </div>
 
-              <EmployeeAttendanceHistory
-                records={attendanceRecords}
-                isLoading={isHistoryLoading}
-              />
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleRefresh();
+                  }}
+                  disabled={isRefreshing}
+                  className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <RefreshCw
+                    size={15}
+                    strokeWidth={2}
+                    className={isRefreshing ? "animate-spin" : ""}
+                  />
 
+                  <span>
+                    {isRefreshing ? "Refreshing..." : "Refresh"}
+                  </span>
+                </button>
+              </div>
             </div>
+          </motion.header>
 
-          </section>
+          {/* =================================================
+              MAIN CONTENT
+          ================================================= */}
 
-        </main>
+          <main className="w-full min-w-0 px-4 pb-8 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pt-7">
 
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="w-full space-y-5 lg:space-y-6"
+            >
+
+
+{/* =============================================
+    TODAY'S ATTENDANCE + TIME TRACKING + ACTION
+============================================= */}
+
+<motion.div variants={itemVariants}>
+  {!hasLoadedToday ? (
+    <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-[0_4px_20px_rgba(15,23,42,0.035)]">
+
+      {isLoading ? (
+        <>
+          <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-indigo-100 border-t-[#2E3192]" />
+
+          <p className="text-xs font-medium text-slate-600 sm:text-sm">
+            Loading today's attendance...
+          </p>
+        </>
+      ) : (
+        <>
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-500">
+            <Clock3 size={22} />
+          </div>
+
+          <p className="mt-3 text-sm font-semibold text-slate-700">
+            Unable to load today's attendance.
+          </p>
+
+          <p className="mt-1 text-xs text-slate-500">
+            Please refresh and try again.
+          </p>
+
+          <button
+            type="button"
+            onClick={handleRefresh}
+            disabled={isLoading}
+            className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2E3192] px-5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#252879] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            <RefreshCw size={14} />
+            Try Again
+          </button>
+        </>
+      )}
+    </div>
+  ) : (
+    <div className="grid grid-cols-1 items-stretch gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+
+      {/* LEFT SIDE: TODAY'S ATTENDANCE + TIME TRACKING */}
+
+      <div className="flex min-w-0 flex-col gap-5">
+
+        <EmployeeTodayAttendance
+          attendance={formattedTodayAttendance}
+        />
+
+        <EmployeeAttendanceTimer
+          workingSeconds={completedWorkingSeconds}
+          activeSessionCheckInAt={activeSessionCheckInAt}
+          dailyTargetHours={8}
+          status={todayAttendance.status}
+        />
+
+      </div>
+
+      {/* RIGHT SIDE: ATTENDANCE ACTION */}
+
+      <div className="min-w-0">
+        <EmployeeAttendanceActions
+          status={todayAttendance.status}
+          onCheckIn={handleCheckIn}
+          onCheckOut={handleCheckOut}
+          isCheckingIn={isCheckingIn}
+          isCheckingOut={isCheckingOut}
+        />
+      </div>
+
+    </div>
+  )}
+</motion.div>
+
+
+              {/* =============================================
+                  MONTHLY ATTENDANCE STATS
+              ============================================= */}
+
+              <motion.div variants={itemVariants}>
+                <EmployeeAttendanceStats
+                  presentDays={attendanceStats.presentDays}
+                  absentDays={attendanceStats.absentDays}
+                  lateDays={attendanceStats.lateDays}
+                  totalWorkingHours={attendanceStats.totalWorkingHours}
+                  attendancePercentage={attendanceStats.attendancePercentage}
+                  isLoading={isHistoryLoading}
+                />
+              </motion.div>
+
+              {/* =============================================
+                  ATTENDANCE DATE RANGE FILTER
+              ============================================= */}
+
+              <motion.section
+                variants={itemVariants}
+                className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]"
+              >
+
+                {/* SECTION HEADER */}
+
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:p-5">
+
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192]">
+                      <ClipboardList size={19} />
+                    </div>
+
+                    <div>
+                      <h2 className="text-sm font-bold tracking-tight text-slate-800 sm:text-base">
+                        Attendance Records
+                      </h2>
+
+                      <p className="mt-1 text-[10px] text-slate-400 sm:text-xs">
+                        Select a date range to view your attendance and approved leaves.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+                    <CalendarRange
+                      size={14}
+                      className="text-[#2E3192]"
+                    />
+
+                    <span className="text-[10px] font-semibold text-slate-600">
+                      Date Range
+                    </span>
+                  </div>
+                </div>
+
+                <div className="space-y-5 p-4 sm:p-5">
+
+                  {/* RANGE TYPE */}
+
+                  <div>
+                    <label className={labelClass}>
+                      Select Attendance Period
+                    </label>
+
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+
+                      {([
+                        { value: "DAY", label: "Single Day" },
+                        { value: "MONTH", label: "Full Month" },
+                        { value: "YEAR", label: "Full Year" },
+                        { value: "CUSTOM", label: "Custom Range" },
+                      ] as const).map((item) => {
+                        const isActive = rangeType === item.value;
+
+                        return (
+                          <button
+                            key={item.value}
+                            type="button"
+                            onClick={() =>
+                              handleRangeTypeChange(item.value)
+                            }
+                            className={`inline-flex h-10 items-center justify-center rounded-xl border px-3 text-[10px] font-semibold transition-all duration-200 active:scale-[0.98] sm:px-4 sm:text-xs ${
+                              isActive
+                                ? "border-[#2E3192] bg-[#2E3192] text-white shadow-[0_4px_12px_rgba(46,49,146,0.18)]"
+                                : "border-slate-200 bg-white text-slate-600 hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192]"
+                            }`}
+                          >
+                            {item.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+
+{/* RANGE INPUTS */}
+
+<AttendancePeriodPicker
+  rangeType={rangeType}
+  selectedDate={selectedDate}
+  selectedYear={selectedYear}
+  customStartDate={customStartDate}
+  customEndDate={customEndDate}
+  today={today}
+  onSelectedDateChange={setSelectedDate}
+  onSelectedYearChange={setSelectedYear}
+  onCustomStartDateChange={setCustomStartDate}
+  onCustomEndDateChange={setCustomEndDate}
+/>
+
+
+                  {/* SELECTED RANGE + EXPORT */}
+
+                  <div className="flex flex-col gap-4 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
+
+                    <div className="min-w-0 space-y-2">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        Selected Date Range
+                      </p>
+
+                      <div className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2">
+                        <CalendarDays
+                          size={14}
+                          className="shrink-0 text-[#2E3192]"
+                        />
+
+                        <span className="text-[10px] font-semibold text-[#2E3192] sm:text-xs">
+                          {selectedRange.start_date}
+                          {" — "}
+                          {selectedRange.end_date}
+                        </span>
+                      </div>
+
+                      {rangeType === "CUSTOM" && !isCustomRangeValid && (
+                        <p className="text-[10px] font-medium text-rose-600">
+                          Please select a valid date range.
+                        </p>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleExportAttendance}
+                      disabled={!isCustomRangeValid || isExporting}
+                      className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#2E3192] px-5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(46,49,146,0.18)] transition-all duration-200 hover:bg-[#252879] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isExporting ? (
+                        <>
+                          <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                          Exporting...
+                        </>
+                      ) : (
+                        <>
+                          <Download size={15} />
+                          Export Excel
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+              </motion.section>
+
+              {/* =============================================
+                  ATTENDANCE CALENDAR
+              ============================================= */}
+
+              <motion.div variants={itemVariants}>
+                <EmployeeAttendanceCalendar
+                  attendanceData={attendanceRecords}
+                  isLoading={isHistoryLoading}
+                />
+              </motion.div>
+
+              {/* =============================================
+                  ATTENDANCE HISTORY
+              ============================================= */}
+
+              <motion.div variants={itemVariants}>
+                <EmployeeAttendanceHistory
+                  records={attendanceRecords}
+                  isLoading={isHistoryLoading}
+                />
+              </motion.div>
+
+            </motion.div>
+          </main>
+        </div>
       </div>
     </ProtectedRoute>
   );

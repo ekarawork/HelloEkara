@@ -157,8 +157,8 @@ export default function MetaAdsPage() {
         {/* NAVBAR */}
         <ClientNavbar />
 
-        {/* MAIN PAGE - SIDEBAR OFFSET */}
-        <div className="w-full min-w-0 lg:pl-[72px]">
+        {/* MAIN PAGE - DYNAMIC SIDEBAR SPACING */}
+<div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
           {/* =================================================
               PAGE HEADER

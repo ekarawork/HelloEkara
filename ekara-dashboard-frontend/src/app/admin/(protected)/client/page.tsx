@@ -1,54 +1,182 @@
+
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { RotateCcw, Trash2 } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  RefreshCw,
+  Users,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
+
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
+
+/* =========================================================
+   COMPONENTS
+========================================================= */
+
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import AdminNavbar from "@/src/components/admin/AdminNavbar";
+
 import ClientSearch from "@/src/components/admin/client/ClientSearch";
 import ClientTable from "@/src/components/admin/client/ClientTable";
-import ClientForm, { ClientFormData } from "@/src/components/admin/client/ClientForm";
+import ClientForm, {
+  ClientFormData,
+  ClientFormSubmitData,
+} from "@/src/components/admin/client/ClientForm";
+
 import ClientModal from "@/src/components/admin/client/ClientModal";
 import ClientSkeleton from "@/src/components/admin/client/ClientSkeleton";
 import ClientDetails from "@/src/components/admin/client/ClientDetails";
 import ClientPagination from "@/src/components/admin/client/ClientPagination";
+
+import ClientDeleteOtpModal from "@/src/components/admin/client/ClientDeleteOtpModal";
+
+/* =========================================================
+   HOOKS
+========================================================= */
+
 import useClient from "@/src/hooks/admin/useClient";
 import useClientPortal from "@/src/hooks/admin/useClientPortal";
-import ClientDeleteOtpModal from "@/src/components/admin/client/ClientDeleteOtpModal";
+
+/* =========================================================
+   TYPES
+========================================================= */
+
 import {
   Client,
   CreateClientPayload,
   UpdateClientPayload,
-  StartClientDeleteOtpData,
 } from "@/src/types/admin/client.types";
 
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 15,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut",
+    },
+  },
+};
+
+/* =========================================================
+   COMPONENT
+========================================================= */
+
 export default function AdminClientPage() {
-  const [isClientFormOpen, setIsClientFormOpen] = useState(false);
+  /* =======================================================
+     STATES
+  ======================================================= */
+
+  const [isClientFormOpen, setIsClientFormOpen] =
+    useState(false);
+
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
+
   const [clients, setClients] = useState<Client[]>([]);
+
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize] = useState(10);
+
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [hasLoadedClients, setHasLoadedClients] = useState(false);
+
+  const [hasLoadedClients, setHasLoadedClients] =
+    useState(false);
+
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Selected Client For Edit
-  const [selectedClient, setSelectedClient] = useState<Client | null>(null);
-  const [viewClient, setViewClient] = useState<Client | null>(null);
-  const [isClientDetailsOpen, setIsClientDetailsOpen] = useState(false);
-  const [trashClients, setTrashClients] = useState<Client[]>([]);
+  const [selectedClient, setSelectedClient] =
+    useState<Client | null>(null);
+
+  const [viewClient, setViewClient] =
+    useState<Client | null>(null);
+
+  const [isClientDetailsOpen, setIsClientDetailsOpen] =
+    useState(false);
+
+  // Trash
+  const [trashClients, setTrashClients] =
+    useState<Client[]>([]);
+
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [isTrashLoading, setIsTrashLoading] = useState(false);
 
   // Trash Pagination
   const [trashCurrentPage, setTrashCurrentPage] = useState(1);
   const [trashPageSize] = useState(10);
+
   const [trashTotalPages, setTrashTotalPages] = useState(1);
   const [trashTotalCount, setTrashTotalCount] = useState(0);
+
   // Client Delete OTP Modal
-  const [deleteOtpClient, setDeleteOtpClient] = useState<Client | null>(null);
+  const [deleteOtpClient, setDeleteOtpClient] =
+    useState<Client | null>(null);
+
   // Edit Mode
   const [isEditMode, setIsEditMode] = useState(false);
+
+  /* =======================================================
+     CLIENT HOOKS
+  ======================================================= */
 
   const {
     createClient,
@@ -69,10 +197,12 @@ export default function AdminClientPage() {
 
   const {
     createClientPortalAccess,
-    isLoading: isClientPortalLoading,
   } = useClientPortal();
 
-  // Load Clients
+  /* =======================================================
+     LOAD CLIENTS
+  ======================================================= */
+
   const loadClients = useCallback(async () => {
     const data = await getClients({
       page: currentPage,
@@ -93,14 +223,65 @@ export default function AdminClientPage() {
     }
 
     setHasLoadedClients(true);
-  }, [getClients, currentPage, pageSize, search, filter]);
+  }, [
+    getClients,
+    currentPage,
+    pageSize,
+    search,
+    filter,
+  ]);
 
-  // Initial Load
+  /* =======================================================
+     REFRESH CLIENTS
+  ======================================================= */
+const handleRefresh = useCallback(async () => {
+  if (isRefreshing) return;
+
+  setIsRefreshing(true);
+
+  // Reset search, filter and pagination
+  setSearch("");
+  setFilter("All");
+  setCurrentPage(1);
+
+  try {
+    const data = await getClients({
+      page: 1,
+      limit: pageSize,
+    });
+
+    if (data) {
+      setClients(data.rows);
+      setTotalPages(data.totalPages);
+      setTotalCount(data.count);
+    }
+  } finally {
+    setIsRefreshing(false);
+  }
+}, [isRefreshing, getClients, pageSize]);
+
+  /* =======================================================
+     INITIAL LOAD
+  ======================================================= */
+
   useEffect(() => {
     loadClients();
   }, [loadClients]);
 
-  // Add Client
+  /* =======================================================
+     CLEAR SEARCH & FILTER
+  ======================================================= */
+
+  const handleClearClients = useCallback(() => {
+    setSearch("");
+    setFilter("All");
+    setCurrentPage(1);
+  }, []);
+
+  /* =======================================================
+     ADD CLIENT
+  ======================================================= */
+
   const handleAddClient = useCallback(() => {
     clearError();
     setSelectedClient(null);
@@ -108,7 +289,10 @@ export default function AdminClientPage() {
     setIsClientFormOpen(true);
   }, [clearError]);
 
-  // Load Trash Clients
+  /* =======================================================
+     LOAD TRASH CLIENTS
+  ======================================================= */
+
   const loadTrashClients = useCallback(
     async (page = trashCurrentPage) => {
       setIsTrashLoading(true);
@@ -128,10 +312,17 @@ export default function AdminClientPage() {
         setIsTrashLoading(false);
       }
     },
-    [getTrashClients, trashCurrentPage, trashPageSize]
+    [
+      getTrashClients,
+      trashCurrentPage,
+      trashPageSize,
+    ]
   );
 
-  // View Soft Deleted Clients
+  /* =======================================================
+     VIEW TRASH
+  ======================================================= */
+
   const handleViewTrash = useCallback(() => {
     setTrashCurrentPage(1);
     setIsTrashOpen(true);
@@ -143,9 +334,16 @@ export default function AdminClientPage() {
     }
 
     loadTrashClients();
-  }, [isTrashOpen, trashCurrentPage, loadTrashClients]);
+  }, [
+    isTrashOpen,
+    trashCurrentPage,
+    loadTrashClients,
+  ]);
 
-  // Restore Deleted Client
+  /* =======================================================
+     RESTORE CLIENT
+  ======================================================= */
+
   const handleRestoreClient = useCallback(
     async (client: Client) => {
       if (!client.uuid) {
@@ -158,16 +356,16 @@ export default function AdminClientPage() {
         return;
       }
 
-      // Refresh normal client list
       await loadClients();
 
-      // If last item was removed from current page
-      if (trashClients.length === 1 && trashCurrentPage > 1) {
+      if (
+        trashClients.length === 1 &&
+        trashCurrentPage > 1
+      ) {
         setTrashCurrentPage((prev) => prev - 1);
         return;
       }
 
-      // Refresh current trash page
       await loadTrashClients();
     },
     [
@@ -179,7 +377,10 @@ export default function AdminClientPage() {
     ]
   );
 
-  // Permanently Delete Client
+  /* =======================================================
+     PERMANENTLY DELETE CLIENT
+  ======================================================= */
+
   const handleForceDeleteClient = useCallback(
     async (client: Client) => {
       if (!client.uuid) {
@@ -192,13 +393,14 @@ export default function AdminClientPage() {
         return;
       }
 
-      // If last item was removed from current page
-      if (trashClients.length === 1 && trashCurrentPage > 1) {
+      if (
+        trashClients.length === 1 &&
+        trashCurrentPage > 1
+      ) {
         setTrashCurrentPage((prev) => prev - 1);
         return;
       }
 
-      // Refresh current trash page
       await loadTrashClients();
     },
     [
@@ -209,12 +411,14 @@ export default function AdminClientPage() {
     ]
   );
 
-  // Edit Client
+  /* =======================================================
+     EDIT CLIENT
+  ======================================================= */
+
   const handleEditClient = useCallback(
     async (client: Client) => {
       clearError();
 
-      // Get latest client details from backend. This ensures edit form has fresh services/budgets/details.
       const uuid = client.uuid;
 
       if (!uuid) {
@@ -233,6 +437,10 @@ export default function AdminClientPage() {
     },
     [clearError, getClient]
   );
+
+  /* =======================================================
+     VIEW CLIENT
+  ======================================================= */
 
   const handleViewClient = useCallback(
     async (client: Client) => {
@@ -254,7 +462,10 @@ export default function AdminClientPage() {
     [clearError, getClient]
   );
 
-  // View Client Portal
+  /* =======================================================
+     VIEW CLIENT PORTAL
+  ======================================================= */
+
   const handleViewClientPortal = useCallback(
     async (client: Client) => {
       if (!client.uuid) {
@@ -282,12 +493,19 @@ export default function AdminClientPage() {
     [createClientPortalAccess]
   );
 
+  /* =======================================================
+     CLOSE CLIENT DETAILS
+  ======================================================= */
+
   const handleCloseClientDetails = useCallback(() => {
     setIsClientDetailsOpen(false);
     setViewClient(null);
   }, []);
 
-  // Disable / Enable Client
+  /* =======================================================
+     DISABLE / ENABLE CLIENT
+  ======================================================= */
+
   const handleToggleClientStatus = useCallback(
     async (client: Client) => {
       if (!client.uuid) {
@@ -295,73 +513,102 @@ export default function AdminClientPage() {
       }
 
       const nextStatus =
-        client.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
+        client.status === "ACTIVE"
+          ? "INACTIVE"
+          : "ACTIVE";
 
-      const updatedClient = await updateClientStatus(client.uuid, {
-        status: nextStatus,
-      });
+      const updatedClient = await updateClientStatus(
+        client.uuid,
+        {
+          status: nextStatus,
+        }
+      );
 
       if (!updatedClient) {
         return;
       }
 
-      // Refresh client list so status immediately updates in the table.
       await loadClients();
     },
     [updateClientStatus, loadClients]
   );
 
-// Open Client Delete OTP Modal
-const handleDeleteClient = useCallback((client: Client) => {
-  if (!client.uuid) {
-    return;
-  }
+  /* =======================================================
+     OPEN CLIENT DELETE OTP MODAL
+  ======================================================= */
 
-  setDeleteOtpClient(client);
-}, []);
+  const handleDeleteClient = useCallback(
+    (client: Client) => {
+      if (!client.uuid) {
+        return;
+      }
 
-// Start Client Delete OTP
-const handleStartDeleteOtp = useCallback(
-  async (uuid: string) => {
-    return await startClientDeleteOtp(uuid);
-  },
-  [startClientDeleteOtp]
-);
+      setDeleteOtpClient(client);
+    },
+    []
+  );
 
-// Resend Client Delete OTP
-const handleResendDeleteOtp = useCallback(
-  async (challengeToken: string) => {
-    return await resendClientDeleteOtp(challengeToken);
-  },
-  [resendClientDeleteOtp]
-);
+  /* =======================================================
+     START CLIENT DELETE OTP
+  ======================================================= */
 
-// Verify and Delete Client
-const handleVerifyDeleteOtp = useCallback(
-  async (
-    uuid: string,
-    payload: { challenge_token: string; otp: string }
-  ) => {
-    const deleted = await deleteClient(uuid, payload);
+  const handleStartDeleteOtp = useCallback(
+    async (uuid: string) => {
+      return await startClientDeleteOtp(uuid);
+    },
+    [startClientDeleteOtp]
+  );
 
-    if (!deleted) {
-      return false;
-    }
+  /* =======================================================
+     RESEND CLIENT DELETE OTP
+  ======================================================= */
 
+  const handleResendDeleteOtp = useCallback(
+    async (challengeToken: string) => {
+      return await resendClientDeleteOtp(challengeToken);
+    },
+    [resendClientDeleteOtp]
+  );
+
+  /* =======================================================
+     VERIFY AND DELETE CLIENT
+  ======================================================= */
+
+  const handleVerifyDeleteOtp = useCallback(
+    async (
+      uuid: string,
+      payload: {
+        challenge_token: string;
+        otp: string;
+      }
+    ) => {
+      const deleted = await deleteClient(uuid, payload);
+
+      if (!deleted) {
+        return false;
+      }
+
+      setDeleteOtpClient(null);
+
+      await loadClients();
+
+      return true;
+    },
+    [deleteClient, loadClients]
+  );
+
+  /* =======================================================
+     CLOSE DELETE OTP MODAL
+  ======================================================= */
+
+  const handleCloseDeleteOtp = useCallback(() => {
     setDeleteOtpClient(null);
-    await loadClients();
+  }, []);
 
-    return true;
-  },
-  [deleteClient, loadClients]
-);
+  /* =======================================================
+     CLOSE CLIENT FORM MODAL
+  ======================================================= */
 
-// Close Delete OTP Modal
-const handleCloseDeleteOtp = useCallback(() => {
-  setDeleteOtpClient(null);
-}, []);
-
-  // Close Client Modal
   const handleCloseClientModal = useCallback(() => {
     clearError();
     setIsClientFormOpen(false);
@@ -369,29 +616,40 @@ const handleCloseDeleteOtp = useCallback(() => {
     setIsEditMode(false);
   }, [clearError]);
 
-  // Create Client
-  const handleCreateClient = async (data: ClientFormData) => {
-    const payload: CreateClientPayload = {
-      ...data,
-      monthly_service_fee: Number(data.monthly_service_fee),
-      services: data.services.map((service) => ({
-        service_name: service.service_name,
-        monthly_budget: Number(service.monthly_budget),
-      })),
-    };
+  /* =======================================================
+     CREATE CLIENT
+  ======================================================= */
 
-    const createdClient = await createClient(payload);
-
-    if (!createdClient) {
-      return;
-    }
-
-    setIsClientFormOpen(false);
-    await loadClients();
+const handleCreateClient = async (
+  data: ClientFormSubmitData
+) => {
+  const payload: CreateClientPayload = {
+    ...data,
+    monthly_service_fee: Number(data.monthly_service_fee),
+    services: data.services.map((service) => ({
+      service_name: service.service_name,
+      monthly_budget: Number(service.monthly_budget),
+    })),
   };
 
-  // Update Client
-  const handleUpdateClient = async (data: ClientFormData) => {
+  const createdClient = await createClient(payload);
+
+  if (!createdClient) {
+    return;
+  }
+
+  setIsClientFormOpen(false);
+
+  await loadClients();
+};
+
+  /* =======================================================
+     UPDATE CLIENT
+  ======================================================= */
+
+const handleUpdateClient = async (
+  data: ClientFormSubmitData
+) => {
     if (!selectedClient?.uuid) {
       return;
     }
@@ -401,20 +659,22 @@ const handleCloseDeleteOtp = useCallback(() => {
       email: data.email.trim(),
       login_id: data.login_id.trim(),
       monthly_service_fee: Number(data.monthly_service_fee),
+
       website_url: data.website_url.trim() || undefined,
       instagram_url: data.instagram_url.trim() || undefined,
       facebook_url: data.facebook_url.trim() || undefined,
       linkedin_url: data.linkedin_url.trim() || undefined,
       youtube_url: data.youtube_url.trim() || undefined,
+
       services: data.services.map((service) => ({
         service_name: service.service_name,
         monthly_budget: Number(service.monthly_budget),
       })),
+
       profile_photo: data.profile_photo || null,
       agreement_contract: data.agreement_contract || null,
     };
 
-    // Only send password if user entered a new one.
     if (data.password.trim()) {
       payload.password = data.password.trim();
     }
@@ -428,26 +688,31 @@ const handleCloseDeleteOtp = useCallback(() => {
       return;
     }
 
-    // Close edit modal
     setIsClientFormOpen(false);
     setSelectedClient(null);
     setIsEditMode(false);
 
-    // Reload client list
     await loadClients();
   };
 
-  // Form Submit
-  const handleClientSubmit = async (data: ClientFormData) => {
-    if (isEditMode) {
-      await handleUpdateClient(data);
-      return;
-    }
+  /* =======================================================
+     FORM SUBMIT
+  ======================================================= */
+const handleClientSubmit = async (
+  data: ClientFormSubmitData
+) => {
+  if (isEditMode) {
+    await handleUpdateClient(data);
+    return;
+  }
 
-    await handleCreateClient(data);
-  };
+  await handleCreateClient(data);
+};
 
-  // Convert Client -> Form Data
+  /* =======================================================
+     CONVERT CLIENT -> FORM DATA
+  ======================================================= */
+
   const getEditInitialData = useCallback(
     (client: Client): Partial<ClientFormData> => {
       const getBudget = (
@@ -461,68 +726,182 @@ const handleCloseDeleteOtp = useCallback(() => {
           (item) => item.service_name === serviceName
         );
 
-        return service ? String(service.monthly_budget ?? "") : "";
+        return service
+          ? String(service.monthly_budget ?? "")
+          : "";
       };
 
       return {
         name: client.name || "",
         email: client.email || "",
         login_id: client.login_id || "",
-        // Password intentionally empty during edit. User only enters it if they want to change it.
+
         password: "",
-        monthly_service_fee: String(client.monthly_service_fee ?? ""),
+
+        monthly_service_fee: String(
+          client.monthly_service_fee ?? ""
+        ),
+
         website_url: client.website_url || "",
         instagram_url: client.instagram_url || "",
         facebook_url: client.facebook_url || "",
         linkedin_url: client.linkedin_url || "",
         youtube_url: client.youtube_url || "",
+
         profile_photo: null,
         agreement_contract: null,
+
         meta_ads_budget: getBudget("META_ADS"),
         google_ads_budget: getBudget("GOOGLE_ADS"),
         website_sales_budget: getBudget("WEBSITE_SALES"),
         organic_social_budget: getBudget("ORGANIC_SOCIAL"),
-        services: (client.clientServices || []).map((service) => ({
-          service_name: service.service_name,
-          monthly_budget: String(service.monthly_budget ?? 0),
-        })),
+
+        services: (client.clientServices || []).map(
+          (service) => ({
+            service_name: service.service_name,
+            monthly_budget: String(
+              service.monthly_budget ?? 0
+            ),
+          })
+        ),
       };
     },
     []
   );
+
+  /* =======================================================
+     SEARCH
+  ======================================================= */
 
   const handleSearch = useCallback((value: string) => {
     setSearch(value);
     setCurrentPage(1);
   }, []);
 
+  /* =======================================================
+     FILTER
+  ======================================================= */
+
   const handleFilterChange = useCallback((value: string) => {
     setFilter(value);
     setCurrentPage(1);
   }, []);
 
-  // Render
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
   return (
     <ProtectedRoute allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
-      <div className="min-h-screen bg-slate-50">
+      <div className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}>
+
+        {/* =================================================
+            NAVBAR
+        ================================================= */}
+
         <AdminNavbar />
 
-        <main className="w-full">
-          <div className="mx-auto w-full max-w-[1700px] px-4 py-6 sm:px-5 lg:px-6 xl:px-8">
+        {/* =================================================
+            MAIN CONTENT WRAPPER
+        ================================================= */}
+
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
+
+          {/* =================================================
+              HEADER
+          ================================================= */}
+
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-3 py-4 sm:px-4 lg:px-5 lg:py-5"
+          >
+            {/* DECORATIVE BACKGROUND */}
+
+            <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-indigo-50/70 blur-2xl" />
+
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+              {/* TITLE */}
+
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <Users size={21} strokeWidth={1.8} />
+                </div>
+
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                    Clients
+                  </h1>
+
+                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                    Manage your client accounts, services and profiles.
+                  </p>
+                </div>
+              </div>
+
+              {/* REFRESH BUTTON */}
+
+              <button
+                type="button"
+                onClick={() => {
+                  void handleRefresh();
+                }}
+                disabled={isRefreshing || !hasLoadedClients}
+                className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+              >
+                <RefreshCw
+                  size={15}
+                  strokeWidth={2}
+                  className={isRefreshing ? "animate-spin" : ""}
+                />
+
+                <span>
+                  {isRefreshing ? "Refreshing..." : "Refresh"}
+                </span>
+              </button>
+            </div>
+          </motion.header>
+
+          {/* =================================================
+              CLIENT CONTENT
+          ================================================= */}
+
+          <main className="w-full px-3 pb-6 pt-4 sm:px-4 sm:pt-5 lg:px-5 lg:pt-5">
+
             {!hasLoadedClients ? (
-                <ClientSkeleton />
-              ) : (
-                <>
+              <ClientSkeleton />
+            ) : (
+              <motion.div
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+                className="w-full space-y-3"
+              >
+
+                {/* CLIENT SEARCH */}
+
+                <motion.div variants={itemVariants}>
                   <ClientSearch
                     search={search}
                     filter={filter}
                     onAddClient={handleAddClient}
-                    onClearClients={handleViewTrash}
+                    onClearClients={handleClearClients}
                     onSearch={handleSearch}
                     onFilterChange={handleFilterChange}
+                    onRefresh={handleRefresh}
+                    isRefreshing={isRefreshing}
                   />
+                </motion.div>
 
-                 <ClientTable
+                {/* CLIENT TABLE */}
+
+                <motion.div
+                  variants={itemVariants}
+                  className="min-w-0"
+                >
+                  <ClientTable
                     clients={clients}
                     onView={handleViewClient}
                     onViewPortal={handleViewClientPortal}
@@ -530,18 +909,27 @@ const handleCloseDeleteOtp = useCallback(() => {
                     onDisable={handleToggleClientStatus}
                     onDelete={handleDeleteClient}
                   />
+                </motion.div>
 
+                {/* CLIENT PAGINATION */}
+
+                <motion.div variants={itemVariants}>
                   <ClientPagination
                     currentPage={currentPage}
                     totalPages={totalPages}
                     onPageChange={setCurrentPage}
                   />
-                </>
-              )}
-          </div>
-        </main>
+                </motion.div>
 
-        {/* CLIENT FORM MODAL */}
+              </motion.div>
+            )}
+          </main>
+        </div>
+
+        {/* =================================================
+            CLIENT FORM MODAL
+        ================================================= */}
+
         <ClientModal
           isOpen={isClientFormOpen}
           onClose={handleCloseClientModal}
@@ -567,7 +955,10 @@ const handleCloseDeleteOtp = useCallback(() => {
           />
         </ClientModal>
 
-        {/* CLIENT DETAILS MODAL */}
+        {/* =================================================
+            CLIENT DETAILS MODAL
+        ================================================= */}
+
         <ClientModal
           isOpen={isClientDetailsOpen}
           onClose={handleCloseClientDetails}
@@ -578,21 +969,29 @@ const handleCloseDeleteOtp = useCallback(() => {
               : "Client details"
           }
         >
-          {viewClient && <ClientDetails client={viewClient} />}
+          {viewClient && (
+            <ClientDetails client={viewClient} />
+          )}
         </ClientModal>
 
-{/* CLIENT DELETE OTP MODAL */}
-<ClientDeleteOtpModal
-  isOpen={!!deleteOtpClient}
-  client={deleteOtpClient}
-  isLoading={isLoading}
-  onClose={handleCloseDeleteOtp}
-  onSendOtp={handleStartDeleteOtp}
-  onResendOtp={handleResendDeleteOtp}
-  onConfirmDelete={handleVerifyDeleteOtp}
-/>
+        {/* =================================================
+            CLIENT DELETE OTP MODAL
+        ================================================= */}
 
-        {/* SOFT DELETED CLIENTS MODAL */}
+        <ClientDeleteOtpModal
+          isOpen={!!deleteOtpClient}
+          client={deleteOtpClient}
+          isLoading={isLoading}
+          onClose={handleCloseDeleteOtp}
+          onSendOtp={handleStartDeleteOtp}
+          onResendOtp={handleResendDeleteOtp}
+          onConfirmDelete={handleVerifyDeleteOtp}
+        />
+
+        {/* =================================================
+            SOFT DELETED CLIENTS MODAL
+        ================================================= */}
+
         <ClientModal
           isOpen={isTrashOpen}
           onClose={() => setIsTrashOpen(false)}
@@ -610,6 +1009,7 @@ const handleCloseDeleteOtp = useCallback(() => {
               <p className="text-sm font-medium text-slate-600">
                 Trash is empty
               </p>
+
               <p className="mt-1 text-xs text-slate-400">
                 No soft-deleted clients found.
               </p>
@@ -636,6 +1036,7 @@ const handleCloseDeleteOtp = useCallback(() => {
                       <p className="truncate text-sm font-semibold text-slate-800">
                         {client.name}
                       </p>
+
                       <p className="truncate text-xs text-slate-400">
                         {client.email}
                       </p>
@@ -643,7 +1044,9 @@ const handleCloseDeleteOtp = useCallback(() => {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-1.5">
-                    {/* Restore */}
+
+                    {/* RESTORE */}
+
                     <button
                       type="button"
                       onClick={() => handleRestoreClient(client)}
@@ -651,10 +1054,14 @@ const handleCloseDeleteOtp = useCallback(() => {
                       aria-label={`Restore ${client.name}`}
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#B9BAFF] hover:bg-[#F8F8FF] hover:text-[#2E3192]"
                     >
-                      <RotateCcw size={15} strokeWidth={1.8} />
+                      <RotateCcw
+                        size={15}
+                        strokeWidth={1.8}
+                      />
                     </button>
 
-                    {/* Permanent Delete */}
+                    {/* PERMANENT DELETE */}
+
                     <button
                       type="button"
                       onClick={() => handleForceDeleteClient(client)}
@@ -662,7 +1069,10 @@ const handleCloseDeleteOtp = useCallback(() => {
                       aria-label={`Permanently delete ${client.name}`}
                       className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-white text-red-400 transition hover:bg-red-50 hover:text-red-600"
                     >
-                      <Trash2 size={15} strokeWidth={1.8} />
+                      <Trash2
+                        size={15}
+                        strokeWidth={1.8}
+                      />
                     </button>
                   </div>
                 </div>
@@ -670,13 +1080,15 @@ const handleCloseDeleteOtp = useCallback(() => {
             </div>
           )}
 
-          {/* Trash Pagination */}
+          {/* TRASH PAGINATION */}
+
           <ClientPagination
             currentPage={trashCurrentPage}
             totalPages={trashTotalPages}
             onPageChange={setTrashCurrentPage}
           />
         </ClientModal>
+
       </div>
     </ProtectedRoute>
   );

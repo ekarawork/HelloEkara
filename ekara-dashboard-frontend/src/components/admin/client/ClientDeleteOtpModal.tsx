@@ -2,6 +2,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Poppins } from "next/font/google";
+
 import {
   AlertTriangle,
   Loader2,
@@ -9,9 +11,20 @@ import {
   RefreshCw,
   ShieldCheck,
   X,
+  Trash2,
 } from "lucide-react";
 
 import { Client } from "@/src/types/admin/client.types";
+
+/* FONT */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* TYPES */
 
 interface ClientDeleteOtpModalProps {
   isOpen: boolean;
@@ -49,6 +62,7 @@ export default function ClientDeleteOtpModal({
   const [maskedEmail, setMaskedEmail] = useState("");
   const [otp, setOtp] = useState("");
   const [cooldown, setCooldown] = useState(0);
+
   const [isSendingOtp, setIsSendingOtp] = useState(false);
   const [isResendingOtp, setIsResendingOtp] = useState(false);
   const [isVerifying, setIsVerifying] = useState(false);
@@ -56,7 +70,8 @@ export default function ClientDeleteOtpModal({
 
   const sentForClientRef = useRef<string | null>(null);
 
-  // Send OTP when modal opens
+  /* SEND OTP WHEN MODAL OPENS */
+
   useEffect(() => {
     if (!isOpen || !client?.uuid) {
       sentForClientRef.current = null;
@@ -101,7 +116,8 @@ export default function ClientDeleteOtpModal({
     };
   }, [isOpen, client?.uuid, onSendOtp]);
 
-  // Resend cooldown timer
+  /* RESEND COOLDOWN TIMER */
+
   useEffect(() => {
     if (cooldown <= 0) return;
 
@@ -112,7 +128,8 @@ export default function ClientDeleteOtpModal({
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
-  // Reset modal state on close
+  /* CLOSE MODAL */
+
   const handleClose = () => {
     if (isLoading || isSendingOtp || isResendingOtp || isVerifying) {
       return;
@@ -128,12 +145,14 @@ export default function ClientDeleteOtpModal({
     onClose();
   };
 
-  // OTP input
+  /* OTP INPUT */
+
   const handleOtpChange = (value: string) => {
     setOtp(value.replace(/\D/g, "").slice(0, 6));
   };
 
-  // Resend OTP
+  /* RESEND OTP */
+
   const handleResendOtp = async () => {
     if (!challengeToken || cooldown > 0 || isResendingOtp) {
       return;
@@ -151,7 +170,8 @@ export default function ClientDeleteOtpModal({
     setIsResendingOtp(false);
   };
 
-  // Verify OTP and delete client
+  /* VERIFY OTP AND DELETE CLIENT */
+
   const handleConfirmDelete = async () => {
     if (!client?.uuid || !challengeToken || otp.length !== 6) {
       return;
@@ -187,50 +207,63 @@ export default function ClientDeleteOtpModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/50 px-4 py-6 backdrop-blur-[3px]"
+      className={`${poppins.className} fixed inset-0 z-[120] flex items-center justify-center overflow-y-auto bg-slate-950/45 px-4 py-5 backdrop-blur-[3px]`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           handleClose();
         }
       }}
     >
-      <div className="relative w-full max-w-[440px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        {/* Close Button */}
+      <div
+        className="relative my-auto w-full max-w-[440px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.22)] animate-in fade-in zoom-in-95 duration-200"
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        {/* TOP ACCENT */}
+
+        <div className="h-[3px] w-full bg-gradient-to-r from-red-500 via-rose-400 to-orange-300" />
+
+        {/* CLOSE BUTTON */}
+
         <button
           type="button"
           onClick={handleClose}
           disabled={busy}
           aria-label="Close delete client modal"
-          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+          className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <X size={18} />
+          <X size={17} />
         </button>
 
-        <div className="px-6 pb-6 pt-7">
-          {/* Icon */}
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-500">
-            <AlertTriangle size={27} strokeWidth={1.8} />
+        <div className="px-5 pb-5 pt-7 sm:px-6 sm:pb-6">
+
+          {/* WARNING ICON */}
+
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-red-100 bg-red-50 text-red-500">
+            <AlertTriangle size={26} strokeWidth={1.8} />
           </div>
 
-          {/* Heading */}
-          <div className="mt-4 text-center">
-            <h2 className="text-xl font-bold text-slate-900">
-              Delete Client
-            </h2>
+          {/* HEADING */}
 
-            <p className="mt-2 text-sm leading-6 text-slate-500">
-              Are you sure you want to move{" "}
-              <span className="font-semibold text-slate-800">
-                {client.name}
-              </span>{" "}
-              to Trash?
-            </p>
-          </div>
+          <h2 className="mt-4 text-center text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+            Delete Client?
+          </h2>
 
-          {/* OTP Section */}
+          <p className="mx-auto mt-2 max-w-[340px] text-center text-xs leading-6 text-slate-500 sm:text-sm">
+            Are you sure you want to move{" "}
+            <span className="font-semibold text-slate-800">
+              {client.name}
+            </span>{" "}
+            to Trash?
+          </p>
+
+          {/* OTP SECTION */}
+
           <div className="mt-6 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+
+            {/* VERIFICATION HEADER */}
+
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#2E3192] shadow-sm">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-white text-[#2E3192] shadow-sm">
                 <ShieldCheck size={20} />
               </div>
 
@@ -240,32 +273,40 @@ export default function ClientDeleteOtpModal({
                 </p>
 
                 <p className="mt-1 text-xs leading-5 text-slate-500">
-                  Enter the 6-digit verification code sent to the
-                  client's registered email address.
+                  Enter the 6-digit verification code sent to the client's registered email address.
                 </p>
               </div>
             </div>
 
-            {/* Email */}
+            {/* SENDING OTP */}
+
             {isSendingOtp ? (
-              <div className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-white py-4 text-sm text-slate-500">
-                <Loader2 size={16} className="animate-spin" />
+              <div className="mt-5 flex items-center justify-center gap-2 rounded-xl border border-slate-100 bg-white py-5 text-xs font-medium text-slate-500">
+                <Loader2 size={16} className="animate-spin text-[#2E3192]" />
                 Sending verification code...
               </div>
             ) : otpSent ? (
               <>
-                <div className="mt-4 flex items-center gap-2 rounded-lg bg-white px-3 py-2.5">
-                  <Mail
-                    size={15}
-                    className="shrink-0 text-slate-400"
-                  />
+                {/* REGISTERED EMAIL */}
 
-                  <p className="truncate text-xs font-medium text-slate-600">
-                    {maskedEmail}
-                  </p>
+                <div className="mt-4 flex min-w-0 items-center gap-2.5 rounded-xl border border-slate-100 bg-white px-3 py-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+                    <Mail size={15} />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      Verification sent to
+                    </p>
+
+                    <p className="mt-0.5 truncate text-xs font-semibold text-slate-700">
+                      {maskedEmail}
+                    </p>
+                  </div>
                 </div>
 
-                {/* OTP Input */}
+                {/* OTP INPUT */}
+
                 <div className="mt-5">
                   <label
                     htmlFor="client-delete-otp"
@@ -286,13 +327,18 @@ export default function ClientDeleteOtpModal({
                     }
                     placeholder="Enter 6-digit OTP"
                     disabled={busy}
-                    className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-center text-lg font-bold tracking-[0.45em] text-slate-800 outline-none transition placeholder:text-sm placeholder:font-normal placeholder:tracking-normal focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:bg-slate-100"
+                    className="h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-center text-lg font-bold tracking-[0.45em] text-slate-800 outline-none transition placeholder:text-sm placeholder:font-normal placeholder:tracking-normal focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:bg-slate-100"
                   />
+
+                  <p className="mt-2 text-[10px] text-slate-400">
+                    Enter all 6 digits to enable confirmation.
+                  </p>
                 </div>
 
-                {/* Resend */}
-                <div className="mt-4 flex items-center justify-between gap-3">
-                  <p className="text-xs text-slate-400">
+                {/* RESEND OTP */}
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200/70 pt-3">
+                  <p className="text-[11px] text-slate-400">
                     Didn't receive the code?
                   </p>
 
@@ -315,29 +361,43 @@ export default function ClientDeleteOtpModal({
                 </div>
               </>
             ) : (
-              <div className="mt-5 rounded-lg bg-red-50 px-3 py-3 text-center text-xs text-red-600">
-                Unable to send verification code. Please close this
-                window and try again.
+              /* OTP ERROR */
+
+              <div className="mt-5 rounded-xl border border-red-100 bg-red-50 px-3 py-3 text-center text-xs leading-5 text-red-600">
+                Unable to send verification code. Please close this window and try again.
               </div>
             )}
           </div>
 
-          {/* Warning */}
-          <p className="mt-4 text-center text-xs leading-5 text-slate-400">
-            The client will be moved to Trash after successful OTP
-            verification. You can restore the client later.
-          </p>
+          {/* WARNING NOTE */}
 
-          {/* Actions */}
-          <div className="mt-6 flex items-center gap-3">
+          <div className="mt-4 flex items-start justify-center gap-2 px-1">
+            <AlertTriangle
+              size={13}
+              className="mt-0.5 shrink-0 text-amber-500"
+            />
+
+            <p className="text-center text-[11px] leading-5 text-slate-400">
+              The client will be moved to Trash after successful OTP verification. You can restore the client later.
+            </p>
+          </div>
+
+          {/* ACTION BUTTONS */}
+
+          <div className="mt-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-center">
+
+            {/* CANCEL */}
+
             <button
               type="button"
               onClick={handleClose}
               disabled={busy}
-              className="h-11 flex-1 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-50 sm:min-w-[125px]"
             >
-              Cancel
+              No, Cancel
             </button>
+
+            {/* CONFIRM DELETE */}
 
             <button
               type="button"
@@ -348,15 +408,18 @@ export default function ClientDeleteOtpModal({
                 !challengeToken ||
                 busy
               }
-              className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-red-500 px-4 text-sm font-semibold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-red-300"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-red-500 px-5 text-sm font-semibold text-white shadow-sm shadow-red-200 transition hover:bg-red-600 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-red-300 disabled:shadow-none sm:min-w-[155px]"
             >
               {isVerifying ? (
                 <>
-                  <Loader2 size={16} className="animate-spin" />
+                  <Loader2 size={15} className="animate-spin" />
                   Verifying...
                 </>
               ) : (
-                "Confirm Delete"
+                <>
+                  <Trash2 size={15} />
+                  Yes, Delete
+                </>
               )}
             </button>
           </div>

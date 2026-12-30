@@ -54,6 +54,7 @@ export const taskListQuerySchema = z.object({
       "IN_PROGRESS",
       "IN_REVIEW",
       "COMPLETED",
+      "OVERDUE",
     ])
     .optional(),
 

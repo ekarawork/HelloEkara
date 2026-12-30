@@ -1,7 +1,13 @@
+
 "use client";
 
-import { ChevronDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import { Poppins } from "next/font/google";
 
 import {
   Area,
@@ -9,12 +15,19 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+
+import {
+  TrendingUp,
+  Wallet,
+  CalendarDays,
+  ChevronDown,
+  Check,
+} from "lucide-react";
 
 import DailyPerformanceChartsSkeleton from "./DailyPerformanceChartsSkeleton";
 
@@ -25,109 +38,32 @@ import {
 } from "@/src/types/admin/dashboard.types";
 
 /* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
    CHART DATA TYPES
 ========================================================= */
 
 interface LeadsChartItem {
   day: string;
+  fullDate: string;
   leads: number;
 }
 
 interface AdSpendChartItem {
   day: string;
+  fullDate: string;
   adSpend: number;
 }
 
-/* =========================================================
-   CUSTOM TOOLTIP
-========================================================= */
-
-const LeadsTooltip = ({
-  active,
-  payload,
-  label,
-}: any) => {
-  if (!active || !payload?.length) {
-    return null;
-  }
-
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg">
-      <p className="mb-1 text-xs font-semibold text-slate-700">
-        {label}
-      </p>
-
-      {payload.map((item: any) => (
-        <div
-          key={item.dataKey}
-          className="flex items-center justify-between gap-4 text-xs"
-        >
-          <span className="text-slate-500">
-            {item.name}
-          </span>
-
-          <span className="font-semibold text-slate-900">
-            {item.value}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-const SpendTooltip = ({
-  active,
-  payload,
-  label,
-}: any) => {
-  if (!active || !payload?.length) {
-    return null;
-  }
-
-  return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-lg">
-      <p className="mb-1 text-xs font-semibold text-slate-700">
-        {label}
-      </p>
-
-      {payload.map((item: any) => (
-        <div
-          key={item.dataKey}
-          className="flex items-center justify-between gap-4 text-xs"
-        >
-          <span className="text-slate-500">
-            {item.name}
-          </span>
-
-          <span className="font-semibold text-slate-900">
-            ₹{Number(item.value || 0).toLocaleString("en-IN")}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-};
-
-/* =========================================================
-   DATE FORMATTER
-========================================================= */
-
-const formatChartDate = (
-  dateString: string
-): string => {
-  if (!dateString) {
-    return "";
-  }
-
-  const date = new Date(
-    `${dateString}T00:00:00`
-  );
-
-  return date.toLocaleDateString("en-IN", {
-    day: "2-digit",
-    month: "short",
-  });
-};
+type Period = 7 | 30;
 
 /* =========================================================
    PROPS
@@ -136,6 +72,272 @@ const formatChartDate = (
 interface DailyPerformanceChartsProps {
   dailyPerformance: DashboardDailyPerformance | null;
   isLoading: boolean;
+}
+
+/* =========================================================
+   DATE FORMATTERS
+========================================================= */
+
+const formatChartDate = (dateString: string): string => {
+  if (!dateString) return "";
+
+  const date = new Date(`${dateString}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return dateString;
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+  });
+};
+
+const formatTooltipDate = (dateString: string): string => {
+  if (!dateString) return "";
+
+  const date = new Date(`${dateString}T00:00:00`);
+
+  if (Number.isNaN(date.getTime())) {
+    return dateString;
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+/* =========================================================
+   CUSTOM PERIOD DROPDOWN
+========================================================= */
+
+interface PeriodDropdownProps {
+  period: Period;
+  onChange: (value: Period) => void;
+}
+
+function PeriodDropdown({
+  period,
+  onChange,
+}: PeriodDropdownProps) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  const handleChange = (value: Period) => {
+    onChange(value);
+    setIsOpen(false);
+  };
+
+  return (
+    <div
+      ref={dropdownRef}
+      className="relative z-30 w-full sm:w-fit sm:shrink-0"
+    >
+      <button
+        type="button"
+        aria-label="Select chart period"
+        aria-haspopup="listbox"
+        aria-expanded={isOpen}
+        onClick={() => setIsOpen((prev) => !prev)}
+        className={[
+          "flex h-11 w-full sm:w-[145px] items-center justify-between gap-3 rounded-xl border px-3 transition-all duration-200",
+          isOpen
+            ? "border-[#2E3192] bg-white shadow-[0_0_0_3px_rgba(46,49,146,0.08)]"
+            : "border-indigo-100 bg-indigo-50/50 hover:border-indigo-300 hover:bg-indigo-50",
+        ].join(" ")}
+      >
+        <span className="flex items-center gap-2">
+          <CalendarDays
+            size={16}
+            className="shrink-0 text-[#2E3192]"
+          />
+
+          <span className="text-xs font-semibold text-[#2E3192]">
+            {period} Days
+          </span>
+        </span>
+
+        <ChevronDown
+          size={16}
+          className={[
+            "shrink-0 text-[#2E3192] transition-transform duration-300",
+            isOpen ? "rotate-180" : "",
+          ].join(" ")}
+        />
+      </button>
+
+      <div
+        className={[
+          "absolute left-0 right-0 top-[calc(100%+9px)] w-full origin-top rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_12px_35px_rgba(15,23,42,0.14)] transition-all duration-200 sm:left-auto sm:right-0 sm:w-[190px]",
+          isOpen
+            ? "visible translate-y-0 scale-100 opacity-100"
+            : "invisible pointer-events-none -translate-y-2 scale-95 opacity-0",
+        ].join(" ")}
+      >
+        <div
+          role="listbox"
+          aria-label="Chart period options"
+          className="space-y-1"
+        >
+          {[7, 30].map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="option"
+              aria-selected={period === value}
+              onClick={() => handleChange(value as Period)}
+              className={[
+                "flex w-full items-center justify-between rounded-xl px-3 py-3 text-left text-xs font-semibold transition-all duration-200",
+                period === value
+                  ? "bg-indigo-50 text-[#2E3192]"
+                  : "text-slate-700 hover:bg-slate-50 hover:text-[#2E3192]",
+              ].join(" ")}
+            >
+              <span>{value} Days</span>
+
+              {period === value && (
+                <Check
+                  size={16}
+                  strokeWidth={2.5}
+                  className="text-[#2E3192]"
+                />
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   TOOLTIP
+========================================================= */
+
+function LeadsTooltip({
+  active,
+  payload,
+}: any) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  const data = payload[0]?.payload as LeadsChartItem | undefined;
+
+  if (!data) return null;
+
+  return (
+    <div className="rounded-xl border border-indigo-100 bg-white px-4 py-3 shadow-[0_8px_25px_rgba(15,23,42,0.12)]">
+      <div className="mb-2 flex items-center gap-2">
+        <div className="h-2 w-2 rounded-full bg-[#2E3192]" />
+
+        <p className="text-[10px] font-semibold text-slate-500">
+          {formatTooltipDate(data.fullDate)}
+        </p>
+      </div>
+
+      <p className="text-lg font-bold tracking-tight text-slate-900">
+        {Number(data.leads || 0).toLocaleString("en-IN")}
+
+        <span className="ml-1 text-xs font-medium text-slate-500">
+          {data.leads === 1 ? "Lead" : "Leads"}
+        </span>
+      </p>
+    </div>
+  );
+}
+
+function SpendTooltip({
+  active,
+  payload,
+}: any) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  const data = payload[0]?.payload as AdSpendChartItem | undefined;
+
+  if (!data) return null;
+
+  return (
+    <div className="rounded-xl border border-indigo-100 bg-white px-4 py-3 shadow-[0_8px_25px_rgba(15,23,42,0.12)]">
+      <div className="mb-2 flex items-center gap-2">
+        <div className="h-2 w-2 rounded-full bg-[#2E3192]" />
+
+        <p className="text-[10px] font-semibold text-slate-500">
+          {formatTooltipDate(data.fullDate)}
+        </p>
+      </div>
+
+      <p className="text-lg font-bold tracking-tight text-slate-900">
+        ₹{Number(data.adSpend || 0).toLocaleString("en-IN")}
+
+        <span className="ml-1 text-xs font-medium text-slate-500">
+          Ad Spend
+        </span>
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+function ChartEmptyState({
+  type,
+}: {
+  type: "leads" | "spend";
+}) {
+  const isLeads = type === "leads";
+
+  const Icon = isLeads ? TrendingUp : Wallet;
+
+  return (
+    <div className="relative flex h-[280px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-4 text-center">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192]">
+        <Icon size={22} />
+      </div>
+
+      <p className="text-sm font-semibold text-slate-700">
+        {isLeads
+          ? "No daily lead data available"
+          : "No daily ad spend data available"}
+      </p>
+
+      <p className="mt-1 text-xs text-slate-400">
+        Performance data will appear here once records are available.
+      </p>
+    </div>
+  );
 }
 
 /* =========================================================
@@ -150,14 +352,15 @@ export default function DailyPerformanceCharts({
      CHART STATES
   ======================================================= */
 
-  const [leadsData, setLeadsData] =
-    useState<LeadsChartItem[]>([]);
+  const [leadsPeriod, setLeadsPeriod] = useState<Period>(7);
 
-  const [adSpendData, setAdSpendData] =
-    useState<AdSpendChartItem[]>([]);
+  const [spendPeriod, setSpendPeriod] = useState<Period>(7);
 
-  const [totalAdSpend, setTotalAdSpend] =
-    useState<number>(0);
+  const [leadsData, setLeadsData] = useState<LeadsChartItem[]>([]);
+
+  const [adSpendData, setAdSpendData] = useState<AdSpendChartItem[]>([]);
+
+  const [totalAdSpend, setTotalAdSpend] = useState<number>(0);
 
   /* =======================================================
      FORMAT DASHBOARD DATA
@@ -172,61 +375,47 @@ export default function DailyPerformanceCharts({
       return;
     }
 
-    /* =====================================================
-       DAILY LEADS
-    ===================================================== */
-
     const formattedLeads: LeadsChartItem[] =
       dailyPerformance.dailyLeads.map(
         (item: DashboardDailyLead) => ({
-          day: formatChartDate(
-            item.performance_date
-          ),
-
-          leads: Number(
-            item.leads || 0
-          ),
+          day: formatChartDate(item.performance_date),
+          fullDate: item.performance_date,
+          leads: Number(item.leads || 0),
         })
       );
-
-    /* =====================================================
-       DAILY AD SPEND
-    ===================================================== */
 
     const formattedAdSpend: AdSpendChartItem[] =
       dailyPerformance.dailyAdSpend.map(
         (item: DashboardDailyAdSpend) => ({
-          day: formatChartDate(
-            item.performance_date
-          ),
-
-          adSpend: Number(
-            item.adSpend || 0
-          ),
+          day: formatChartDate(item.performance_date),
+          fullDate: item.performance_date,
+          adSpend: Number(item.adSpend || 0),
         })
       );
-
-    /* =====================================================
-       SET CHART DATA
-    ===================================================== */
 
     setLeadsData(formattedLeads);
     setAdSpendData(formattedAdSpend);
 
-    /* =====================================================
-       TOTAL AD SPEND
-    ===================================================== */
-
-    const totalSpend =
-      formattedAdSpend.reduce(
-        (total, item) =>
-          total +
-          Number(item.adSpend || 0),
-        0
-      );
+    const totalSpend = formattedAdSpend.reduce(
+      (total, item) => total + Number(item.adSpend || 0),
+      0
+    );
 
     setTotalAdSpend(totalSpend);
   }, [dailyPerformance]);
+
+  /* =======================================================
+     PERIOD FILTERING
+  ======================================================= */
+
+  const filteredLeadsData = leadsData.slice(-leadsPeriod);
+
+  const filteredAdSpendData = adSpendData.slice(-spendPeriod);
+
+  const filteredTotalAdSpend = filteredAdSpendData.reduce(
+    (total, item) => total + Number(item.adSpend || 0),
+    0
+  );
 
   /* =======================================================
      LOADING
@@ -241,265 +430,274 @@ export default function DailyPerformanceCharts({
   ======================================================= */
 
   return (
-    <section className="w-full px-4 pb-6 pt-5 sm:px-5 lg:px-6 lg:pt-6">
-      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+    <section
+  className={`${poppins.className} w-full min-w-0 px-0 pb-4 pt-2`}
+>
+<div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
 
         {/* =================================================
             DAILY LEADS
         ================================================= */}
 
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 pb-5 pt-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] sm:px-6 sm:pb-6 sm:pt-6">
+        <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 lg:p-4">
 
-          {/* Header */}
+          {/* TOP ACCENT */}
 
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-                Daily Leads
-              </h3>
+          <div className="absolute left-0 top-0 h-[3px] w-full origin-left scale-x-0 bg-[#2E3192] transition-transform duration-300 group-hover:scale-x-100" />
 
-              <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-                Live agency-wide saved daily records
-              </p>
+          {/* BACKGROUND DECORATION */}
+
+          <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-indigo-50/70 blur-3xl" />
+
+          {/* HEADER */}
+
+          <div className="relative mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] transition-transform duration-300 group-hover:scale-105">
+                <TrendingUp size={21} strokeWidth={1.9} />
+              </div>
+
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                  Daily Leads
+                </h2>
+
+                <p className="mt-1 text-[10px] font-medium text-slate-500 sm:text-xs">
+                  Agency-wide lead performance trend
+                </p>
+              </div>
             </div>
 
-            {/* 7 Days */}
-
-            <button
-              type="button"
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:px-4"
-            >
-              <span>7 days</span>
-
-              <ChevronDown
-                size={15}
-                strokeWidth={1.8}
-              />
-            </button>
+            <PeriodDropdown
+              period={leadsPeriod}
+              onChange={setLeadsPeriod}
+            />
           </div>
 
-          {/* Chart */}
+          {/* CHART */}
 
-          <div className="mt-5 h-[300px] w-full sm:h-[320px]">
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-            >
-              <AreaChart
-                data={leadsData}
-                margin={{
-                  top: 8,
-                  right: 8,
-                  left: 0,
-                  bottom: 10,
-                }}
-              >
-                <defs>
-                  <linearGradient
-                    id="leadsBlueGradient"
-                    x1="0"
-                    y1="0"
-                    x2="0"
-                    y2="1"
-                  >
-                    <stop
-                      offset="0%"
-                      stopColor="#2563EB"
-                      stopOpacity={0.16}
-                    />
-
-                    <stop
-                      offset="100%"
-                      stopColor="#2563EB"
-                      stopOpacity={0.01}
-                    />
-                  </linearGradient>
-                </defs>
-
-                <CartesianGrid
-                  stroke="#DCE3F0"
-                  strokeDasharray="3 4"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="day"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#64748B",
-                    fontSize: 12,
+          {filteredLeadsData.length === 0 ? (
+            <ChartEmptyState type="leads" />
+          ) : (
+            <div className="relative h-[280px] w-full sm:h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart
+                  data={filteredLeadsData}
+                  margin={{
+                    top: 10,
+                    right: 10,
+                    left: -15,
+                    bottom: 0,
                   }}
-                  dy={10}
-                />
+                >
+                  <defs>
+                    <linearGradient
+                      id="adminDailyLeadsGradient"
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="1"
+                    >
+                      <stop
+                        offset="0%"
+                        stopColor="#2E3192"
+                        stopOpacity={0.22}
+                      />
 
-                <YAxis
-                  domain={[0, "auto"]}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#64748B",
-                    fontSize: 12,
-                  }}
-                  width={38}
-                />
+                      <stop
+                        offset="95%"
+                        stopColor="#2E3192"
+                        stopOpacity={0.015}
+                      />
+                    </linearGradient>
+                  </defs>
 
-                <Tooltip
-                  content={<LeadsTooltip />}
-                  cursor={{
-                    stroke: "#CBD5E1",
-                    strokeDasharray: "4 4",
-                  }}
-                />
+                  <CartesianGrid
+                    vertical={false}
+                    stroke="#e8edf5"
+                    strokeDasharray="4 5"
+                  />
 
-                <Area
-                  type="monotone"
-                  dataKey="leads"
-                  name="Total Leads"
-                  stroke="#30369A"
-                  strokeWidth={3}
-                  fill="url(#leadsBlueGradient)"
-                  fillOpacity={1}
-                  dot={{
-                    r: 3,
-                    fill: "#30369A",
-                    strokeWidth: 0,
-                  }}
-                  activeDot={{
-                    r: 5,
-                    fill: "#30369A",
-                    stroke: "#fff",
-                    strokeWidth: 2,
-                  }}
-                />
+                  <XAxis
+                    dataKey="day"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{
+                      fontSize: 10,
+                      fill: "#94a3b8",
+                      fontFamily: "inherit",
+                    }}
+                    tickMargin={12}
+                    minTickGap={25}
+                  />
 
-                <Legend
-                  verticalAlign="bottom"
-                  align="center"
-                  iconType="plainline"
-                  iconSize={18}
-                  wrapperStyle={{
-                    fontSize: "13px",
-                    color: "#334155",
-                    paddingTop: "12px",
-                  }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+                  <YAxis
+                    domain={[0, "auto"]}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    width={40}
+                    tick={{
+                      fontSize: 10,
+                      fill: "#94a3b8",
+                      fontFamily: "inherit",
+                    }}
+                    tickMargin={8}
+                  />
+
+                  <Tooltip
+                    cursor={{
+                      stroke: "#c7d2fe",
+                      strokeWidth: 1.5,
+                      strokeDasharray: "4 4",
+                    }}
+                    content={<LeadsTooltip />}
+                  />
+
+                  <Area
+                    type="monotone"
+                    dataKey="leads"
+                    stroke="#2E3192"
+                    strokeWidth={2.5}
+                    fill="url(#adminDailyLeadsGradient)"
+                    isAnimationActive={true}
+                    animationDuration={1000}
+                    animationEasing="ease-out"
+                    dot={{
+                      r: 3,
+                      fill: "#2E3192",
+                      stroke: "#ffffff",
+                      strokeWidth: 1.5,
+                    }}
+                    activeDot={{
+                      r: 6,
+                      strokeWidth: 2,
+                      stroke: "#ffffff",
+                      fill: "#2E3192",
+                    }}
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
 
         {/* =================================================
             DAILY AD SPEND
         ================================================= */}
 
-        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white px-5 pb-5 pt-5 shadow-[0_4px_20px_rgba(15,23,42,0.03)] sm:px-6 sm:pb-6 sm:pt-6">
+        <div className="group relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 lg:p-4">
 
-          {/* Header */}
+          {/* TOP ACCENT */}
 
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-                Daily Ad Spend
-              </h3>
+          <div className="absolute left-0 top-0 h-[3px] w-full origin-left scale-x-0 bg-[#2E3192] transition-transform duration-300 group-hover:scale-x-100" />
 
-              <p className="mt-0.5 text-xs text-slate-400 sm:text-sm">
-                Total recorded spend ₹
-                {totalAdSpend.toLocaleString(
-                  "en-IN"
-                )}
-              </p>
+          {/* BACKGROUND DECORATION */}
+
+          <div className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-indigo-50/70 blur-3xl" />
+
+          {/* HEADER */}
+
+          <div className="relative mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+            <div className="flex min-w-0 items-center gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] transition-transform duration-300 group-hover:scale-105">
+                <Wallet size={21} strokeWidth={1.9} />
+              </div>
+
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                  Daily Ad Spend
+                </h2>
+
+                <p className="mt-1 text-[10px] font-medium text-slate-500 sm:text-xs">
+                  Total recorded spend ₹
+                  {filteredTotalAdSpend.toLocaleString("en-IN")}
+                </p>
+              </div>
             </div>
 
-            {/* 7 Days */}
-
-            <button
-              type="button"
-              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 sm:px-4"
-            >
-              <span>7 days</span>
-
-              <ChevronDown
-                size={15}
-                strokeWidth={1.8}
-              />
-            </button>
+            <PeriodDropdown
+              period={spendPeriod}
+              onChange={setSpendPeriod}
+            />
           </div>
 
-          {/* Chart */}
+          {/* CHART */}
 
-          <div className="mt-5 h-[300px] w-full sm:h-[320px]">
-            <ResponsiveContainer
-              width="100%"
-              height="100%"
-            >
-              <BarChart
-                data={adSpendData}
-                barCategoryGap="55%"
-                margin={{
-                  top: 8,
-                  right: 8,
-                  left: 0,
-                  bottom: 10,
-                }}
-              >
-                <CartesianGrid
-                  stroke="#DCE3F0"
-                  strokeDasharray="3 4"
-                  vertical={false}
-                />
-
-                <XAxis
-                  dataKey="day"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#64748B",
-                    fontSize: 12,
+          {filteredAdSpendData.length === 0 ? (
+            <ChartEmptyState type="spend" />
+          ) : (
+            <div className="relative h-[280px] w-full sm:h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart
+                  data={filteredAdSpendData}
+                  barCategoryGap="45%"
+                  margin={{
+                    top: 10,
+                    right: 10,
+                    left: -10,
+                    bottom: 0,
                   }}
-                  dy={10}
-                />
+                >
+                  <CartesianGrid
+                    vertical={false}
+                    stroke="#e8edf5"
+                    strokeDasharray="4 5"
+                  />
 
-                <YAxis
-                  domain={[0, "auto"]}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{
-                    fill: "#64748B",
-                    fontSize: 12,
-                  }}
-                  width={42}
-                />
+                  <XAxis
+                    dataKey="day"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{
+                      fontSize: 10,
+                      fill: "#94a3b8",
+                      fontFamily: "inherit",
+                    }}
+                    tickMargin={12}
+                    minTickGap={25}
+                  />
 
-                <Tooltip
-                  content={<SpendTooltip />}
-                  cursor={{
-                    fill: "rgba(148,163,184,0.08)",
-                  }}
-                />
+                  <YAxis
+                    domain={[0, "auto"]}
+                    axisLine={false}
+                    tickLine={false}
+                    allowDecimals={false}
+                    width={50}
+                    tick={{
+                      fontSize: 10,
+                      fill: "#94a3b8",
+                      fontFamily: "inherit",
+                    }}
+                    tickMargin={8}
+                    tickFormatter={(value: number) =>
+                      `₹${Number(value).toLocaleString("en-IN")}`
+                    }
+                  />
 
-                <Bar
-                  dataKey="adSpend"
-                  name="Total Ad Spend"
-                  fill="#30369A"
-                  radius={[5, 5, 0, 0]}
-                  maxBarSize={24}
-                />
+                  <Tooltip
+                    cursor={{
+                      fill: "rgba(148,163,184,0.08)",
+                    }}
+                    content={<SpendTooltip />}
+                  />
 
-                <Legend
-                  verticalAlign="bottom"
-                  align="center"
-                  iconType="square"
-                  iconSize={16}
-                  wrapperStyle={{
-                    fontSize: "13px",
-                    color: "#334155",
-                    paddingTop: "12px",
-                  }}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+                  <Bar
+                    dataKey="adSpend"
+                    name="Total Ad Spend"
+                    fill="#2E3192"
+                    radius={[5, 5, 0, 0]}
+                    maxBarSize={28}
+                    isAnimationActive={true}
+                    animationDuration={1000}
+                    animationEasing="ease-out"
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
         </div>
       </div>
     </section>

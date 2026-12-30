@@ -347,7 +347,6 @@ const cancelEmployeeLeaveSchema = Joi.object({
 /* =========================================================
    4. EMPLOYEE LEAVE LIST / FILTERS
 ========================================================= */
-
 const getEmployeeLeavesSchema = Joi.object({
     leave_type: leaveType.optional(),
 
@@ -365,6 +364,36 @@ const getEmployeeLeavesSchema = Joi.object({
 
     end_date: leaveDate.optional(),
 
+    // Pagination
+    page: Joi.number()
+        .integer()
+        .min(1)
+        .default(1)
+        .messages({
+            "number.base":
+                "Page must be a number.",
+            "number.integer":
+                "Page must be an integer.",
+            "number.min":
+                "Page must be greater than 0.",
+        }),
+
+    limit: Joi.number()
+        .integer()
+        .min(1)
+        .max(100)
+        .default(10)
+        .messages({
+            "number.base":
+                "Limit must be a number.",
+            "number.integer":
+                "Limit must be an integer.",
+            "number.min":
+                "Limit must be at least 1.",
+            "number.max":
+                "Limit cannot exceed 100.",
+        }),
+
 })
     .custom(validateDateRange)
     .unknown(false)
@@ -372,6 +401,7 @@ const getEmployeeLeavesSchema = Joi.object({
         "date.range":
             "End date must be greater than or equal to start date.",
     });
+
 
 /* =========================================================
    5. ADMIN - GET ALL EMPLOYEE LEAVES

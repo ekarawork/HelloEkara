@@ -415,15 +415,15 @@ export default function EmployeeNavbar() {
       {/* DESKTOP COLLAPSIBLE SIDEBAR */}
 
       <aside
-        className={`${poppins.className} group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
-      >
+  className={`${poppins.className} peer group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
+>
         <SidebarContent />
       </aside>
 
       {/* DESKTOP TOP HEADER */}
 
       <header
-        className={`${poppins.className} sticky top-0 z-30 hidden h-[76px] items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm lg:ml-[72px] lg:flex xl:px-7`}
+className={`${poppins.className} sticky top-0 z-30 hidden h-[76px] items-center justify-between border-b border-slate-200 bg-white px-5 shadow-sm lg:ml-[72px] lg:flex xl:px-7 transition-[margin] duration-300 ease-in-out peer-hover:ml-[260px]`}
       >
         <div className="min-w-0">
           <p className="truncate text-xs font-medium text-slate-400">

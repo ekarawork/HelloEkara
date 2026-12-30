@@ -4,6 +4,7 @@
 import {
   ChangeEvent,
   FormEvent,
+  ReactNode,
   useEffect,
   useMemo,
   useState,
@@ -15,10 +16,19 @@ import {
   Search,
   Check,
   UserRound,
+  Users,
+  Info,
+  LoaderCircle,
+  ShieldCheck,
+  FileText,
+  ChevronDown,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import useEmployee from "@/src/hooks/admin/useEmployee";
 import useTeams from "@/src/hooks/admin/useTeams";
+
 import type { Employee } from "@/src/types/admin/employee.types";
 
 import type {
@@ -28,7 +38,19 @@ import type {
   UpdateTeamPayload,
 } from "@/src/types/admin/team.types";
 
-/* ========================= Types ========================= */
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 export type TeamFormData = {
   name: string;
@@ -37,7 +59,9 @@ export type TeamFormData = {
   employee_ids: number[];
 };
 
-/* ========================= Props ========================= */
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface TeamFormProps {
   isOpen: boolean;
@@ -55,7 +79,20 @@ interface TeamFormProps {
   error?: string | null;
 }
 
-/* ========================= Component ========================= */
+/* =========================================================
+   DEFAULT FORM DATA
+========================================================= */
+
+const defaultFormData: TeamFormData = {
+  name: "",
+  description: "",
+  status: "ACTIVE",
+  employee_ids: [],
+};
+
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function TeamForm({
   isOpen,
@@ -67,90 +104,95 @@ export default function TeamForm({
 }: TeamFormProps) {
   const isEditMode = Boolean(team);
 
-  const {
-    getEmployees,
-  } = useEmployee();
+  const { getEmployees } = useEmployee();
 
+  const { getTeam } = useTeams();
 
-  const {
-  getTeam,
-} = useTeams();
+  /* =====================================================
+     FORM STATE
+  ===================================================== */
 
-  /* ========================= Form State ========================= */
-
-  const [formData, setFormData] = useState<TeamFormData>({
-    name: "",
-    description: "",
-    status: "ACTIVE",
-    employee_ids: [],
-  });
+  const [formData, setFormData] =
+    useState<TeamFormData>(defaultFormData);
 
   const [employees, setEmployees] = useState<Employee[]>([]);
 
   const [employeeSearch, setEmployeeSearch] = useState("");
 
-  const [isEmployeesLoading, setIsEmployeesLoading] = useState(false);
+  const [isEmployeesLoading, setIsEmployeesLoading] =
+    useState(false);
 
-  const [validationError, setValidationError] = useState<string | null>(
-    null
-  );
+  const [isTeamLoading, setIsTeamLoading] = useState(false);
 
-  /* ========================= Initial Data ========================= */
+  const [validationError, setValidationError] =
+    useState<string | null>(null);
 
-/* ========================= Initial Data ========================= */
+    const [isStatusDropdownOpen, setIsStatusDropdownOpen] =
+  useState(false);
+  /* =====================================================
+     INITIAL DATA
+  ===================================================== */
 
-useEffect(() => {
-  if (!isOpen) {
-    return;
-  }
-
-  let isMounted = true;
-
-  const initializeForm = async () => {
-    setEmployeeSearch("");
-    setValidationError(null);
-
-    if (!team) {
-      setFormData({
-        name: "",
-        description: "",
-        status: "ACTIVE",
-        employee_ids: [],
-      });
-
+  useEffect(() => {
+    if (!isOpen) {
       return;
     }
 
-    // Fetch complete team details for edit mode
-    const teamDetails = await getTeam(team.uuid);
+    let isMounted = true;
 
-    if (!isMounted) {
-      return;
-    }
+    const initializeForm = async () => {
+      setEmployeeSearch("");
+      setValidationError(null);
 
-    const selectedTeam = teamDetails || team;
+      if (!team) {
+        setFormData({
+          ...defaultFormData,
+          employee_ids: [],
+        });
 
-    const existingEmployeeIds =
-      selectedTeam.teamMembers?.map(
-        (member) => Number(member.employee_id)
-      ) ?? [];
+        setIsTeamLoading(false);
+        return;
+      }
 
-    setFormData({
-      name: selectedTeam.name || "",
-      description: selectedTeam.description || "",
-      status: selectedTeam.status || "ACTIVE",
-      employee_ids: existingEmployeeIds,
-    });
-  };
+      setIsTeamLoading(true);
 
-  initializeForm();
+      try {
+        const teamDetails = await getTeam(team.uuid);
 
-  return () => {
-    isMounted = false;
-  };
-}, [isOpen, team?.uuid, getTeam]);
+        if (!isMounted) {
+          return;
+        }
 
-  /* ========================= Fetch Active Employees ========================= */
+        const selectedTeam = teamDetails || team;
+
+        const existingEmployeeIds =
+          selectedTeam.teamMembers?.map(
+            (member) => Number(member.employee_id)
+          ) ?? [];
+
+        setFormData({
+          name: selectedTeam.name || "",
+          description: selectedTeam.description || "",
+          status: selectedTeam.status || "ACTIVE",
+          employee_ids: existingEmployeeIds,
+        });
+      } finally {
+        if (isMounted) {
+          setIsTeamLoading(false);
+        }
+      }
+    };
+
+    initializeForm();
+
+    return () => {
+      isMounted = false;
+    };
+  }, [isOpen, team?.uuid, getTeam]);
+
+  /* =====================================================
+     FETCH ACTIVE EMPLOYEES
+  ===================================================== */
 
   useEffect(() => {
     if (!isOpen) {
@@ -188,7 +230,9 @@ useEffect(() => {
     };
   }, [isOpen, getEmployees]);
 
-  /* ========================= Filter Employees ========================= */
+  /* =====================================================
+     FILTER EMPLOYEES
+  ===================================================== */
 
   const filteredEmployees = useMemo(() => {
     const searchValue = employeeSearch.trim().toLowerCase();
@@ -216,11 +260,15 @@ useEffect(() => {
     });
   }, [employees, employeeSearch]);
 
-  /* ========================= Selected Employee Count ========================= */
+  /* =====================================================
+     SELECTED COUNT
+  ===================================================== */
 
   const selectedCount = formData.employee_ids.length;
 
-  /* ========================= Input Change ========================= */
+  /* =====================================================
+     INPUT CHANGE
+  ===================================================== */
 
   const handleChange = (
     event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
@@ -235,20 +283,23 @@ useEffect(() => {
     setValidationError(null);
   };
 
-  /* ========================= Status Change ========================= */
+  /* =====================================================
+     STATUS CHANGE
+  ===================================================== */
 
-  const handleStatusChange = (
-    event: ChangeEvent<HTMLSelectElement>
-  ) => {
-    setFormData((previous) => ({
-      ...previous,
-      status: event.target.value as TeamStatus,
-    }));
+const handleStatusChange = (value: TeamStatus) => {
+  setFormData((previous) => ({
+    ...previous,
+    status: value,
+  }));
 
-    setValidationError(null);
-  };
+  setValidationError(null);
+  setIsStatusDropdownOpen(false);
+};
 
-  /* ========================= Employee Selection ========================= */
+  /* =====================================================
+     EMPLOYEE SELECTION
+  ===================================================== */
 
   const handleEmployeeToggle = (employeeId: number) => {
     setFormData((previous) => {
@@ -268,7 +319,9 @@ useEffect(() => {
     setValidationError(null);
   };
 
-  /* ========================= Select All Visible ========================= */
+  /* =====================================================
+     SELECT ALL VISIBLE
+  ===================================================== */
 
   const handleSelectAll = () => {
     const visibleIds = filteredEmployees.map(
@@ -296,7 +349,9 @@ useEffect(() => {
     setValidationError(null);
   };
 
-  /* ========================= Employee Name ========================= */
+  /* =====================================================
+     EMPLOYEE NAME
+  ===================================================== */
 
   const getEmployeeName = (employee: Employee) => {
     const name =
@@ -307,7 +362,9 @@ useEffect(() => {
     return name || "Unnamed Employee";
   };
 
-  /* ========================= Submit ========================= */
+  /* =====================================================
+     SUBMIT
+  ===================================================== */
 
   const handleSubmit = async (
     event: FormEvent<HTMLFormElement>
@@ -355,7 +412,9 @@ useEffect(() => {
     await onSubmit?.(payload);
   };
 
-  /* ========================= Render ========================= */
+  /* =====================================================
+     RENDER
+  ===================================================== */
 
   if (!isOpen) {
     return null;
@@ -363,26 +422,47 @@ useEffect(() => {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/45 px-3 py-4 backdrop-blur-[2px] sm:px-5"
+      className={`${poppins.className} fixed inset-0 z-[100] box-border flex w-screen max-w-[100vw] items-center justify-center overflow-x-hidden overflow-y-auto bg-slate-950/50 px-3 py-3 backdrop-blur-[3px] sm:px-5 sm:py-5`}
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !isSubmitting) {
+        if (
+          event.target === event.currentTarget &&
+          !isSubmitting
+        ) {
           onClose?.();
         }
       }}
     >
-      <div className="flex max-h-[calc(100vh-32px)] w-full max-w-[650px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_25px_70px_rgba(15,23,42,0.22)]">
+      <div className="relative flex max-h-[calc(100dvh-24px)] w-full min-w-0 max-w-[760px] flex-col overflow-hidden rounded-2xl border border-white/70 bg-white shadow-[0_25px_80px_rgba(15,23,42,0.25)] sm:max-h-[calc(100dvh-40px)]">
 
-        {/* ========================= Header ========================= */}
+        {/* TOP ACCENT */}
 
-        <div className="shrink-0 border-b border-slate-100 px-5 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-4">
+        <div className="absolute left-0 right-0 top-0 z-20 h-[3px] bg-gradient-to-r from-[#2E3192] via-indigo-400 to-blue-300" />
 
-            <div>
-              <h2 className="text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+        {/* HEADER */}
+
+        <div className="shrink-0 border-b border-slate-100 bg-white px-4 pb-4 pt-5 sm:px-6 sm:pb-5 sm:pt-6">
+          <div className="flex min-w-0 items-center gap-3">
+
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] sm:h-12 sm:w-12">
+              {isEditMode ? (
+                <UsersRound
+                  size={21}
+                  strokeWidth={1.8}
+                />
+              ) : (
+                <Users
+                  size={21}
+                  strokeWidth={1.8}
+                />
+              )}
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-lg">
                 {isEditMode ? "Edit Team" : "Create New Team"}
               </h2>
 
-              <p className="mt-0.5 text-[10px] text-slate-400 sm:text-[11px]">
+              <p className="mt-1 text-[10px] leading-relaxed text-slate-500 sm:text-xs">
                 {isEditMode
                   ? "Update team information and manage team members."
                   : "Create a team and assign employees to organize your workforce."}
@@ -392,334 +472,413 @@ useEffect(() => {
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label="Close form"
               disabled={isSubmitting}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-400 transition-all duration-200 hover:border-red-100 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <X size={16} strokeWidth={1.8} />
+              <X size={17} />
             </button>
 
           </div>
         </div>
 
-        {/* ========================= Error ========================= */}
+        {/* ERROR */}
 
         {(validationError || error) && (
-          <div className="shrink-0 border-b border-red-100 bg-red-50 px-5 py-2.5 text-[10px] text-red-600 sm:px-6">
-            {validationError || error}
+          <div className="mx-4 mt-3 flex shrink-0 items-start gap-2 rounded-xl border border-red-100 bg-red-50 px-3 py-2.5 text-[10px] font-medium leading-relaxed text-red-600 sm:mx-6 sm:text-xs">
+            <Info
+              size={15}
+              className="mt-0.5 shrink-0"
+            />
+
+            <span>{validationError || error}</span>
           </div>
         )}
 
-        {/* ========================= Form ========================= */}
+        {/* FORM */}
 
         <form
           onSubmit={handleSubmit}
-          className="min-h-0 flex-1 overflow-y-auto"
+          className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <div className="space-y-4 px-5 py-4 sm:px-6">
+          <div
+            className="
+              min-h-0 flex-1 overflow-y-auto overscroll-contain
+              px-4 py-4 sm:px-6 sm:py-5
+              [&::-webkit-scrollbar]:w-[5px]
+              [&::-webkit-scrollbar-track]:bg-slate-50
+              [&::-webkit-scrollbar-thumb]:rounded-full
+              [&::-webkit-scrollbar-thumb]:bg-indigo-200
+              hover:[&::-webkit-scrollbar-thumb]:bg-[#2E3192]
+              [scrollbar-color:#c7d2fe_#f8fafc]
+              [scrollbar-width:thin]
+            "
+          >
+            <div className="space-y-5">
 
-            {/* ========================= Team Name ========================= */}
+              {/* TEAM INFORMATION */}
 
-            <div>
-              <FormLabel>
-                Team name <span className="text-red-500">*</span>
-              </FormLabel>
-
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="e.g. Design Team"
-                maxLength={150}
-                disabled={isSubmitting}
-                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:bg-slate-50"
-              />
-            </div>
-
-            {/* ========================= Description ========================= */}
-
-            <div>
-              <FormLabel>
-                Description
-              </FormLabel>
-
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                placeholder="Write a short description about this team..."
-                rows={3}
-                maxLength={5000}
-                disabled={isSubmitting}
-                className="mt-1.5 w-full resize-none rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-xs text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:bg-slate-50"
-              />
-
-              <p className="mt-1 text-right text-[9px] text-slate-400">
-                {formData.description.length}/5000
-              </p>
-            </div>
-
-            {/* ========================= Status ========================= */}
-
-            <div>
-              <FormLabel>
-                Team status
-              </FormLabel>
-
-              <select
-                value={formData.status}
-                onChange={handleStatusChange}
-                disabled={isSubmitting}
-                className="mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs text-slate-700 outline-none transition-all focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:bg-slate-50"
+              <FormSection
+                title="Team Information"
+                description="Enter the basic details and identity of your team."
+                icon={<UsersRound size={15} />}
               >
-                <option value="ACTIVE">
-                  Active
-                </option>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 
-                <option value="INACTIVE">
-                  Inactive
-                </option>
-              </select>
-            </div>
+                  <div className="min-w-0 sm:col-span-2">
+                    <FormField
+                      label="Team name"
+                      name="name"
+                      placeholder="e.g. Design Team"
+                      value={formData.name}
+                      onChange={handleChange}
+                      icon={<UsersRound size={16} />}
+                      disabled={isSubmitting || isTeamLoading}
+                      required
+                      maxLength={150}
+                    />
+                  </div>
 
-            {/* ========================= Employee Selection ========================= */}
+                  <div className="min-w-0 sm:col-span-2">
+                    <FormLabel>
+                      Description
+                    </FormLabel>
 
-            <div className="border-t border-slate-100 pt-4">
+                    <div className="group relative mt-1.5">
+                      <div className="pointer-events-none absolute left-3 top-3 z-[1] text-slate-400 transition-colors group-focus-within:text-[#2E3192]">
+                        <FileText size={16} />
+                      </div>
 
-              {/* Heading */}
+                      <textarea
+                        name="description"
+                        value={formData.description}
+                        onChange={handleChange}
+                        placeholder="Write a short description about this team..."
+                        rows={4}
+                        maxLength={5000}
+                        disabled={isSubmitting || isTeamLoading}
+                        className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50/50 py-3 pl-10 pr-3 text-[11px] font-medium text-slate-700 outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-[3px] focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-60"
+                      />
+                    </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="mt-1.5 text-right text-[9px] text-slate-400">
+                      {formData.description.length}/5000
+                    </p>
+                  </div>
 
-                <div>
-                  <FormLabel>
-                    Select team members
-                  </FormLabel>
+                </div>
+              </FormSection>
 
-                  <p className="mt-1 text-[9px] text-slate-400">
-                    Select one or multiple active employees.
+                {/* TEAM SETTINGS */}
+
+                <FormSection
+                  title="Team Settings"
+                  description="Manage the current status of your team."
+                  icon={<ShieldCheck size={15} />}
+                >
+                  <CustomStatusSelect
+                    label="Team status"
+                    value={formData.status}
+                    selectedLabel={
+                      formData.status === "ACTIVE"
+                        ? "Active"
+                        : "Inactive"
+                    }
+                    disabled={isSubmitting || isTeamLoading}
+                    isOpen={isStatusDropdownOpen}
+                    onToggle={() =>
+                      setIsStatusDropdownOpen((previous) => !previous)
+                    }
+                    onClose={() => setIsStatusDropdownOpen(false)}
+                    onSelect={(value) =>
+                      handleStatusChange(value as TeamStatus)
+                    }
+                  />
+                </FormSection>
+
+              {/* TEAM MEMBERS */}
+
+              <FormSection
+                title="Team Members"
+                description="Search and select active employees to add to this team."
+                icon={<Users size={15} />}
+              >
+                {/* SELECTED COUNT */}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-blue-50/50 px-3 py-3">
+
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+                      <UsersRound size={17} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold text-slate-700">
+                        Selected employees
+                      </p>
+
+                      <p className="mt-0.5 text-[9px] text-slate-400">
+                        Team member assignment
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex h-8 min-w-9 items-center justify-center rounded-lg bg-[#2E3192] px-2.5 text-xs font-bold text-white shadow-sm">
+                    {selectedCount}
+                  </div>
+
+                </div>
+
+                {/* SEARCH */}
+
+                <div className="relative mt-3">
+                  <Search
+                    size={16}
+                    strokeWidth={1.8}
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#2E3192]"
+                  />
+
+                  <input
+                    type="text"
+                    value={employeeSearch}
+                    onChange={(event) =>
+                      setEmployeeSearch(event.target.value)
+                    }
+                    placeholder="Search by name, email or employee code..."
+                    disabled={isSubmitting || isEmployeesLoading}
+                    className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-3 text-[10px] font-medium text-slate-700 outline-none transition-all placeholder:font-normal placeholder:text-slate-400 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-[3px] focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-60 sm:text-[11px]"
+                  />
+                </div>
+
+                {/* LIST TOOLBAR */}
+
+                {!isEmployeesLoading &&
+                  filteredEmployees.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+
+                      <span className="text-[9px] font-medium text-slate-400">
+                        {filteredEmployees.length} employees available
+                      </span>
+
+                      <button
+                        type="button"
+                        onClick={handleSelectAll}
+                        disabled={isSubmitting || isTeamLoading}
+                        className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-[#2E3192] transition-colors hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <Check size={13} />
+
+                        {filteredEmployees.every((employee) =>
+                          formData.employee_ids.includes(employee.id)
+                        )
+                          ? "Deselect all"
+                          : "Select all"}
+                      </button>
+
+                    </div>
+                  )}
+
+                {/* EMPLOYEE LIST */}
+
+                <div className="mt-2 max-h-[280px] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.025)] [&::-webkit-scrollbar]:w-[5px] [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-indigo-200 [scrollbar-width:thin]">
+
+                  {isEmployeesLoading || isTeamLoading ? (
+                    <div className="space-y-3 p-4">
+                      {[1, 2, 3, 4].map((item) => (
+                        <div
+                          key={item}
+                          className="flex animate-pulse items-center gap-3"
+                        >
+                          <div className="h-10 w-10 rounded-xl bg-slate-100" />
+
+                          <div className="flex-1 space-y-2">
+                            <div className="h-2.5 w-32 rounded bg-slate-100" />
+                            <div className="h-2 w-44 rounded bg-slate-100" />
+                          </div>
+
+                          <div className="h-5 w-5 rounded-md bg-slate-100" />
+                        </div>
+                      ))}
+                    </div>
+                  ) : filteredEmployees.length > 0 ? (
+                    <div className="divide-y divide-slate-100">
+
+                      {filteredEmployees.map((employee) => {
+                        const isSelected =
+                          formData.employee_ids.includes(employee.id);
+
+                        const employeeName =
+                          getEmployeeName(employee);
+
+                        return (
+                          <button
+                            key={employee.id}
+                            type="button"
+                            onClick={() =>
+                              handleEmployeeToggle(employee.id)
+                            }
+                            disabled={isSubmitting}
+                            aria-pressed={isSelected}
+                            className={`group flex w-full items-center gap-3 px-3 py-3 text-left transition-all duration-200 sm:px-3.5 ${
+                              isSelected
+                                ? "bg-indigo-50/70"
+                                : "bg-white hover:bg-slate-50"
+                            } disabled:cursor-not-allowed disabled:opacity-60`}
+                          >
+
+                            {/* AVATAR */}
+
+                            <div
+                              className={`flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border text-[10px] font-semibold transition-colors ${
+                                isSelected
+                                  ? "border-indigo-100 bg-white text-[#2E3192]"
+                                  : "border-slate-100 bg-slate-100 text-slate-500"
+                              }`}
+                            >
+                              {employee.profile_image ? (
+                                <img
+                                  src={employee.profile_image}
+                                  alt={employeeName}
+                                  className="h-full w-full object-cover"
+                                />
+                              ) : (
+                                employeeName
+                                  .split(" ")
+                                  .map((part) => part[0])
+                                  .join("")
+                                  .slice(0, 2)
+                                  .toUpperCase()
+                              )}
+                            </div>
+
+                            {/* EMPLOYEE DETAILS */}
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[11px] font-semibold text-slate-800">
+                                {employeeName}
+                              </p>
+
+                              <p className="mt-0.5 truncate text-[9px] text-slate-400">
+                                {employee.designation ||
+                                  employee.department ||
+                                  employee.email}
+                              </p>
+                            </div>
+
+                            {/* SELECTED BADGE */}
+
+                            <div
+                              className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-all duration-200 ${
+                                isSelected
+                                  ? "border-[#2E3192] bg-[#2E3192] text-white shadow-sm"
+                                  : "border-slate-300 bg-white text-transparent group-hover:border-indigo-300"
+                              }`}
+                            >
+                              <Check
+                                size={13}
+                                strokeWidth={2.5}
+                              />
+                            </div>
+
+                          </button>
+                        );
+                      })}
+
+                    </div>
+                  ) : (
+                    <div className="px-4 py-10 text-center">
+
+                      <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 text-slate-300">
+                        <UserRound size={23} strokeWidth={1.6} />
+                      </div>
+
+                      <p className="mt-3 text-[11px] font-semibold text-slate-600">
+                        No employees found
+                      </p>
+
+                      <p className="mt-1 text-[9px] leading-relaxed text-slate-400">
+                        Try another search or add active employees.
+                      </p>
+
+                    </div>
+                  )}
+
+                </div>
+
+                {/* INFO */}
+
+                <div className="flex items-start gap-2 rounded-lg bg-slate-50 px-3 py-2.5">
+                  <Info
+                    size={13}
+                    className="mt-0.5 shrink-0 text-slate-400"
+                  />
+
+                  <p className="text-[9px] leading-relaxed text-slate-500">
+                    Employees can belong to multiple teams. Selecting or
+                    deselecting employees will update the team membership
+                    when you save.
                   </p>
                 </div>
 
-                <div className="inline-flex items-center gap-1.5 rounded-lg bg-[#F0F0FF] px-2.5 py-1.5 text-[10px] font-semibold text-[#2E3192]">
-                  <UsersRound size={13} />
+              </FormSection>
 
-                  {selectedCount} selected
+              {/* INFORMATION */}
+
+              <div className="flex items-start gap-3 rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50/80 to-blue-50/50 px-3.5 py-3">
+
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+                  <Info size={16} />
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold text-[#2E3192] sm:text-[11px]">
+                    Team information
+                  </p>
+
+                  <p className="mt-1 text-[9px] leading-relaxed text-slate-500 sm:text-[10px]">
+                    {isEditMode
+                      ? "Review the team details and selected employees before updating the team."
+                      : "Please review the team name, status and assigned employees before creating the team."}
+                  </p>
                 </div>
 
               </div>
 
-              {/* Search */}
-
-              <div className="relative mt-3">
-
-                <Search
-                  size={15}
-                  strokeWidth={1.8}
-                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-                />
-
-                <input
-                  type="text"
-                  value={employeeSearch}
-                  onChange={(event) =>
-                    setEmployeeSearch(event.target.value)
-                  }
-                  placeholder="Search employees..."
-                  disabled={isSubmitting}
-                  className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-[10px] text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 disabled:bg-slate-50"
-                />
-
-              </div>
-
-              {/* Select All */}
-
-              {!isEmployeesLoading &&
-                filteredEmployees.length > 0 && (
-                  <div className="mt-3 flex items-center justify-between">
-
-                    <span className="text-[9px] text-slate-400">
-                      {filteredEmployees.length} employees available
-                    </span>
-
-                    <button
-                      type="button"
-                      onClick={handleSelectAll}
-                      disabled={isSubmitting}
-                      className="text-[10px] font-semibold text-[#2E3192] transition hover:text-[#27297f] disabled:opacity-50"
-                    >
-                      {filteredEmployees.every((employee) =>
-                        formData.employee_ids.includes(employee.id)
-                      )
-                        ? "Deselect all"
-                        : "Select all"}
-                    </button>
-
-                  </div>
-                )}
-
-              {/* Employee List */}
-
-              <div className="mt-2 max-h-[230px] overflow-y-auto rounded-lg border border-slate-200">
-
-                {isEmployeesLoading ? (
-                  <div className="space-y-3 p-4">
-                    {[1, 2, 3, 4].map((item) => (
-                      <div
-                        key={item}
-                        className="flex animate-pulse items-center gap-3"
-                      >
-                        <div className="h-9 w-9 rounded-full bg-slate-100" />
-
-                        <div className="flex-1 space-y-2">
-                          <div className="h-2.5 w-32 rounded bg-slate-100" />
-                          <div className="h-2 w-44 rounded bg-slate-100" />
-                        </div>
-
-                      </div>
-                    ))}
-                  </div>
-                ) : filteredEmployees.length > 0 ? (
-                  <div className="divide-y divide-slate-100">
-
-                    {filteredEmployees.map((employee) => {
-                      const isSelected =
-                        formData.employee_ids.includes(employee.id);
-
-                      const employeeName =
-                        getEmployeeName(employee);
-
-                      return (
-                        <button
-                          key={employee.id}
-                          type="button"
-                          onClick={() =>
-                            handleEmployeeToggle(employee.id)
-                          }
-                          disabled={isSubmitting}
-                          className={`flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors ${
-                            isSelected
-                              ? "bg-[#F0F0FF]/70"
-                              : "bg-white hover:bg-slate-50"
-                          } disabled:cursor-not-allowed disabled:opacity-60`}
-                        >
-
-                          {/* Avatar */}
-
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">
-
-                            {employee.profile_image ? (
-                              <img
-                                src={employee.profile_image}
-                                alt={employeeName}
-                                className="h-full w-full object-cover"
-                              />
-                            ) : (
-                              employeeName
-                                .split(" ")
-                                .map((part) => part[0])
-                                .join("")
-                                .slice(0, 2)
-                                .toUpperCase()
-                            )}
-
-                          </div>
-
-                          {/* Employee Details */}
-
-                          <div className="min-w-0 flex-1">
-
-                            <p className="truncate text-[11px] font-semibold text-slate-800">
-                              {employeeName}
-                            </p>
-
-                            <p className="mt-0.5 truncate text-[9px] text-slate-400">
-                              {employee.designation ||
-                                employee.department ||
-                                employee.email}
-                            </p>
-
-                          </div>
-
-                          {/* Checkbox */}
-
-                          <div
-                            className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded border transition-colors ${
-                              isSelected
-                                ? "border-[#2E3192] bg-[#2E3192] text-white"
-                                : "border-slate-300 bg-white text-transparent"
-                            }`}
-                          >
-                            <Check
-                              size={12}
-                              strokeWidth={2.5}
-                            />
-                          </div>
-
-                        </button>
-                      );
-                    })}
-
-                  </div>
-                ) : (
-                  <div className="px-4 py-9 text-center">
-
-                    <UserRound
-                      size={22}
-                      className="mx-auto text-slate-300"
-                    />
-
-                    <p className="mt-2 text-[11px] font-medium text-slate-600">
-                      No employees found
-                    </p>
-
-                    <p className="mt-1 text-[9px] text-slate-400">
-                      Try another search or add active employees.
-                    </p>
-
-                  </div>
-                )}
-
-              </div>
-
-              {/* Selected Summary */}
-
-              <p className="mt-2 text-[9px] text-slate-400">
-                Employees can belong to multiple teams.
-              </p>
-
             </div>
-
           </div>
 
-          {/* ========================= Footer ========================= */}
+          {/* FOOTER */}
 
-          <div className="sticky bottom-0 border-t border-slate-100 bg-white px-5 py-3 sm:px-6">
-            <div className="flex items-center justify-end gap-2">
-
-              {/* Cancel */}
+          <div className="z-10 shrink-0 border-t border-slate-100 bg-white px-4 py-3.5 sm:px-6">
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
 
               <button
                 type="button"
                 onClick={onClose}
                 disabled={isSubmitting}
-                className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-[10px] font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-10 w-full items-center justify-center rounded-xl border border-slate-200 bg-white px-5 text-xs font-semibold text-slate-600 transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
               >
                 Cancel
               </button>
 
-              {/* Submit */}
-
               <button
                 type="submit"
-                disabled={isSubmitting}
-                className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2E3192] px-4 text-[10px] font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#27297f] hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={isSubmitting || isTeamLoading}
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2E3192] to-[#4144B5] px-5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(46,49,146,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_7px_18px_rgba(46,49,146,0.25)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
               >
-                {isSubmitting
-                  ? "Saving..."
-                  : isEditMode
+                {isSubmitting || isTeamLoading ? (
+                  <>
+                    <LoaderCircle
+                      size={15}
+                      className="animate-spin"
+                    />
+                    Saving...
+                  </>
+                ) : (
+                  isEditMode
                     ? "Update Team"
-                    : "Create Team"}
+                    : "Create Team"
+                )}
               </button>
 
             </div>
@@ -731,16 +890,256 @@ useEffect(() => {
   );
 }
 
-/* ========================= Form Label ========================= */
+/* =========================================================
+   FORM SECTION
+========================================================= */
+
+function FormSection({
+  title,
+  description,
+  icon,
+  children,
+}: {
+  title: string;
+  description: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section className="min-w-0">
+
+      <div className="mb-3 flex items-center gap-2.5">
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-[#2E3192]">
+          {icon}
+        </div>
+
+        <div className="min-w-0">
+          <h3 className="text-[11px] font-bold text-slate-800 sm:text-xs">
+            {title}
+          </h3>
+
+          <p className="mt-0.5 text-[9px] text-slate-400 sm:text-[10px]">
+            {description}
+          </p>
+        </div>
+      </div>
+
+      <div className="space-y-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:p-4">
+        {children}
+      </div>
+
+    </section>
+  );
+}
+
+/* =========================================================
+   FORM FIELD
+========================================================= */
+
+interface FormFieldProps {
+  label: string;
+  name: string;
+  value: string;
+  placeholder?: string;
+  type?: string;
+  icon?: ReactNode;
+  disabled?: boolean;
+  required?: boolean;
+  maxLength?: number;
+  onChange: (
+    event: ChangeEvent<HTMLInputElement>
+  ) => void;
+}
+
+function FormField({
+  label,
+  name,
+  value,
+  placeholder,
+  type = "text",
+  icon,
+  disabled = false,
+  required = false,
+  maxLength,
+  onChange,
+}: FormFieldProps) {
+  return (
+    <div className="min-w-0">
+
+      <FormLabel>
+        {label}
+
+        {required && (
+          <span className="ml-1 text-red-500">*</span>
+        )}
+      </FormLabel>
+
+      <div className="group relative mt-1.5">
+
+        {icon && (
+          <div className="pointer-events-none absolute left-3 top-1/2 z-[1] flex -translate-y-1/2 items-center justify-center text-slate-400 transition-colors duration-200 group-focus-within:text-[#2E3192]">
+            {icon}
+          </div>
+        )}
+
+        <input
+          type={type}
+          name={name}
+          value={value}
+          placeholder={placeholder}
+          maxLength={maxLength}
+          required={required}
+          onChange={onChange}
+          disabled={disabled}
+          className={`h-11 w-full min-w-0 rounded-xl border border-slate-200 bg-slate-50/50 text-[11px] font-medium text-slate-700 outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-[3px] focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-60 ${
+            icon ? "pl-10 pr-3" : "px-3"
+          }`}
+        />
+
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   FORM LABEL
+========================================================= */
 
 function FormLabel({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
-    <label className="block text-[10px] font-medium text-slate-500">
+    <label className="block text-[10px] font-semibold text-slate-600 sm:text-[11px]">
       {children}
     </label>
+  );
+}
+
+
+/* =========================================================
+   CUSTOM STATUS SELECT
+========================================================= */
+
+interface CustomStatusSelectProps {
+  label: string;
+  value: string;
+  selectedLabel: string;
+  disabled?: boolean;
+  isOpen: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  onSelect: (value: string) => void;
+}
+
+function CustomStatusSelect({
+  label,
+  value,
+  selectedLabel,
+  disabled = false,
+  isOpen,
+  onToggle,
+  onClose,
+  onSelect,
+}: CustomStatusSelectProps) {
+  const options = [
+    {
+      value: "ACTIVE",
+      label: "Active",
+    },
+    {
+      value: "INACTIVE",
+      label: "Inactive",
+    },
+  ];
+
+  return (
+    <div className="relative min-w-0">
+
+      <FormLabel>
+        {label}
+      </FormLabel>
+
+      {/* SELECT TRIGGER */}
+
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onToggle}
+        className={`group mt-1.5 flex h-11 w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 text-left outline-none transition-all duration-200 hover:border-indigo-200 focus:border-[#2E3192] focus:bg-white focus:ring-[3px] focus:ring-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-60 ${
+          isOpen
+            ? "border-[#2E3192] bg-white ring-[3px] ring-[#2E3192]/10"
+            : ""
+        }`}
+      >
+        <span className="min-w-0 truncate text-[11px] font-medium text-slate-700">
+          {selectedLabel}
+        </span>
+
+        <ChevronDown
+          size={15}
+          className={`shrink-0 text-slate-400 transition-transform duration-200 group-hover:text-[#2E3192] ${
+            isOpen
+              ? "rotate-180 text-[#2E3192]"
+              : ""
+          }`}
+        />
+      </button>
+
+      {/* DROPDOWN OPTIONS */}
+
+      {isOpen && (
+        <>
+          <button
+            type="button"
+            aria-label={`Close ${label} dropdown`}
+            onClick={onClose}
+            className="fixed inset-0 z-[110] cursor-default bg-transparent"
+          />
+
+          <div className="absolute left-0 top-[calc(100%+10px)] z-[120] max-h-[260px] w-full overflow-y-auto rounded-[18px] border border-slate-200 bg-white p-2 shadow-[0_15px_45px_rgba(15,23,42,0.16)]">
+
+            <div className="space-y-1">
+
+              {options.map((option) => {
+                const isSelected =
+                  value === option.value;
+
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() =>
+                      onSelect(option.value)
+                    }
+                    className={`flex min-h-[42px] w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-all duration-150 ${
+                      isSelected
+                        ? "bg-indigo-50 text-[#2E3192]"
+                        : "text-slate-600 hover:bg-slate-50 hover:text-[#2E3192]"
+                    }`}
+                  >
+                    <span className="text-[11px] font-medium">
+                      {option.label}
+                    </span>
+
+                    {isSelected && (
+                      <Check
+                        size={15}
+                        strokeWidth={2.5}
+                        className="shrink-0 text-[#2E3192]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+
+            </div>
+
+          </div>
+        </>
+      )}
+
+    </div>
   );
 }

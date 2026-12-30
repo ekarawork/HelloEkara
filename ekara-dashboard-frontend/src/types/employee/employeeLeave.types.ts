@@ -132,8 +132,18 @@ export interface CreateEmployeeLeavePayload {
 
 export interface EmployeeLeaveDashboardData {
   rows: EmployeeLeave[];
+  pagination: EmployeeLeavePagination;
 }
+/* =========================================================
+   EMPLOYEE LEAVE PAGINATION
+========================================================= */
 
+export interface EmployeeLeavePagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
 /* =========================================================
    EMPLOYEE LEAVE DASHBOARD QUERY
 ========================================================= */
@@ -144,6 +154,9 @@ export interface EmployeeLeaveDashboardQuery {
   status?: EmployeeLeaveStatus;
   start_date?: string;
   end_date?: string;
+
+  page?: number;
+  limit?: number;
 }
 
 export type GetEmployeeLeaveData = EmployeeLeave;

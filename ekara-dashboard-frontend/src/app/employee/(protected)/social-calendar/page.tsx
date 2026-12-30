@@ -8,6 +8,14 @@ import {
   useState,
 } from "react";
 
+import { Poppins } from "next/font/google";
+import { motion } from "framer-motion";
+
+import {
+  CalendarDays,
+  RefreshCw,
+} from "lucide-react";
+
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
 
@@ -25,6 +33,12 @@ import type {
   CreateEmployeeSocialCalendarLivePayload,
   UpdateEmployeeSocialCalendarLivePayload,
 } from "@/src/types/employee/socialCalendarLive.types";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 const getMonthStart = (date: Date): string => {
   const year = date.getFullYear();
@@ -52,8 +66,38 @@ const getMonthEnd = (date: Date): string => {
   )}-${String(lastDay).padStart(2, "0")}`;
 };
 
-export default function EmployeeSocialCalendarPage() {
+const headerVariants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.4,
+      ease: "easeOut" as const,
+    },
+  },
+};
 
+const contentVariants = {
+  hidden: {
+    opacity: 0,
+    y: 12,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.4,
+      delay: 0.08,
+      ease: "easeOut" as const,
+    },
+  },
+};
+
+export default function EmployeeSocialCalendarPage() {
   const [currentDate, setCurrentDate] =
     useState<Date>(new Date());
 
@@ -341,37 +385,81 @@ export default function EmployeeSocialCalendarPage() {
 
   return (
     <ProtectedRoute allowedRoles={["EMPLOYEE"]}>
-      <div className="min-h-screen bg-slate-50">
+      <div className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}>
         <EmployeeNavbar />
 
-        <main className="w-full bg-slate-50">
+        <main className="min-h-screen w-full min-w-0 bg-[#F8FAFF] transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
           {/* ========================= HEADER ========================= */}
 
-          <header className="w-full px-4 pt-5 sm:px-5 lg:px-6 lg:pt-6">
-            <div className="flex flex-col gap-1">
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
+          >
+            {/* Decorative Background */}
 
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">
-                Social Calendar
-              </h1>
+            <div className="pointer-events-none absolute -right-12 -top-20 h-48 w-48 rounded-full bg-indigo-100/40 blur-3xl" />
 
-              <p className="text-xs text-slate-500 sm:text-sm">
-                View your assigned social media schedule
-                and manage live post activities.
-              </p>
+            <div className="pointer-events-none absolute right-1/4 top-10 h-32 w-32 rounded-full bg-blue-100/30 blur-3xl" />
+
+            <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+
+              {/* Title */}
+
+              <div className="flex min-w-0 items-center gap-3">
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <CalendarDays size={21} strokeWidth={2} />
+                </div>
+
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                    Social Calendar
+                  </h1>
+
+                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                    View your assigned social media schedule
+                    and manage live post activities.
+                  </p>
+                </div>
+
+              </div>
+
+              {/* Refresh Button */}
+
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isLoading}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#2E3192]/15 disabled:cursor-not-allowed disabled:opacity-60 sm:self-center"
+              >
+                <RefreshCw
+                  size={15}
+                  className={isLoading ? "animate-spin" : ""}
+                />
+
+                {isLoading ? "Refreshing..." : "Refresh"}
+              </button>
 
             </div>
-          </header>
+          </motion.header>
 
           {/* ========================= CONTENT ========================= */}
 
-          <section className="w-full px-4 pb-6 pt-5 sm:px-5 lg:px-6 lg:pt-6">
+          <motion.section
+            variants={contentVariants}
+            initial="hidden"
+            animate="visible"
+            className="w-full min-w-0 px-4 pb-8 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pt-7"
+          >
             <div className="space-y-5">
 
               {/* ========================= ERROR ========================= */}
 
               {error && !isLoading && (
-                <div className="flex w-full items-start justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3">
+                <div className="flex w-full items-start justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 shadow-sm">
 
                   <div>
                     <p className="text-xs font-semibold text-red-700">
@@ -386,7 +474,7 @@ export default function EmployeeSocialCalendarPage() {
                   <button
                     type="button"
                     onClick={handleRefresh}
-                    className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10px] font-medium text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200"
+                    className="shrink-0 rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-red-600 transition-colors hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-200"
                   >
                     Try Again
                   </button>
@@ -406,85 +494,82 @@ export default function EmployeeSocialCalendarPage() {
                 onCreateLive={handleOpenCreateLive}
               />
 
-              {/* ========================= FILTERS + CALENDAR ========================= */}
+{/* ========================= FILTERS + CALENDAR ========================= */}
 
-              <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">
+<div className="grid min-w-0 grid-cols-1 gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
 
-                {/* ========================= LEFT SIDE - CALENDAR ========================= */}
+  {/* ========================= LEFT SIDE - FILTERS ========================= */}
 
-                <div className="order-1 min-w-0">
+  <aside className="order-1 w-full min-w-0">
+    <SocialCalendarFilters
+      currentDate={currentDate}
+      onDateChange={setCurrentDate}
+      platform={platform}
+      status={status}
+      onPlatformChange={handlePlatformChange}
+      onStatusChange={handleStatusChange}
+      onReset={handleResetFilters}
+    />
+  </aside>
 
-                  {isLoading && lives.length === 0 ? (
-                    <div className="rounded-2xl border border-slate-200 bg-white p-8">
+  {/* ========================= RIGHT SIDE - CALENDAR ========================= */}
 
-                      <div className="animate-pulse space-y-4">
+  <div className="order-2 min-w-0">
 
-                        <div className="h-6 w-48 rounded bg-slate-100" />
+    {isLoading && lives.length === 0 ? (
+      <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-8">
+        <div className="animate-pulse space-y-4">
 
-                        <div className="grid grid-cols-7 gap-2">
-                          {Array.from(
-                            { length: 35 },
-                            (_, index) => (
-                              <div
-                                key={index}
-                                className="h-20 rounded-lg bg-slate-100"
-                              />
-                            )
-                          )}
-                        </div>
+          <div className="h-6 w-48 rounded-lg bg-slate-100" />
 
-                      </div>
-                    </div>
-                  ) : (
-                    <SocialCalendarCalendar
-                      currentDate={currentDate}
-                      posts={[]}
-                      lives={lives}
-                      onViewLive={handleViewLive}
-                      onEditLive={handleOpenEditLive}
-                      onAddLive={(liveDate) => {
-                        clearError();
-                        setEditingLive(null);
-                        setIsLiveFormOpen(true);
-                      }}
-                    />
-                  )}
+          <div className="grid grid-cols-7 gap-2">
+            {Array.from(
+              { length: 35 },
+              (_, index) => (
+                <div
+                  key={index}
+                  className="h-20 rounded-xl bg-slate-100"
+                />
+              )
+            )}
+          </div>
 
-                  {!isLoading &&
-                    lives.length === 0 &&
-                    hasActiveFilters && (
-                      <div className="mt-4 flex justify-end">
-                        <button
-                          type="button"
-                          onClick={handleResetFilters}
-                          className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 transition-colors hover:bg-slate-50"
-                        >
-                          Reset Filters
-                        </button>
-                      </div>
-                    )}
+        </div>
+      </div>
+    ) : (
+      <SocialCalendarCalendar
+        currentDate={currentDate}
+        posts={[]}
+        lives={lives}
+        onViewLive={handleViewLive}
+        onEditLive={handleOpenEditLive}
+        onAddLive={(liveDate) => {
+          clearError();
+          setEditingLive(null);
+          setIsLiveFormOpen(true);
+        }}
+      />
+    )}
 
-                </div>
+    {!isLoading &&
+      lives.length === 0 &&
+      hasActiveFilters && (
+        <div className="mt-4 flex justify-end">
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600 shadow-sm transition-all hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192]"
+          >
+            Reset Filters
+          </button>
+        </div>
+      )}
 
-                {/* ========================= RIGHT SIDE - FILTERS ========================= */}
+  </div>
 
-                <aside className="order-2 w-full">
-
-                  <SocialCalendarFilters
-                    currentDate={currentDate}
-                    onDateChange={setCurrentDate}
-                    platform={platform}
-                    status={status}
-                    onPlatformChange={handlePlatformChange}
-                    onStatusChange={handleStatusChange}
-                    onReset={handleResetFilters}
-                  />
-
-                </aside>
-
-              </div>
+</div>
             </div>
-          </section>
+          </motion.section>
         </main>
 
         {/* =====================================================
@@ -502,7 +587,7 @@ export default function EmployeeSocialCalendarPage() {
           >
             <div className="max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
 
-              {/* ========================= MODAL HEADER ========================= */}
+              {/* MODAL HEADER */}
 
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
 
@@ -529,7 +614,7 @@ export default function EmployeeSocialCalendarPage() {
 
               </div>
 
-              {/* ========================= MODAL CONTENT ========================= */}
+              {/* MODAL CONTENT */}
 
               <div className="task-scroll max-h-[calc(90vh-73px)] overflow-y-auto px-5 py-5">
 
@@ -601,35 +686,36 @@ export default function EmployeeSocialCalendarPage() {
                     <div className="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
 
                       {/* EDIT LIVE */}
-                        <button
-                          type="button"
-                          onClick={() => handleOpenEditLive(selectedLive)}
-                          disabled={isUpdating}
-                          className="rounded-lg border border-[#2E3192]/20 bg-[#2E3192]/5 px-4 py-2 text-xs font-semibold text-[#2E3192] transition-colors hover:bg-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-50"
-                        >
-                          Edit Live
-                        </button>
+
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditLive(selectedLive)}
+                        disabled={isUpdating}
+                        className="rounded-lg border border-[#2E3192]/20 bg-[#2E3192]/5 px-4 py-2 text-xs font-semibold text-[#2E3192] transition-colors hover:bg-[#2E3192]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        Edit Live
+                      </button>
 
                       {/* MARK AS LIVE */}
 
-                     {selectedLive.status === "planned" && (
-                          <button
-                            type="button"
-                            disabled={isUpdating}
-                            onClick={() =>
-                              void handleUpdateLiveStatus(
-                                selectedLive.uuid,
-                                "live"
-                              )
-                            }
-                            className="rounded-lg bg-[#2E3192] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#25277d] focus:outline-none focus:ring-2 focus:ring-[#2E3192]/20 focus:ring-offset-1 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {isUpdating &&
-                            updatingLiveUuid === selectedLive.uuid
-                              ? "Updating..."
-                              : "Mark as Live"}
-                          </button>
-                        )}
+                      {selectedLive.status === "planned" && (
+                        <button
+                          type="button"
+                          disabled={isUpdating}
+                          onClick={() =>
+                            void handleUpdateLiveStatus(
+                              selectedLive.uuid,
+                              "live"
+                            )
+                          }
+                          className="rounded-lg bg-[#2E3192] px-4 py-2 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#25277d] focus:outline-none focus:ring-2 focus:ring-[#2E3192]/20 focus:ring-offset-1 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {isUpdating &&
+                          updatingLiveUuid === selectedLive.uuid
+                            ? "Updating..."
+                            : "Mark as Live"}
+                        </button>
+                      )}
 
                       {/* MARK AS COMPLETED */}
 
@@ -675,15 +761,13 @@ export default function EmployeeSocialCalendarPage() {
           >
             <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
 
-              {/* ========================= MODAL HEADER ========================= */}
+              {/* MODAL HEADER */}
 
               <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
 
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 sm:text-base">
-                    {editingLive
-                      ? "Ads Social Calendar Live"
-                      : "Ads Social Calendar Live"}
+                    Ads Social Calendar Live
                   </h2>
 
                   <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
@@ -707,7 +791,7 @@ export default function EmployeeSocialCalendarPage() {
 
               </div>
 
-              {/* ========================= FORM CONTENT ========================= */}
+              {/* FORM CONTENT */}
 
               <div className="px-5 py-5">
 

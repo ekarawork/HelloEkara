@@ -1,6 +1,8 @@
 
 "use client";
 
+import { Poppins } from "next/font/google";
+
 import {
   Eye,
   Clock3,
@@ -9,11 +11,28 @@ import {
   Users,
   ArrowUpRight,
   RefreshCw,
+  Timer,
+  UserRound,
 } from "lucide-react";
+
 import type {
   AdminAttendanceStatus,
   AdminAttendanceTableRecord,
 } from "@/src/types/admin/attendance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface AdminAttendanceTableProps {
   records?: AdminAttendanceTableRecord[];
@@ -21,6 +40,10 @@ interface AdminAttendanceTableProps {
   onViewDetails?: (record: AdminAttendanceTableRecord) => void;
   onRefresh?: () => void;
 }
+
+/* =========================================================
+   STATUS CONFIGURATION
+========================================================= */
 
 const STATUS_CONFIG: Record<
   AdminAttendanceStatus,
@@ -127,8 +150,8 @@ function LoadingRow() {
   return (
     <tr className="animate-pulse">
       {Array.from({ length: 7 }).map((_, index) => (
-        <td key={index} className="px-5 py-5">
-          <div className="h-4 w-full max-w-28 rounded bg-gray-100" />
+        <td key={index} className="px-4 py-5 sm:px-5">
+          <div className="h-4 w-full max-w-28 rounded-md bg-slate-100" />
         </td>
       ))}
     </tr>
@@ -146,268 +169,398 @@ export default function AdminAttendanceTable({
   onRefresh,
 }: AdminAttendanceTableProps) {
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section className={`${poppins.className} w-full`}>
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]">
 
-      {/* Header */}
-      <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-5 py-4 sm:flex-row sm:items-center">
-        <div className="flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2E3192]/10 text-[#2E3192]">
-            <CalendarCheck size={18} />
+        {/* =====================================================
+            TABLE HEADER
+        ===================================================== */}
+
+        <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+
+          {/* TITLE */}
+
+          <div className="flex min-w-0 items-center gap-3">
+
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192]">
+              <CalendarCheck
+                size={20}
+                strokeWidth={1.8}
+              />
+            </div>
+
+            <div className="min-w-0">
+
+              <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
+                Employee Attendance
+              </h2>
+
+              <p className="mt-0.5 text-[10px] font-medium text-slate-500 sm:text-xs">
+                Daily attendance, approved leaves and working sessions
+              </p>
+
+            </div>
+
           </div>
 
-          <div>
-            <h2 className="text-base font-bold text-gray-900">
-              Employee Attendance
-            </h2>
+          {/* HEADER ACTIONS */}
 
-            <p className="mt-0.5 text-xs text-gray-500">
-              Daily attendance, approved leaves and working sessions
-            </p>
+          <div className="flex items-center gap-2">
+
+            <span className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-slate-100 bg-slate-50 px-3 text-[11px] font-semibold text-slate-600">
+              <Users
+                size={14}
+                className="text-[#2E3192]"
+              />
+
+              {isLoading ? "Loading..." : `${records.length} Records`}
+            </span>
+
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isLoading || !onRefresh}
+              aria-label="Refresh attendance"
+              title="Refresh attendance"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-[#2E3192] active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshCw
+                size={15}
+                className={isLoading ? "animate-spin" : ""}
+              />
+            </button>
+
           </div>
+
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg bg-gray-50 px-3 py-2 text-xs font-medium text-gray-600">
-            {isLoading ? "Loading..." : `${records.length} Records`}
-          </span>
+        {/* =====================================================
+            TABLE
+        ===================================================== */}
 
-          <button
-            type="button"
-            onClick={onRefresh}
-            disabled={isLoading || !onRefresh}
-            aria-label="Refresh attendance"
-            className="flex h-9 w-9 items-center justify-center rounded-lg border border-gray-200 text-gray-500 transition hover:border-[#2E3192]/30 hover:bg-[#2E3192]/5 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <RefreshCw
-              size={16}
-              className={isLoading ? "animate-spin" : ""}
-            />
-          </button>
-        </div>
-      </div>
+        <div className="overflow-x-auto">
 
-      {/* Table */}
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1050px] text-left">
-          <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/80">
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Employee
-              </th>
+          <table className="w-full min-w-[1050px] text-left">
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Check In
-              </th>
+            {/* TABLE HEAD */}
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Check Out
-              </th>
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50/80">
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Working Hours
-              </th>
+                <th className="px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500 sm:px-5">
+                  Employee
+                </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Sessions
-              </th>
+                <th className="px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500">
+                  Check In
+                </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Status
-              </th>
+                <th className="px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500">
+                  Check Out
+                </th>
 
-              <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Action
-              </th>
-            </tr>
-          </thead>
+                <th className="px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500">
+                  Working Hours
+                </th>
 
-          <tbody className="divide-y divide-gray-100">
-            {isLoading ? (
-              Array.from({ length: 5 }).map((_, index) => (
-                <LoadingRow key={index} />
-              ))
-            ) : records.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-5 py-14 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 text-gray-400">
-                    <CalendarX size={23} />
-                  </div>
+                <th className="px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500">
+                  Sessions
+                </th>
 
-                  <h3 className="mt-3 text-sm font-semibold text-gray-800">
-                    No attendance records found
-                  </h3>
+                <th className="px-4 py-3.5 text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500">
+                  Status
+                </th>
 
-                  <p className="mt-1 text-xs text-gray-500">
-                    No employee attendance records are available for the selected filters.
-                  </p>
+                <th className="px-4 py-3.5 text-right text-[10px] font-bold uppercase tracking-[0.07em] text-slate-500">
+                  Action
+                </th>
 
-                  {onRefresh && (
-                    <button
-                      type="button"
-                      onClick={onRefresh}
-                      className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#2E3192]/5 px-3 py-2 text-xs font-semibold text-[#2E3192] transition hover:bg-[#2E3192]/10"
-                    >
-                      <RefreshCw size={13} />
-                      Refresh Records
-                    </button>
-                  )}
-                </td>
               </tr>
-            ) : (
-              records.map((record) => {
-                const employee = record.employee;
-                const status = STATUS_CONFIG[record.status];
+            </thead>
 
-                const fullName = `${employee.first_name || ""} ${
-                  employee.last_name || ""
-                }`.trim();
+            {/* TABLE BODY */}
 
-                const isLeave =
-                  record.status === "LEAVE" ||
-                  record.status === "HALF_DAY_LEAVE" ||
-                  record.status === "PARTIAL_LEAVE";
+            <tbody className="divide-y divide-slate-100">
 
-                const canViewDetails =
-                  Boolean(record.uuid || record.employee_uuid || employee.uuid);
+              {isLoading ? (
 
-                return (
-                  <tr
-                    key={`${record.employee_uuid || employee.id}-${record.attendance_date || record.id}`}
-                    className="transition-colors hover:bg-[#2E3192]/[0.025]"
-                  >
-                    {/* Employee */}
-                    <td className="px-5 py-4">
-                      <div className="flex min-w-[220px] items-center gap-3">
-                        {employee.profile_image ? (
-                          <img
-                            src={employee.profile_image}
-                            alt={fullName || "Employee"}
-                            className="h-10 w-10 shrink-0 rounded-full border border-gray-100 object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#2E3192]/10 text-xs font-bold text-[#2E3192]">
-                            {getInitials(
-                              employee.first_name,
-                              employee.last_name
-                            )}
-                          </div>
-                        )}
+                Array.from({ length: 5 }).map((_, index) => (
+                  <LoadingRow key={index} />
+                ))
 
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-800">
-                            {fullName || "Unknown Employee"}
-                          </p>
+              ) : records.length === 0 ? (
 
-                          <p className="mt-0.5 truncate text-xs text-gray-500">
-                            {employee.employee_code || "—"}
-                          </p>
+                /* =================================================
+                   EMPTY STATE
+                ================================================= */
 
-                          {employee.email && (
-                            <p className="mt-0.5 truncate text-xs text-gray-400">
-                              {employee.email}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </td>
+                <tr>
+                  <td colSpan={7} className="px-5 py-16 text-center">
 
-                    {/* Check In */}
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2 text-sm text-gray-700">
-                        <Clock3 size={15} className="text-emerald-600" />
-                        {formatTime(record.first_check_in_at)}
-                      </div>
-                    </td>
+                    <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-50 text-[#2E3192]">
+                      <CalendarX size={25} strokeWidth={1.7} />
+                    </div>
 
-                    {/* Check Out */}
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2 text-sm text-gray-700">
-                        <Clock3 size={15} className="text-rose-500" />
-                        {formatTime(record.last_check_out_at)}
-                      </div>
-                    </td>
+                    <h3 className="mt-4 text-sm font-bold text-slate-800">
+                      No attendance records found
+                    </h3>
 
-                    {/* Working Hours */}
-                    <td className="px-5 py-4">
-                      <p className="text-sm font-semibold tabular-nums text-gray-800">
-                        {formatWorkingTime(record.total_working_seconds)}
-                      </p>
-                    </td>
+                    <p className="mx-auto mt-1.5 max-w-md text-[11px] leading-5 text-slate-500 sm:text-xs">
+                      No employee attendance records are available for the selected filters.
+                    </p>
 
-                    {/* Sessions */}
-                    <td className="px-5 py-4">
-                      <span className="inline-flex items-center gap-1.5 rounded-md bg-gray-50 px-2.5 py-1.5 text-xs font-medium text-gray-600">
-                        <Clock3 size={13} />
-                        {record.sessions?.length || 0} Sessions
-                      </span>
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-5 py-4">
-                      <div className="flex flex-col items-start gap-1.5">
-                        <span
-                          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${status.className}`}
-                        >
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
-                          />
-                          {status.label}
-                        </span>
-
-                        {isLeave && record.leave && (
-                          <span className="text-[11px] text-gray-500">
-                            {formatLeaveType(record.leave.leave_type)}
-                            {record.leave.duration_type === "HALF_DAY" &&
-                              ` · ${formatHalfDaySession(record.leave.half_day_session)}`}
-                            {record.leave.duration_type === "HOURLY" &&
-                              ` · ${record.leave.hours ?? 0} hrs`}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Action */}
-                    <td className="px-5 py-4 text-right">
+                    {onRefresh && (
                       <button
                         type="button"
-                        onClick={() => {
-                          if (!canViewDetails) return;
-                          onViewDetails?.(record);
-                        }}
-                        disabled={!onViewDetails || !canViewDetails}
-                        title={
-                          !canViewDetails
-                            ? "Employee details are unavailable"
-                            : "View attendance details"
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E3192]/20 bg-[#2E3192]/5 px-3 py-2 text-xs font-semibold text-[#2E3192] transition hover:bg-[#2E3192] hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
+                        onClick={onRefresh}
+                        className="mt-4 inline-flex h-9 items-center gap-2 rounded-xl bg-[#2E3192]/5 px-4 text-[11px] font-semibold text-[#2E3192] transition-all hover:bg-[#2E3192]/10 active:scale-[0.98]"
                       >
-                        <Eye size={14} />
-                        View Details
-                        <ArrowUpRight size={13} />
+                        <RefreshCw size={13} />
+                        Refresh Records
                       </button>
-                    </td>
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+                    )}
 
-      {/* Footer */}
-      {!isLoading && records.length > 0 && (
-        <div className="flex flex-col justify-between gap-2 border-t border-gray-100 bg-gray-50/50 px-5 py-3 sm:flex-row sm:items-center">
-          <p className="text-xs text-gray-500">
-            Showing {records.length} attendance records
-          </p>
+                  </td>
+                </tr>
 
-          <div className="flex items-center gap-1.5 text-xs text-gray-400">
-            <Users size={14} />
-            Employee attendance overview
-          </div>
+              ) : (
+
+                /* =================================================
+                   ATTENDANCE RECORDS
+                ================================================= */
+
+                records.map((record) => {
+                  const employee = record.employee;
+                  const status = STATUS_CONFIG[record.status];
+
+                  const fullName = `${employee.first_name || ""} ${
+                    employee.last_name || ""
+                  }`.trim();
+
+                  const isLeave =
+                    record.status === "LEAVE" ||
+                    record.status === "HALF_DAY_LEAVE" ||
+                    record.status === "PARTIAL_LEAVE";
+
+                  const canViewDetails =
+                    Boolean(record.uuid || record.employee_uuid || employee.uuid);
+
+                  return (
+                    <tr
+                      key={`${record.employee_uuid || employee.id}-${record.attendance_date || record.id}`}
+                      className="group transition-colors duration-200 hover:bg-indigo-50/30"
+                    >
+
+                      {/* EMPLOYEE */}
+
+                      <td className="px-4 py-4 sm:px-5">
+
+                        <div className="flex min-w-[220px] items-center gap-3">
+
+                          {employee.profile_image ? (
+
+                            <img
+                              src={employee.profile_image}
+                              alt={fullName || "Employee"}
+                              className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-cover"
+                            />
+
+                          ) : (
+
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-xs font-bold text-[#2E3192]">
+                              {getInitials(
+                                employee.first_name,
+                                employee.last_name
+                              )}
+                            </div>
+
+                          )}
+
+                          <div className="min-w-0">
+
+                            <p className="truncate text-xs font-bold text-slate-800 sm:text-[13px]">
+                              {fullName || "Unknown Employee"}
+                            </p>
+
+                            <p className="mt-0.5 truncate text-[10px] font-medium text-slate-500">
+                              {employee.employee_code || "—"}
+                            </p>
+
+                            {employee.email && (
+                              <p className="mt-0.5 truncate text-[10px] text-slate-400">
+                                {employee.email}
+                              </p>
+                            )}
+
+                          </div>
+
+                        </div>
+
+                      </td>
+
+                      {/* CHECK IN */}
+
+                      <td className="px-4 py-4">
+
+                        <div className="inline-flex items-center gap-2 text-xs font-semibold tabular-nums text-slate-700">
+
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                            <Clock3 size={14} />
+                          </span>
+
+                          {formatTime(record.first_check_in_at)}
+
+                        </div>
+
+                      </td>
+
+                      {/* CHECK OUT */}
+
+                      <td className="px-4 py-4">
+
+                        <div className="inline-flex items-center gap-2 text-xs font-semibold tabular-nums text-slate-700">
+
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-rose-50 text-rose-500">
+                            <Clock3 size={14} />
+                          </span>
+
+                          {formatTime(record.last_check_out_at)}
+
+                        </div>
+
+                      </td>
+
+                      {/* WORKING HOURS */}
+
+                      <td className="px-4 py-4">
+
+                        <div className="inline-flex items-center gap-2">
+
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+                            <Timer size={14} />
+                          </span>
+
+                          <p className="text-xs font-bold tabular-nums text-slate-800">
+                            {formatWorkingTime(record.total_working_seconds)}
+                          </p>
+
+                        </div>
+
+                      </td>
+
+                      {/* SESSIONS */}
+
+                      <td className="px-4 py-4">
+
+                        <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-1.5 text-[10px] font-semibold text-slate-600">
+                          <Clock3
+                            size={12}
+                            className="text-slate-400"
+                          />
+
+                          {record.sessions?.length || 0} Sessions
+                        </span>
+
+                      </td>
+
+                      {/* STATUS */}
+
+                      <td className="px-4 py-4">
+
+                        <div className="flex flex-col items-start gap-1.5">
+
+                          <span
+                            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[10px] font-bold ring-1 ring-inset ${status.className}`}
+                          >
+                            <span
+                              className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
+                            />
+
+                            {status.label}
+                          </span>
+
+                          {isLeave && record.leave && (
+                            <span className="text-[10px] font-medium text-slate-500">
+                              {formatLeaveType(record.leave.leave_type)}
+
+                              {record.leave.duration_type === "HALF_DAY" &&
+                                ` · ${formatHalfDaySession(record.leave.half_day_session)}`}
+
+                              {record.leave.duration_type === "HOURLY" &&
+                                ` · ${record.leave.hours ?? 0} hrs`}
+                            </span>
+                          )}
+
+                        </div>
+
+                      </td>
+
+                      {/* ACTION */}
+
+                      <td className="px-4 py-4 text-right">
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (!canViewDetails) return;
+                            onViewDetails?.(record);
+                          }}
+                          disabled={!onViewDetails || !canViewDetails}
+                          title={
+                            !canViewDetails
+                              ? "Employee details are unavailable"
+                              : "View attendance details"
+                          }
+                          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 text-[10px] font-bold text-[#2E3192] transition-all duration-200 hover:border-[#2E3192] hover:bg-[#2E3192] hover:text-white active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          <Eye size={13} />
+
+                          View Details
+
+                          <ArrowUpRight size={12} />
+
+                        </button>
+
+                      </td>
+
+                    </tr>
+                  );
+                })
+
+              )}
+
+            </tbody>
+
+          </table>
+
         </div>
-      )}
-    </div>
+
+        {/* =====================================================
+            FOOTER
+        ===================================================== */}
+
+        {!isLoading && records.length > 0 && (
+
+          <div className="flex flex-col justify-between gap-2 border-t border-slate-100 bg-slate-50/50 px-4 py-3 sm:flex-row sm:items-center sm:px-5">
+
+            <p className="text-[10px] font-medium text-slate-500 sm:text-[11px]">
+              Showing{" "}
+              <span className="font-bold text-slate-700">
+                {records.length}
+              </span>{" "}
+              attendance records
+            </p>
+
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-medium text-slate-400 sm:text-[11px]">
+              <UserRound size={13} />
+              Employee attendance overview
+            </div>
+
+          </div>
+
+        )}
+
+      </div>
+    </section>
   );
 }

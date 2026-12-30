@@ -232,9 +232,9 @@ export default function DashboardLeadsChart({
         {/* PERIOD DROPDOWN */}
 
         <div
-          ref={dropdownRef}
-          className="relative z-30 w-full sm:w-fit sm:shrink-0"
-        >
+  ref={dropdownRef}
+  className="relative z-10 w-full sm:w-fit sm:shrink-0"
+>
           <button
             type="button"
             aria-label="Select chart period"

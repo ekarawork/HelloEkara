@@ -2,6 +2,12 @@
 
 import { X } from "lucide-react";
 import { ReactNode, useEffect } from "react";
+import { Poppins } from "next/font/google";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 interface ClientPerformanceModalProps {
   isOpen: boolean;
@@ -58,7 +64,7 @@ export default function ClientPerformanceModal({
     >
       {/* MODAL */}
       <div
-        className="relative flex max-h-[calc(100vh-2rem)] w-full max-w-[720px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_25px_70px_rgba(15,23,42,0.20)] sm:max-h-[calc(100vh-3rem)] sm:rounded-2xl"
+className={`${poppins.className} relative flex max-h-[calc(100vh-2rem)] w-full max-w-[720px] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_25px_70px_rgba(15,23,42,0.20)] sm:max-h-[calc(100vh-3rem)] sm:rounded-2xl`}
         onMouseDown={(event) => {
           event.stopPropagation();
         }}

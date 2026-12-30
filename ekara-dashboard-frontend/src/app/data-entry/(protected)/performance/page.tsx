@@ -176,13 +176,17 @@ export default function DataEntryPerformancePage() {
   return (
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
       <div
-        className={`${poppins.className} min-h-screen bg-[#F8FAFF] lg:pl-[72px]`}
-      >
+  className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
+>
         {/* NAVBAR */}
 
-        <DataEntryNavbar />
+<DataEntryNavbar />
 
-        {/* HEADER */}
+{/* MAIN CONTENT WRAPPER */}
+
+<div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
+
+{/* HEADER */}
 
         <motion.header
           variants={headerVariants}
@@ -339,6 +343,8 @@ export default function DataEntryPerformancePage() {
             </motion.div>
           )}
         </main>
+
+        </div>
       </div>
     </ProtectedRoute>
   );

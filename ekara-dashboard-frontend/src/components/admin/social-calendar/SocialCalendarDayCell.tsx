@@ -1,9 +1,13 @@
-
 "use client";
 
 import type { ComponentType } from "react";
 
-import { CalendarDays } from "lucide-react";
+import {
+  CalendarDays,
+  Plus,
+  Radio,
+  MoreHorizontal,
+} from "lucide-react";
 
 import {
   FaFacebookF,
@@ -19,13 +23,17 @@ import type {
   SocialCalendarContentType,
 } from "@/src/types/admin/socialCalendar.types";
 
-/* ========================= TYPES ========================= */
+/* =========================================================
+   TYPES
+========================================================= */
 
 type PlatformIconComponent = ComponentType<{
   className?: string;
 }>;
 
-/* ========================= PROPS ========================= */
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface SocialCalendarDayCellProps {
   date: Date;
@@ -37,77 +45,94 @@ interface SocialCalendarDayCellProps {
   onPostClick?: (post: SocialCalendarPost) => void;
 }
 
-/* ========================= PLATFORM CONFIG ========================= */
+/* =========================================================
+   PLATFORM CONFIG
+========================================================= */
 
 const platformConfig: Record<
   SocialCalendarPlatform,
   {
     label: string;
     icon: PlatformIconComponent;
+    iconClass: string;
+    bgClass: string;
   }
 > = {
   instagram: {
     label: "Instagram",
     icon: FaInstagram,
+    iconClass: "text-pink-600",
+    bgClass: "bg-pink-50",
   },
 
   facebook: {
     label: "Facebook",
     icon: FaFacebookF,
+    iconClass: "text-blue-600",
+    bgClass: "bg-blue-50",
   },
 
   linkedin: {
     label: "LinkedIn",
     icon: FaLinkedinIn,
+    iconClass: "text-sky-700",
+    bgClass: "bg-sky-50",
   },
 
   youtube: {
     label: "YouTube",
     icon: FaYoutube,
+    iconClass: "text-red-600",
+    bgClass: "bg-red-50",
   },
 };
 
-/* ========================= STATUS CONFIG ========================= */
+/* =========================================================
+   STATUS CONFIG
+========================================================= */
 
 const statusConfig: Record<
   SocialCalendarStatus,
   {
     label: string;
     className: string;
+    dotClass: string;
   }
 > = {
   draft: {
     label: "Draft",
-    className:
-      "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+    className: "bg-slate-100 text-slate-600",
+    dotClass: "bg-slate-400",
   },
 
   approved: {
     label: "Approved",
-    className:
-      "bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300",
+    className: "bg-blue-50 text-blue-700",
+    dotClass: "bg-blue-500",
   },
 
   scheduled: {
     label: "Scheduled",
-    className:
-      "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300",
+    className: "bg-amber-50 text-amber-700",
+    dotClass: "bg-amber-500",
   },
 
   published: {
     label: "Published",
-    className:
-      "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
+    className: "bg-emerald-50 text-emerald-700",
+    dotClass: "bg-emerald-500",
   },
 
   Overdue: {
     label: "Overdue",
-    className:
-      "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300",
+    className: "bg-red-50 text-red-700",
+    dotClass: "bg-red-500",
   },
 };
 
-/* ========================= CONTENT TYPE CONFIG ========================= */
+/* =========================================================
+   CONTENT TYPE CONFIG
+========================================================= */
 
 const contentTypeConfig: Record<
   SocialCalendarContentType,
@@ -119,19 +144,21 @@ const contentTypeConfig: Record<
   story: "Story",
 };
 
-/* ========================= DATE KEY ========================= */
+/* =========================================================
+   DATE KEY
+========================================================= */
 
 const formatDateKey = (date: Date): string => {
   const year = date.getFullYear();
-
   const month = String(date.getMonth() + 1).padStart(2, "0");
-
   const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
 };
 
-/* ========================= PLATFORM HELPERS ========================= */
+/* =========================================================
+   PLATFORM HELPERS
+========================================================= */
 
 const getPlatformIcon = (
   platform: SocialCalendarPlatform
@@ -145,7 +172,22 @@ const getPlatformLabel = (
   return platformConfig[platform]?.label || platform;
 };
 
-/* ========================= STATUS HELPER ========================= */
+const getPlatformStyles = (
+  platform: SocialCalendarPlatform
+) => {
+  return (
+    platformConfig[platform] || {
+      label: platform,
+      icon: CalendarDays,
+      iconClass: "text-indigo-600",
+      bgClass: "bg-indigo-50",
+    }
+  );
+};
+
+/* =========================================================
+   STATUS HELPER
+========================================================= */
 
 const getStatusConfig = (
   status: SocialCalendarStatus
@@ -153,13 +195,15 @@ const getStatusConfig = (
   return (
     statusConfig[status] || {
       label: status,
-      className:
-        "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300",
+      className: "bg-slate-100 text-slate-600",
+      dotClass: "bg-slate-400",
     }
   );
 };
 
-/* ========================= POST PREVIEW ========================= */
+/* =========================================================
+   POST PREVIEW
+========================================================= */
 
 const getPostPreview = (
   post: SocialCalendarPost
@@ -174,10 +218,9 @@ const getPostPreview = (
   );
 };
 
-/* ========================= COMPONENT ========================= */
-
-
-/* ========================= COMPONENT ========================= */
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function SocialCalendarDayCell({
   date,
@@ -189,7 +232,6 @@ export default function SocialCalendarDayCell({
   onPostClick,
 }: SocialCalendarDayCellProps) {
   const dateKey = formatDateKey(date);
-
   const dayNumber = date.getDate();
 
   const visiblePosts = posts.slice(0, 3);
@@ -199,48 +241,62 @@ export default function SocialCalendarDayCell({
     0
   );
 
-  /* ========================= DATE CLICK ========================= */
+  /* =======================================================
+     DATE CLICK
+  ======================================================= */
 
   const handleDateClick = () => {
     onDateClick?.(date);
   };
 
-  /* ========================= ADD LIVE CLICK ========================= */
+  /* =======================================================
+     ADD LIVE CLICK
+  ======================================================= */
 
   const handleAddLiveClick = () => {
     onAddLiveClick?.(date);
   };
 
-  /* ========================= RENDER ========================= */
+  /* =======================================================
+     RENDER
+  ======================================================= */
 
   return (
     <div
       className={[
-        "group relative min-h-[145px] border-b border-r border-gray-200 bg-white p-2 transition-colors",
-        "dark:border-gray-800 dark:bg-gray-950",
-        "hover:bg-gray-50 dark:hover:bg-gray-900/60",
-        !isCurrentMonth
-          ? "bg-gray-50/70 dark:bg-gray-950/50"
+        "group relative min-h-[155px] border-b border-r border-slate-200/80 p-2 transition-all duration-200 sm:p-2.5",
+        isCurrentMonth
+          ? "bg-white hover:bg-indigo-50/20"
+          : "bg-slate-50/70 hover:bg-slate-100/70",
+        isToday
+          ? "bg-indigo-50/30"
           : "",
       ].join(" ")}
       data-date={dateKey}
     >
-      {/* ========================= DAY HEADER ========================= */}
+      {/* TODAY ACCENT */}
 
-      <div className="mb-2 flex items-center justify-between gap-1">
+      {isToday && (
+        <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-[#2E3192] to-violet-400" />
+      )}
 
+      {/* =================================================
+          DAY HEADER
+      ================================================= */}
+
+      <div className="mb-2.5 flex items-center justify-between gap-1.5">
         {/* DAY NUMBER */}
 
         <button
           type="button"
           onClick={handleDateClick}
           className={[
-            "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-medium transition-colors",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold transition-all duration-200",
             isToday
-              ? "bg-black text-white dark:bg-white dark:text-black"
+              ? "bg-gradient-to-br from-[#2E3192] to-[#5559C9] text-white shadow-md shadow-indigo-200"
               : isCurrentMonth
-                ? "text-gray-700 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
-                : "text-gray-400 dark:text-gray-600",
+                ? "text-slate-700 hover:bg-indigo-100 hover:text-[#2E3192]"
+                : "text-slate-400 hover:bg-slate-200",
           ].join(" ")}
           aria-label={`Select date ${date.toLocaleDateString()}`}
         >
@@ -250,17 +306,17 @@ export default function SocialCalendarDayCell({
         {/* ADD ACTIONS */}
 
         <div className="flex items-center gap-1">
-
           {/* ADD POST */}
 
           <button
             type="button"
             onClick={handleDateClick}
             disabled={!onDateClick}
-            className="rounded-md border border-gray-200 px-1.5 py-1 text-[9px] font-medium text-gray-600 transition-colors hover:border-gray-400 hover:bg-gray-100 disabled:cursor-default disabled:opacity-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+            className="inline-flex h-6 items-center gap-0.5 rounded-md border border-indigo-100 bg-indigo-50 px-1.5 text-[9px] font-bold text-indigo-700 transition-all hover:border-indigo-200 hover:bg-indigo-100 disabled:cursor-default disabled:opacity-50"
             aria-label={`Add post for ${date.toLocaleDateString()}`}
           >
-            + Post
+            <Plus className="h-3 w-3" />
+            Post
           </button>
 
           {/* ADD LIVE */}
@@ -269,28 +325,24 @@ export default function SocialCalendarDayCell({
             type="button"
             onClick={handleAddLiveClick}
             disabled={!onAddLiveClick}
-            className="rounded-md border border-blue-200 bg-blue-50 px-1.5 py-1 text-[9px] font-medium text-blue-700 transition-colors hover:border-blue-300 hover:bg-blue-100 disabled:cursor-default disabled:opacity-50 dark:border-blue-900 dark:bg-blue-900/20 dark:text-blue-300 dark:hover:bg-blue-900/40"
+            className="inline-flex h-6 items-center gap-0.5 rounded-md border border-emerald-100 bg-emerald-50 px-1.5 text-[9px] font-bold text-emerald-700 transition-all hover:border-emerald-200 hover:bg-emerald-100 disabled:cursor-default disabled:opacity-50"
             aria-label={`Add live for ${date.toLocaleDateString()}`}
           >
-            + Live
+            <Radio className="h-3 w-3" />
+            Live
           </button>
-
         </div>
-
       </div>
 
-      {/* ========================= POSTS ========================= */}
+      {/* =================================================
+          POSTS
+      ================================================= */}
 
       <div className="space-y-1.5">
-
         {visiblePosts.map((post) => {
-          const PlatformIcon = getPlatformIcon(
-            post.platform
-          );
-
-          const status = getStatusConfig(
-            post.status
-          );
+          const PlatformIcon = getPlatformIcon(post.platform);
+          const platform = getPlatformStyles(post.platform);
+          const status = getStatusConfig(post.status);
 
           return (
             <button
@@ -299,65 +351,102 @@ export default function SocialCalendarDayCell({
               onClick={() => onPostClick?.(post)}
               disabled={!onPostClick}
               aria-label={`View ${getPlatformLabel(post.platform)} ${post.content_type} post, status ${status.label}`}
-              className="block w-full rounded-lg border border-gray-200 bg-white p-2 text-left transition-all hover:border-gray-300 hover:shadow-sm disabled:cursor-default disabled:hover:border-gray-200 disabled:hover:shadow-none dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
+              className={[
+                "block w-full rounded-xl border border-slate-200/80 bg-white p-2 text-left shadow-sm transition-all duration-200",
+                "hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md hover:shadow-indigo-100/50",
+                "disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-slate-200 disabled:hover:shadow-sm",
+              ].join(" ")}
             >
+              {/* PLATFORM + STATUS */}
+
               <div className="flex items-center justify-between gap-1">
-
                 <div className="flex min-w-0 items-center gap-1.5">
-                  <PlatformIcon className="h-3.5 w-3.5 shrink-0 text-gray-600 dark:text-gray-300" />
+                  <div
+                    className={[
+                      "flex h-6 w-6 shrink-0 items-center justify-center rounded-lg",
+                      platform.bgClass,
+                    ].join(" ")}
+                  >
+                    <PlatformIcon
+                      className={[
+                        "h-3 w-3",
+                        platform.iconClass,
+                      ].join(" ")}
+                    />
+                  </div>
 
-                  <span className="truncate text-[11px] font-medium text-gray-700 dark:text-gray-300">
+                  <span className="truncate text-[10px] font-bold text-slate-700">
                     {getPlatformLabel(post.platform)}
                   </span>
                 </div>
 
                 <span
                   className={[
-                    "shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-medium",
+                    "inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-1 text-[8px] font-bold",
                     status.className,
                   ].join(" ")}
                 >
+                  <span
+                    className={[
+                      "h-1 w-1 rounded-full",
+                      status.dotClass,
+                    ].join(" ")}
+                  />
+
                   {status.label}
                 </span>
-
               </div>
 
-              <div className="mt-1">
-                <span className="text-[10px] font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+              {/* CONTENT TYPE */}
+
+              <div className="mt-1.5">
+                <span className="inline-flex rounded-md bg-slate-100 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wide text-slate-500">
                   {contentTypeConfig[post.content_type] ||
                     post.content_type}
                 </span>
               </div>
 
-              <p className="mt-1 line-clamp-2 text-[11px] leading-4 text-gray-600 dark:text-gray-400">
+              {/* POST PREVIEW */}
+
+              <p className="mt-1.5 line-clamp-2 text-[10px] leading-[16px] text-slate-500">
                 {getPostPreview(post)}
               </p>
-
             </button>
           );
         })}
 
-        {/* ========================= MORE POSTS ========================= */}
+        {/* =================================================
+            MORE POSTS
+        ================================================= */}
 
         {remainingPosts > 0 && (
           <button
             type="button"
             onClick={handleDateClick}
-            className="w-full rounded-md px-1 py-1 text-left text-[10px] font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+            className="flex w-full items-center gap-1.5 rounded-lg border border-dashed border-indigo-200 bg-indigo-50/50 px-2 py-1.5 text-left text-[9px] font-bold text-indigo-600 transition-all hover:border-indigo-300 hover:bg-indigo-50"
           >
+            <MoreHorizontal className="h-3.5 w-3.5" />
+
             +{remainingPosts} more{" "}
             {remainingPosts === 1 ? "post" : "posts"}
           </button>
         )}
 
-        {/* ========================= EMPTY DAY ========================= */}
+        {/* =================================================
+            EMPTY DAY
+        ================================================= */}
 
         {posts.length === 0 && (
-          <div className="py-3 text-center text-[10px] text-gray-400 dark:text-gray-600">
-            No posts
+          <div className="flex flex-col items-center justify-center py-4 text-center">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100">
+              <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+            </div>
+
+            <span className="mt-1.5 text-[9px] font-medium text-slate-400">
+              No posts
+            </span>
           </div>
         )}
-
       </div>
     </div>
   );

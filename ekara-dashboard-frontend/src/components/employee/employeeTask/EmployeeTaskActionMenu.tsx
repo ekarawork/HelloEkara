@@ -15,23 +15,38 @@ import {
   useRef,
   useState,
 } from "react";
+import { Poppins } from "next/font/google";
+import { createPortal } from "react-dom";
 
 import type {
   EmployeeTask,
 } from "@/src/types/employee/employeeTask.types";
 
-/* ========================= Props ========================= */
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface EmployeeTaskActionMenuProps {
   task: EmployeeTask;
-
   onView?: (task: EmployeeTask) => void;
   onStart?: (task: EmployeeTask) => void;
   onEdit?: (task: EmployeeTask) => void;
   onDelete?: (task: EmployeeTask) => void;
 }
 
-/* ========================= Component ========================= */
+interface MenuPosition {
+  top: number;
+  left: number;
+}
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function EmployeeTaskActionMenu({
   task,
@@ -40,30 +55,41 @@ export default function EmployeeTaskActionMenu({
   onEdit,
   onDelete,
 }: EmployeeTaskActionMenuProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-
+  const [positionReady, setPositionReady] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [openUpward, setOpenUpward] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const [position, setPosition] = useState<MenuPosition>({
+    top: 0,
+    left: 0,
+  });
 
-const isInProgress = task.status === "IN_PROGRESS";
-const isCompleted = task.status === "COMPLETED";
-const isCancelled = task.status === "CANCELLED";
-const isOverdue = task.status === "OVERDUE";
+  /* =======================================================
+     TASK STATUS
+  ======================================================= */
 
-const canEdit =
-  !isInProgress &&
-  !isCompleted &&
-  !isCancelled &&
-  !isOverdue;
-  
+  const canEdit =
+    task.status !== "IN_PROGRESS" &&
+    task.status !== "COMPLETED" &&
+    task.status !== "CANCELLED" &&
+    task.status !== "OVERDUE";
 
-  /* ========================= Close Menu ========================= */
+  /* =======================================================
+     MOUNT
+  ======================================================= */
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  /* =======================================================
+     CLOSE MENU
+  ======================================================= */
 
   const handleClose = () => {
     setIsOpen(false);
   };
-
-  /* ========================= Handle Action ========================= */
 
   const handleClick = (
     callback?: (task: EmployeeTask) => void
@@ -72,18 +98,76 @@ const canEdit =
     callback?.(task);
   };
 
-  /* ========================= Outside Click ========================= */
+  /* =======================================================
+     MENU POSITION
+  ======================================================= */
+
+useLayoutEffect(() => {
+  if (!isOpen || !mounted) return;
+
+  const updatePosition = () => {
+    const trigger = triggerRef.current;
+    const menu = menuRef.current;
+
+    if (!trigger || !menu) return;
+
+    const rect = trigger.getBoundingClientRect();
+
+    const menuWidth = 190;
+    const menuHeight = menu.offsetHeight || 190;
+    const gap = 6;
+    const padding = 10;
+
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+
+    const openUpward =
+      spaceBelow < menuHeight + gap &&
+      spaceAbove > menuHeight + gap;
+
+    const top = openUpward
+      ? rect.top - menuHeight - gap
+      : rect.bottom + gap;
+
+    const left = rect.right - menuWidth;
+
+    setPosition({
+      top: Math.max(
+        padding,
+        Math.min(top, window.innerHeight - menuHeight - padding)
+      ),
+      left: Math.max(
+        padding,
+        Math.min(left, window.innerWidth - menuWidth - padding)
+      ),
+    });
+
+    setPositionReady(true);
+  };
+
+  updatePosition();
+
+  return;
+}, [isOpen, mounted]);
+
+  /* =======================================================
+     OUTSIDE CLICK + ESCAPE
+  ======================================================= */
 
   useEffect(() => {
     if (!isOpen) return;
 
     const handleOutsideClick = (event: MouseEvent) => {
+      const target = event.target as Node;
+
       if (
-        menuRef.current &&
-        !menuRef.current.contains(event.target as Node)
+        triggerRef.current?.contains(target) ||
+        menuRef.current?.contains(target)
       ) {
-        handleClose();
+        return;
       }
+
+      handleClose();
     };
 
     const handleEscape = (event: KeyboardEvent) => {
@@ -101,122 +185,155 @@ const canEdit =
     };
   }, [isOpen]);
 
-  /* ========================= Menu Position ========================= */
+  /* =======================================================
+     MENU ITEM STYLE
+  ======================================================= */
 
-  useLayoutEffect(() => {
-    if (!isOpen || !menuRef.current) return;
+  const menuItemClass =
+    "group flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[11px] font-medium transition-colors duration-150";
 
-    const checkMenuPosition = () => {
-      if (!menuRef.current) return;
+  /* =======================================================
+     MENU CONTENT
+  ======================================================= */
 
-      const rect = menuRef.current.getBoundingClientRect();
-
-      const menuHeight = 150;
-      const spaceBelow = window.innerHeight - rect.bottom;
-      const spaceAbove = rect.top;
-
-      setOpenUpward(
-        spaceBelow < menuHeight + 16 &&
-        spaceAbove > menuHeight + 16
-      );
-    };
-
-    checkMenuPosition();
-
-    window.addEventListener("resize", checkMenuPosition);
-    window.addEventListener("scroll", checkMenuPosition, true);
-
-    return () => {
-      window.removeEventListener("resize", checkMenuPosition);
-      window.removeEventListener("scroll", checkMenuPosition, true);
-    };
-  }, [isOpen]);
-
-  /* ========================= Render ========================= */
-
-  return (
+  const menuContent = (
     <div
       ref={menuRef}
-      className="relative"
+     style={{
+  position: "fixed",
+  top: position.top,
+  left: position.left,
+  width: 190,
+  zIndex: 99999,
+  visibility: positionReady ? "visible" : "hidden",
+}}
+      className={`
+  ${poppins.className}
+  overflow-hidden rounded-xl
+  border border-slate-200
+  bg-white p-1.5
+  shadow-[0_10px_30px_rgba(15,23,42,0.16)]
+`}
+      onMouseDown={(event) => event.stopPropagation()}
     >
-      {/* Three Dot Button */}
+      {/* MENU HEADER */}
 
-      <button
-        type="button"
-        onClick={() => setIsOpen((prev) => !prev)}
+      <div className="border-b border-slate-100 px-2.5 py-2">
+        <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">
+          Task Actions
+        </p>
+
+        <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-700">
+          {task.title}
+        </p>
+      </div>
+
+      {/* VIEW TASK */}
+
+      <div className="space-y-0.5 py-1">
+        <button
+          type="button"
+          onClick={() => handleClick(onView)}
+          className={`${menuItemClass} text-slate-600 hover:bg-slate-50 hover:text-slate-900`}
+        >
+          <Eye
+            size={14}
+            className="shrink-0 text-slate-400 group-hover:text-slate-700"
+          />
+          <span>View task</span>
+        </button>
+
+        {/* START TASK */}
+
+        {task.status === "PENDING" && (
+          <button
+            type="button"
+            onClick={() => handleClick(onStart)}
+            className={`${menuItemClass} text-emerald-700 hover:bg-emerald-50`}
+          >
+            <Play
+              size={14}
+              className="shrink-0"
+            />
+            <span>Start task</span>
+          </button>
+        )}
+
+        {/* EDIT TASK */}
+
+        <button
+          type="button"
+          disabled={!canEdit}
+          onClick={() => handleClick(onEdit)}
+          className={`${menuItemClass} text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent`}
+        >
+          <Pencil
+            size={14}
+            className="shrink-0 text-slate-400"
+          />
+          <span>Edit task</span>
+        </button>
+      </div>
+
+      {/* DIVIDER */}
+
+      <div className="border-t border-slate-100" />
+
+      {/* DELETE TASK */}
+
+      <div className="pt-1">
+        <button
+          type="button"
+          onClick={() => handleClick(onDelete)}
+          className={`${menuItemClass} text-rose-600 hover:bg-rose-50`}
+        >
+          <Trash2
+            size={14}
+            className="shrink-0"
+          />
+          <span>Move to trash</span>
+        </button>
+      </div>
+    </div>
+  );
+
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
+  return (
+    <>
+<button
+  ref={triggerRef}
+  type="button"
+  onClick={(event) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!isOpen) {
+      setPositionReady(false);
+    }
+
+    setIsOpen((prev) => !prev);
+  }}
         aria-label="Task actions"
         aria-expanded={isOpen}
         title="Task actions"
-        className={`flex h-9 w-9 items-center justify-center rounded-lg transition ${
-          isOpen
-            ? "bg-indigo-50 text-[#2E3192]"
-            : "text-slate-500 hover:bg-indigo-50 hover:text-[#2E3192]"
-        }`}
+        className={`
+          flex h-7 w-7 shrink-0 items-center justify-center
+          rounded-md transition-all duration-150
+          ${
+            isOpen
+              ? "bg-slate-100 text-slate-700"
+              : "text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          }
+        `}
       >
-        <MoreVertical size={20} />
+        <MoreVertical size={17} strokeWidth={2} />
       </button>
 
-      {/* Dropdown Menu */}
-
-      {isOpen && (
-        <div
-          className={`absolute right-0 z-50 w-[210px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-[0_15px_40px_rgba(15,23,42,0.12)] ${
-            openUpward
-              ? "bottom-full mb-2"
-              : "top-full mt-2"
-          }`}
-          onMouseDown={(event) => event.stopPropagation()}
-        >
-          {/* View Task */}
-
-          <button
-            type="button"
-            onClick={() => handleClick(onView)}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-[#2E3192]"
-          >
-            <Eye size={16} strokeWidth={1.8} />
-            <span>View task</span>
-          </button>
-
-{/* Start Task */}
-
-{task.status === "PENDING" && (
-  <button
-    type="button"
-    onClick={() => handleClick(onStart)}
-    className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-emerald-600 transition hover:bg-emerald-50 hover:text-emerald-700"
-  >
-    <Play size={16} strokeWidth={1.8} />
-    <span>Start task</span>
-  </button>
-)}
-
-          {/* Edit Task */}
-
-          <button
-            type="button"
-            disabled={!canEdit}
-            onClick={() => handleClick(onEdit)}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent"
-          >
-            <Pencil size={16} strokeWidth={1.8} />
-            <span>Edit task</span>
-          </button>
-
-          <div className="my-1 border-t border-slate-100" />
-
-          {/* Move To Trash */}
-
-          <button
-            type="button"
-            onClick={() => handleClick(onDelete)}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-red-500 transition hover:bg-red-50 hover:text-red-600"
-          >
-            <Trash2 size={16} strokeWidth={1.8} />
-            <span>Move to trash</span>
-          </button>
-        </div>
-      )}
-    </div>
+      {mounted && isOpen &&
+        createPortal(menuContent, document.body)}
+    </>
   );
 }

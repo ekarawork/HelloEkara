@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -6,15 +7,24 @@ import {
   useMemo,
   useState,
 } from "react";
-import { Download } from "lucide-react";
+
+import {
+  Download,
+  RefreshCw,
+  CalendarCheck,
+} from "lucide-react";
+
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
+
 import * as XLSX from "xlsx";
+
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import AdminNavbar from "@/src/components/admin/AdminNavbar";
 
 import AdminAttendanceHeader from "@/src/components/admin/attendance/AdminAttendanceHeader";
 import AdminAttendanceStats from "@/src/components/admin/attendance/AdminAttendanceStats";
 import AdminAttendanceFilters from "@/src/components/admin/attendance/AdminAttendanceFilters";
-
 import AdminAttendanceTable from "@/src/components/admin/attendance/AdminAttendanceTable";
 
 import AdminAttendanceCalendar, {
@@ -35,6 +45,66 @@ import type {
 } from "@/src/types/admin/attendance.types";
 
 import useAttendance from "@/src/hooks/admin/useAttendance";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 14,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.45,
+      ease: "easeOut",
+    },
+  },
+};
 
 /* =========================================================
    HELPERS
@@ -78,14 +148,14 @@ export default function AdminAttendancePage() {
      API HOOK
   ========================================================= */
 
-const {
-  getAllAttendances,
-  getAttendanceStats,
-  getAttendanceCalendar,
-  getAttendanceDetails,
-  exportAttendance,
-  isExporting,
-} = useAttendance();
+  const {
+    getAllAttendances,
+    getAttendanceStats,
+    getAttendanceCalendar,
+    getAttendanceDetails,
+    exportAttendance,
+    isExporting,
+  } = useAttendance();
 
   /* =========================================================
      FILTER STATES
@@ -109,8 +179,8 @@ const {
     AdminAttendanceTableRecord[]
   >([]);
 
-const [calendarSourceRecords, setCalendarSourceRecords] =
-  useState<AdminAttendanceRecord[]>([]);
+  const [calendarSourceRecords, setCalendarSourceRecords] =
+    useState<AdminAttendanceRecord[]>([]);
 
   const [stats, setStats] = useState({
     totalEmployees: 0,
@@ -119,7 +189,6 @@ const [calendarSourceRecords, setCalendarSourceRecords] =
     totalWorking: 0,
     totalCompleted: 0,
 
-    // Approved Leave Statistics
     totalLeave: 0,
     totalHalfDayLeave: 0,
     totalPartialLeave: 0,
@@ -146,265 +215,258 @@ const [calendarSourceRecords, setCalendarSourceRecords] =
      FETCH ATTENDANCE DATA
   ========================================================= */
 
-const loadAttendanceData = useCallback(
-  async (refresh = false) => {
-    if (refresh) {
-      setIsRefreshing(true);
-    } else {
-      setIsLoading(true);
-    }
-
-    try {
-      const calendarRange = getMonthDateRange(selectedDate);
-
-      const listQuery = {
-        page: 1,
-        limit: 100,
-        search: search.trim(),
-        attendance_date: selectedDate,
-        status,
-        sortBy: "createdAt",
-        sortOrder: "DESC" as const,
-      };
-
-      const statsQuery = {
-        attendance_date: selectedDate,
-      };
-
-      const calendarQuery = {
-        ...calendarRange,
-      };
-
-      const [
-        attendanceResponse,
-        statsResponse,
-        calendarResponse,
-      ] = await Promise.all([
-        getAllAttendances(listQuery),
-        getAttendanceStats(statsQuery),
-        getAttendanceCalendar(calendarQuery),
-      ]);
-
-      /* =====================================================
-         ATTENDANCE LIST
-      ===================================================== */
-
-      setAttendanceRecords(
-        attendanceResponse?.rows ?? []
-      );
-
-      /* =====================================================
-         ATTENDANCE STATISTICS
-      ===================================================== */
-
-      if (statsResponse) {
-        setStats({
-          totalEmployees:
-            statsResponse.totalEmployees ?? 0,
-
-          totalPresent:
-            statsResponse.totalPresent ?? 0,
-
-          totalAbsent:
-            statsResponse.totalAbsent ?? 0,
-
-          totalWorking:
-            statsResponse.totalWorking ?? 0,
-
-          totalCompleted:
-            statsResponse.totalCompleted ?? 0,
-
-          totalLeave:
-            statsResponse.totalLeave ?? 0,
-
-          totalHalfDayLeave:
-            statsResponse.totalHalfDayLeave ?? 0,
-
-          totalPartialLeave:
-            statsResponse.totalPartialLeave ?? 0,
-        });
+  const loadAttendanceData = useCallback(
+    async (refresh = false) => {
+      if (refresh) {
+        setIsRefreshing(true);
+      } else {
+        setIsLoading(true);
       }
 
-      /* =====================================================
-         CALENDAR RECORDS
-      ===================================================== */
+      try {
+        const calendarRange = getMonthDateRange(selectedDate);
 
-      setCalendarSourceRecords(
-        calendarResponse ?? []
-      );
-    } catch (error) {
-      console.error(
-        "Admin attendance data loading error:",
-        error
-      );
-    } finally {
-      setIsLoading(false);
-      setIsRefreshing(false);
-    }
-  },
-  [
-    getAllAttendances,
-    getAttendanceStats,
-    getAttendanceCalendar,
-    selectedDate,
-    search,
-    status,
-  ]
-);
+        const listQuery = {
+          page: 1,
+          limit: 100,
+          search: search.trim(),
+          attendance_date: selectedDate,
+          status,
+          sortBy: "createdAt",
+          sortOrder: "DESC" as const,
+        };
+
+        const statsQuery = {
+          attendance_date: selectedDate,
+        };
+
+        const calendarQuery = {
+          ...calendarRange,
+        };
+
+        const [
+          attendanceResponse,
+          statsResponse,
+          calendarResponse,
+        ] = await Promise.all([
+          getAllAttendances(listQuery),
+          getAttendanceStats(statsQuery),
+          getAttendanceCalendar(calendarQuery),
+        ]);
+
+        /* ATTENDANCE LIST */
+
+        setAttendanceRecords(
+          attendanceResponse?.rows ?? []
+        );
+
+        /* ATTENDANCE STATISTICS */
+
+        if (statsResponse) {
+          setStats({
+            totalEmployees:
+              statsResponse.totalEmployees ?? 0,
+
+            totalPresent:
+              statsResponse.totalPresent ?? 0,
+
+            totalAbsent:
+              statsResponse.totalAbsent ?? 0,
+
+            totalWorking:
+              statsResponse.totalWorking ?? 0,
+
+            totalCompleted:
+              statsResponse.totalCompleted ?? 0,
+
+            totalLeave:
+              statsResponse.totalLeave ?? 0,
+
+            totalHalfDayLeave:
+              statsResponse.totalHalfDayLeave ?? 0,
+
+            totalPartialLeave:
+              statsResponse.totalPartialLeave ?? 0,
+          });
+        }
+
+        /* CALENDAR RECORDS */
+
+        setCalendarSourceRecords(
+          calendarResponse ?? []
+        );
+      } catch (error) {
+        console.error(
+          "Admin attendance data loading error:",
+          error
+        );
+      } finally {
+        setIsLoading(false);
+        setIsRefreshing(false);
+      }
+    },
+    [
+      getAllAttendances,
+      getAttendanceStats,
+      getAttendanceCalendar,
+      selectedDate,
+      search,
+      status,
+    ]
+  );
 
   /* =========================================================
      INITIAL LOAD AND FILTER CHANGE
   ========================================================= */
 
   useEffect(() => {
-    loadAttendanceData();
+    void loadAttendanceData();
   }, [loadAttendanceData]);
 
   /* =========================================================
-   EXPORT ATTENDANCE TO EXCEL
-========================================================= */
+     EXPORT ATTENDANCE TO EXCEL
+  ========================================================= */
 
-const handleExportAttendance = useCallback(async () => {
-  try {
-    const result = await exportAttendance({
-      start_date: selectedDate,
-      end_date: selectedDate,
-      status,
-      search: search.trim(),
-    });
+  const handleExportAttendance = useCallback(async () => {
+    try {
+      const result = await exportAttendance({
+        start_date: selectedDate,
+        end_date: selectedDate,
+        status,
+        search: search.trim(),
+      });
 
-    if (!result || !result.rows.length) {
-      return;
+      if (!result || !result.rows.length) {
+        return;
+      }
+
+      const excelData = result.rows.map((record) => {
+        const employeeName = [
+          record.employee?.first_name,
+          record.employee?.last_name,
+        ]
+          .filter(Boolean)
+          .join(" ");
+
+        const workingHours =
+          (record.total_working_seconds || 0) / 3600;
+
+        const leaveDetails = record.leave
+          ? [
+              `Type: ${record.leave.leave_type}`,
+              `Duration: ${record.leave.duration_type}`,
+              `Start: ${record.leave.start_date}`,
+              `End: ${record.leave.end_date}`,
+              record.leave.half_day_session
+                ? `Session: ${record.leave.half_day_session}`
+                : "",
+              record.leave.hours
+                ? `Hours: ${record.leave.hours}`
+                : "",
+            ]
+              .filter(Boolean)
+              .join(" | ")
+          : "";
+
+        const sessions = (record.sessions || [])
+          .map((session, index) => {
+            const checkIn = session.check_in_at
+              ? new Date(session.check_in_at).toLocaleString("en-IN")
+              : "-";
+
+            const checkOut = session.check_out_at
+              ? new Date(session.check_out_at).toLocaleString("en-IN")
+              : "Not checked out";
+
+            const sessionHours =
+              (session.working_seconds || 0) / 3600;
+
+            return `Session ${index + 1}: ${checkIn} - ${checkOut} (${sessionHours.toFixed(2)} hrs)`;
+          })
+          .join("\n");
+
+        return {
+          "Attendance Date": record.attendance_date,
+
+          "Employee Code":
+            record.employee?.employee_code || "",
+
+          "Employee Name": employeeName,
+
+          "Email": record.employee?.email || "",
+
+          "Department":
+            record.employee?.department || "",
+
+          "Designation":
+            record.employee?.designation || "",
+
+          "Attendance Status": record.status,
+
+          "First Check In": record.first_check_in_at
+            ? new Date(record.first_check_in_at).toLocaleString("en-IN")
+            : "",
+
+          "Last Check Out": record.last_check_out_at
+            ? new Date(record.last_check_out_at).toLocaleString("en-IN")
+            : "",
+
+          "Total Working Hours": workingHours.toFixed(2),
+
+          "Approved Leave Details": leaveDetails,
+
+          "Attendance Sessions": sessions,
+        };
+      });
+
+      const worksheet = XLSX.utils.json_to_sheet(excelData);
+
+      worksheet["!cols"] = [
+        { wch: 16 },
+        { wch: 16 },
+        { wch: 24 },
+        { wch: 30 },
+        { wch: 20 },
+        { wch: 20 },
+        { wch: 20 },
+        { wch: 25 },
+        { wch: 25 },
+        { wch: 20 },
+        { wch: 45 },
+        { wch: 65 },
+      ];
+
+      const workbook = XLSX.utils.book_new();
+
+      XLSX.utils.book_append_sheet(
+        workbook,
+        worksheet,
+        "Attendance"
+      );
+
+      const fileName =
+        `Admin_Attendance_${selectedDate}.xlsx`;
+
+      XLSX.writeFile(workbook, fileName);
+    } catch (error) {
+      console.error(
+        "Admin attendance export error:",
+        error
+      );
     }
-
-    const excelData = result.rows.map((record) => {
-      const employeeName = [
-        record.employee?.first_name,
-        record.employee?.last_name,
-      ]
-        .filter(Boolean)
-        .join(" ");
-
-      const workingHours =
-        (record.total_working_seconds || 0) / 3600;
-
-      const leaveDetails = record.leave
-        ? [
-            `Type: ${record.leave.leave_type}`,
-            `Duration: ${record.leave.duration_type}`,
-            `Start: ${record.leave.start_date}`,
-            `End: ${record.leave.end_date}`,
-            record.leave.half_day_session
-              ? `Session: ${record.leave.half_day_session}`
-              : "",
-            record.leave.hours
-              ? `Hours: ${record.leave.hours}`
-              : "",
-          ]
-            .filter(Boolean)
-            .join(" | ")
-        : "";
-
-      const sessions = (record.sessions || [])
-        .map((session, index) => {
-          const checkIn = session.check_in_at
-            ? new Date(session.check_in_at).toLocaleString("en-IN")
-            : "-";
-
-          const checkOut = session.check_out_at
-            ? new Date(session.check_out_at).toLocaleString("en-IN")
-            : "Not checked out";
-
-          const sessionHours =
-            (session.working_seconds || 0) / 3600;
-
-          return `Session ${index + 1}: ${checkIn} - ${checkOut} (${sessionHours.toFixed(2)} hrs)`;
-        })
-        .join("\n");
-
-      return {
-        "Attendance Date": record.attendance_date,
-
-        "Employee Code":
-          record.employee?.employee_code || "",
-
-        "Employee Name": employeeName,
-
-        "Email": record.employee?.email || "",
-
-        "Department":
-          record.employee?.department || "",
-
-        "Designation":
-          record.employee?.designation || "",
-
-        "Attendance Status": record.status,
-
-        "First Check In": record.first_check_in_at
-          ? new Date(record.first_check_in_at).toLocaleString("en-IN")
-          : "",
-
-        "Last Check Out": record.last_check_out_at
-          ? new Date(record.last_check_out_at).toLocaleString("en-IN")
-          : "",
-
-        "Total Working Hours": workingHours.toFixed(2),
-
-        "Approved Leave Details": leaveDetails,
-
-        "Attendance Sessions": sessions,
-      };
-    });
-
-    const worksheet = XLSX.utils.json_to_sheet(excelData);
-
-    worksheet["!cols"] = [
-      { wch: 16 },
-      { wch: 16 },
-      { wch: 24 },
-      { wch: 30 },
-      { wch: 20 },
-      { wch: 20 },
-      { wch: 20 },
-      { wch: 25 },
-      { wch: 25 },
-      { wch: 20 },
-      { wch: 45 },
-      { wch: 65 },
-    ];
-
-    const workbook = XLSX.utils.book_new();
-
-    XLSX.utils.book_append_sheet(
-      workbook,
-      worksheet,
-      "Attendance"
-    );
-
-    const fileName =
-      `Admin_Attendance_${selectedDate}.xlsx`;
-
-    XLSX.writeFile(workbook, fileName);
-
-  } catch (error) {
-    console.error(
-      "Admin attendance export error:",
-      error
-    );
-  }
-}, [
-  exportAttendance,
-  selectedDate,
-  status,
-  search,
-]);
+  }, [
+    exportAttendance,
+    selectedDate,
+    status,
+    search,
+  ]);
 
   /* =========================================================
      REFRESH
   ========================================================= */
 
   const handleRefresh = useCallback(() => {
-    loadAttendanceData(true);
+    void loadAttendanceData(true);
   }, [loadAttendanceData]);
 
   /* =========================================================
@@ -470,8 +532,6 @@ const handleExportAttendance = useCallback(async () => {
   const historyRecords = useMemo<
     AdminAttendanceHistoryRecord[]
   >(() => {
-    // Table records already extend AdminAttendanceRecord.
-    // Preserve employee_id, leave, sessions and all other fields.
     return attendanceRecords;
   }, [attendanceRecords]);
 
@@ -522,15 +582,6 @@ const handleExportAttendance = useCallback(async () => {
           | AdminAttendanceTableRecord
           | AdminAttendanceHistoryRecord;
 
-        /*
-          Actual attendance:
-          Fetch details using attendance UUID.
-
-          Leave-only record:
-          Use row data directly because it may
-          not have an attendance UUID.
-        */
-
         if (record.uuid) {
           const response = await getAttendanceDetails(
             record.uuid
@@ -541,8 +592,6 @@ const handleExportAttendance = useCallback(async () => {
                 ...record,
                 ...response,
 
-                // Preserve leave data from list if details
-                // endpoint does not include it.
                 leave:
                   response.leave ?? record.leave ?? null,
 
@@ -587,11 +636,6 @@ const handleExportAttendance = useCallback(async () => {
           "Attendance details loading error:",
           error
         );
-
-        /*
-          Fallback:
-          Show available record data when details API fails.
-        */
 
         const attendance: AdminEmployeeAttendanceRecord = {
           id: record.id,
@@ -652,112 +696,288 @@ const handleExportAttendance = useCallback(async () => {
 
   return (
     <ProtectedRoute allowedRoles={["SUPER_ADMIN", "ADMIN"]}>
-      <div className="min-h-screen bg-slate-50">
+      <div className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}>
 
-        {/* NAVBAR */}
+        {/* =================================================
+            NAVBAR
+        ================================================= */}
 
         <AdminNavbar />
 
-        <main className="w-full">
-          <div className="mx-auto w-full max-w-[1700px] space-y-5 px-4 py-6 sm:px-5 lg:px-6 xl:px-8">
+        {/* =================================================
+            MAIN CONTENT WRAPPER
+        ================================================= */}
 
-            {/* HEADER */}
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
-            <AdminAttendanceHeader
-              onRefresh={handleRefresh}
-              isRefreshing={isRefreshing}
-            />
+          {/* =================================================
+              PAGE HEADER
+          ================================================= */}
 
-            {/* STATISTICS */}
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-3 py-4 sm:px-4 lg:px-5 lg:py-5"
+          >
+            {/* DECORATIVE BACKGROUND */}
 
-            <AdminAttendanceStats
-              totalEmployees={stats.totalEmployees}
-              presentToday={stats.totalPresent}
-              absentToday={stats.totalAbsent}
-              currentlyWorking={stats.totalWorking}
-              totalLeave={stats.totalLeave}
-              totalHalfDayLeave={stats.totalHalfDayLeave}
-              totalPartialLeave={stats.totalPartialLeave}
-              isLoading={isLoading}
-            />
+            <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-indigo-50/70 blur-2xl" />
 
-            {/* FILTERS */}
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-            <AdminAttendanceFilters
-              search={search}
-              selectedDate={selectedDate}
-              status={status}
-              onSearchChange={handleSearchChange}
-              onDateChange={handleDateChange}
-              onStatusChange={handleStatusChange}
-              onReset={handleResetFilters}
-            />
+              {/* TITLE */}
 
-{/* EXPORT ATTENDANCE */}
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <CalendarCheck
+                    size={21}
+                    strokeWidth={1.8}
+                  />
+                </div>
 
-<div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                    Attendance Management
+                  </h1>
 
-  <div>
-    <h3 className="text-sm font-semibold text-slate-800">
-      Export Attendance
-    </h3>
+                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                    Monitor employee attendance, working hours and leave records.
+                  </p>
+                </div>
+              </div>
 
-    <p className="mt-1 text-xs text-slate-500">
-      Download attendance records for {selectedDate}.
-    </p>
-  </div>
+              {/* REFRESH BUTTON */}
 
-  <button
-    type="button"
-    onClick={handleExportAttendance}
-    disabled={isExporting}
-    className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#2E3192] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#242675] disabled:cursor-not-allowed disabled:opacity-60"
-  >
-    {isExporting ? (
-      <>
-        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-        Exporting...
-      </>
-    ) : (
-      <>
-        <Download size={17} />
-        Export Excel
-      </>
-    )}
-  </button>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                disabled={isRefreshing || isLoading}
+                className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+              >
+                <RefreshCw
+                  size={15}
+                  strokeWidth={2}
+                  className={
+                    isRefreshing || isLoading
+                      ? "animate-spin"
+                      : ""
+                  }
+                />
 
-</div>
+                <span>
+                  {isRefreshing || isLoading
+                    ? "Refreshing..."
+                    : "Refresh"}
+                </span>
+              </button>
+            </div>
+          </motion.header>
 
-            {/* ATTENDANCE TABLE */}
+          {/* =================================================
+              MAIN CONTENT
+          ================================================= */}
 
-            <AdminAttendanceTable
-              records={attendanceRecords}
-              isLoading={isLoading}
-              onViewDetails={handleViewDetails}
-              onRefresh={handleRefresh}
-            />
+          <main className="w-full px-3 pb-6 pt-4 sm:px-4 sm:pt-5 lg:px-5 lg:pt-5">
 
-            {/* CALENDAR */}
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="w-full space-y-3 lg:space-y-4"
+            >
 
-            <AdminAttendanceCalendar
-              attendanceData={calendarRecords}
-              selectedDate={selectedDate}
-              onDateSelect={handleCalendarDateSelect}
-              isLoading={isLoading}
-            />
+              {/* =================================================
+                  ATTENDANCE HEADER
+              ================================================= */}
 
-            {/* ATTENDANCE HISTORY */}
+              <motion.div
+                variants={itemVariants}
+                className="min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]"
+              >
+                <AdminAttendanceHeader
+                  onRefresh={handleRefresh}
+                  isRefreshing={isRefreshing}
+                />
+              </motion.div>
 
-            <AdminAttendanceHistory
-              records={historyRecords}
-              loading={isLoading}
-              onViewDetails={handleViewDetails}
-            />
+              {/* =================================================
+                  ATTENDANCE STATISTICS
+              ================================================= */}
 
-          </div>
-        </main>
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <AdminAttendanceStats
+                  totalEmployees={stats.totalEmployees}
+                  presentToday={stats.totalPresent}
+                  absentToday={stats.totalAbsent}
+                  currentlyWorking={stats.totalWorking}
+                  totalLeave={stats.totalLeave}
+                  totalHalfDayLeave={stats.totalHalfDayLeave}
+                  totalPartialLeave={stats.totalPartialLeave}
+                  isLoading={isLoading}
+                />
+              </motion.div>
 
-        {/* EMPLOYEE ATTENDANCE DETAILS */}
+              {/* =================================================
+                  ATTENDANCE FILTERS
+              ================================================= */}
+
+              <motion.div
+                variants={itemVariants}
+                className="min-w-0 overflow-visible rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]"
+              >
+                <AdminAttendanceFilters
+                  search={search}
+                  selectedDate={selectedDate}
+                  status={status}
+                  onSearchChange={handleSearchChange}
+                  onDateChange={handleDateChange}
+                  onStatusChange={handleStatusChange}
+                  onReset={handleResetFilters}
+                />
+              </motion.div>
+
+              {/* =================================================
+                  EXPORT ATTENDANCE
+              ================================================= */}
+
+              <motion.section
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="relative w-full overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_20px_rgba(15,23,42,0.035)] sm:p-5"
+              >
+                {/* DECORATIVE BACKGROUND */}
+
+                <div className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-indigo-50/70 blur-2xl" />
+
+                <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+                  {/* EXPORT INFO */}
+
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192]">
+                      <Download size={19} />
+                    </div>
+
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold tracking-tight text-slate-800">
+                        Export Attendance
+                      </h3>
+
+                      <p className="mt-1 text-[10px] leading-5 text-slate-400 sm:text-xs">
+                        Download attendance records for{" "}
+                        <span className="font-semibold text-slate-600">
+                          {selectedDate}
+                        </span>
+                        .
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* EXPORT BUTTON */}
+
+                  <button
+                    type="button"
+                    onClick={handleExportAttendance}
+                    disabled={isExporting}
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 rounded-xl bg-[#2E3192] px-5 text-xs font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#242675] hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:text-sm"
+                  >
+                    {isExporting ? (
+                      <>
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                        Exporting...
+                      </>
+                    ) : (
+                      <>
+                        <Download size={16} />
+                        Export Excel
+                      </>
+                    )}
+                  </button>
+                </div>
+              </motion.section>
+
+              {/* =================================================
+                  ATTENDANCE TABLE
+              ================================================= */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <AdminAttendanceTable
+                  records={attendanceRecords}
+                  isLoading={isLoading}
+                  onViewDetails={handleViewDetails}
+                  onRefresh={handleRefresh}
+                />
+              </motion.div>
+
+              {/* =================================================
+                  ATTENDANCE CALENDAR
+              ================================================= */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <AdminAttendanceCalendar
+                  attendanceData={calendarRecords}
+                  selectedDate={selectedDate}
+                  onDateSelect={handleCalendarDateSelect}
+                  isLoading={isLoading}
+                />
+              </motion.div>
+
+              {/* =================================================
+                  ATTENDANCE HISTORY
+              ================================================= */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <AdminAttendanceHistory
+                  records={historyRecords}
+                  loading={isLoading}
+                  onViewDetails={handleViewDetails}
+                />
+              </motion.div>
+
+            </motion.div>
+          </main>
+        </div>
+
+        {/* =================================================
+            EMPLOYEE ATTENDANCE DETAILS
+        ================================================= */}
 
         <AdminEmployeeAttendanceDetails
           attendance={selectedAttendance}
@@ -765,7 +985,6 @@ const handleExportAttendance = useCallback(async () => {
           isLoading={isDetailsLoading}
           onClose={handleCloseDetails}
         />
-
       </div>
     </ProtectedRoute>
   );

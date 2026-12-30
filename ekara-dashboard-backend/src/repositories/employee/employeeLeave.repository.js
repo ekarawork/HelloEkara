@@ -19,9 +19,12 @@ const createEmployeeLeave = async (payload, transaction = null) => {
     });
 };
 
+
 /* =========================================================
    GET EMPLOYEE LEAVE REQUESTS
+   WITH PAGINATION
 ========================================================= */
+
 const getEmployeeLeaves = async ({
     employee_id,
     start_date,
@@ -29,6 +32,8 @@ const getEmployeeLeaves = async ({
     leave_type,
     duration_type,
     status,
+    page = 1,
+    limit = 10,
 }) => {
     const where = {
         employee_id,
@@ -68,7 +73,23 @@ const getEmployeeLeaves = async ({
         where.status = status;
     }
 
-    return await employee_leave.findAll({
+    /* ========================= Pagination ========================= */
+
+    const currentPage = Math.max(
+        1,
+        parseInt(page, 10) || 1
+    );
+
+    const pageLimit = Math.min(
+        100,
+        Math.max(1, parseInt(limit, 10) || 10)
+    );
+
+    const offset = (currentPage - 1) * pageLimit;
+
+    /* ========================= Fetch Records ========================= */
+
+    const result = await employee_leave.findAndCountAll({
         where,
 
         attributes: [
@@ -100,8 +121,25 @@ const getEmployeeLeaves = async ({
             ["createdAt", "DESC"],
             ["id", "DESC"],
         ],
+
+        limit: pageLimit,
+        offset,
     });
+
+    const total = result.count;
+
+    return {
+        rows: result.rows,
+
+        pagination: {
+            total,
+            page: currentPage,
+            limit: pageLimit,
+            totalPages: Math.ceil(total / pageLimit),
+        },
+    };
 };
+
 
 
 /* =========================================================

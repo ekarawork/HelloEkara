@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -7,7 +6,8 @@ import {
   useMemo,
   useState,
 } from "react";
-
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
 import {
   ChevronLeft,
   ChevronRight,
@@ -30,7 +30,6 @@ import EmployeeTaskFilters, {
   DEFAULT_EMPLOYEE_TASK_FILTERS,
   type EmployeeTaskFiltersValue,
 } from "./EmployeeTaskFilters";
-import EmployeeTaskTabs from "./EmployeeTaskTabs";
 import EmployeeTaskList from "./EmployeeTaskList";
 import EmployeeTaskForm from "./EmployeeTaskForm";
 import EmployeeTaskDetails from "./EmployeeTaskDetails";
@@ -50,6 +49,37 @@ import type {
 const PAGE_LIMIT = 10;
 const TRASH_PAGE_LIMIT = 10;
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+const containerVariants: Variants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+      delayChildren: 0.05,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 14,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.4,
+      ease: "easeOut",
+    },
+  },
+};
 /* ========================= Component ========================= */
 
 export default function EmployeeTasks() {
@@ -85,9 +115,6 @@ const {
   const [filters, setFilters] = useState<EmployeeTaskFiltersValue>(
     DEFAULT_EMPLOYEE_TASK_FILTERS
   );
-
-  const [activeTab, setActiveTab] =
-    useState<EmployeeTaskStatus>("PENDING");
 
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -127,7 +154,6 @@ const [isSubmittingOverdueReason, setIsSubmittingOverdueReason] =
     () => ({
       page: currentPage,
       limit: PAGE_LIMIT,
-      status: activeTab,
       ...(filters.search.trim()
         ? { search: filters.search.trim() }
         : {}),
@@ -135,7 +161,7 @@ const [isSubmittingOverdueReason, setIsSubmittingOverdueReason] =
         ? { priority: filters.priority }
         : {}),
     }),
-    [currentPage, activeTab, filters]
+    [currentPage, filters]
   );
 
   /* ========================= Fetch Tasks & Counts ========================= */
@@ -150,18 +176,6 @@ const [isSubmittingOverdueReason, setIsSubmittingOverdueReason] =
   useEffect(() => {
     void loadTasks();
   }, [loadTasks]);
-
-  /* ========================= Tab Handler ========================= */
-
-  const handleTabChange = (status: EmployeeTaskStatus) => {
-    setActiveTab(status);
-    setCurrentPage(1);
-
-    setFilters((previous) => ({
-      ...previous,
-      status: "ALL",
-    }));
-  };
 
   /* ========================= Load Deleted Tasks ========================= */
 
@@ -224,14 +238,10 @@ const [isSubmittingOverdueReason, setIsSubmittingOverdueReason] =
 
   /* ========================= Filter Handlers ========================= */
 
-  const handleFiltersChange = (value: EmployeeTaskFiltersValue) => {
-    setFilters(value);
-    setCurrentPage(1);
-
-    if (value.status !== "ALL") {
-      setActiveTab(value.status);
-    }
-  };
+const handleFiltersChange = (value: EmployeeTaskFiltersValue) => {
+  setFilters(value);
+  setCurrentPage(1);
+};
 
   const handleClearFilters = () => {
     setFilters(DEFAULT_EMPLOYEE_TASK_FILTERS);
@@ -429,25 +439,20 @@ const handleSubmitOverdueReason = async () => {
   };
 
   /* ========================= Refresh ========================= */
+const handleRefresh = async () => {
+  try {
+    setIsRefreshing(true);
 
-  const handleRefresh = async () => {
-    try {
-      setIsRefreshing(true);
-
-      const response = await refreshTasks();
-
-      if (response) {
-        await Promise.all([
-          fetchTasks(query),
-          fetchTaskCounts(),
-        ]);
-      }
-    } catch (error) {
-      console.error("Employee tasks refresh failed:", error);
-    } finally {
-      setIsRefreshing(false);
-    }
-  };
+    await Promise.all([
+      fetchTasks(query),
+      fetchTaskCounts(),
+    ]);
+  } catch (error) {
+    console.error("Employee tasks refresh failed:", error);
+  } finally {
+    setIsRefreshing(false);
+  }
+};
 
   /* ========================= Pagination ========================= */
 
@@ -466,92 +471,73 @@ const handleSubmitOverdueReason = async () => {
 
   /* ========================= Render ========================= */
 
-  return (
-    <div className="space-y-5">
+return (
+  <div
+    className={`${poppins.className} min-h-screen w-full bg-[#F8FAFF] px-4 py-5 sm:px-5 sm:py-6 lg:px-6 lg:py-7`}
+  >
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="mx-auto w-full space-y-5 lg:space-y-6"
+    >
 
       {/* ========================= HEADER ========================= */}
 
-      <EmployeeTasksHeader
-        onRefresh={handleRefresh}
-        onCreateTask={handleCreateTask}
-        onViewTrash={handleViewTrash}
-        isRefreshing={isRefreshing}
-        isLoading={isListLoading}
-      />
+     <motion.div variants={itemVariants}>
+  <EmployeeTasksHeader
+    onRefresh={handleRefresh}
+    onCreateTask={handleCreateTask}
+    onViewTrash={handleViewTrash}
+    isRefreshing={isRefreshing}
+    isLoading={isListLoading}
+  />
+</motion.div>
 
       {/* ========================= STATISTICS ========================= */}
 
-      <EmployeeTaskStats
-        tasks={tasks}
-        totalTasks={totalTasks}
-        isLoading={isListLoading}
-      />
+    <motion.div variants={itemVariants}>
+  <EmployeeTaskStats
+    tasks={tasks}
+    totalTasks={totalTasks}
+    isLoading={isListLoading}
+  />
+</motion.div>
 
-      {/* ========================= TASK LIST HEADER ========================= */}
-
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2E3192]/[0.07] text-[#2E3192]">
-            <ClipboardList size={18} />
-          </div>
-
-          <div>
-            <h2 className="text-sm font-bold text-slate-800">
-              My Tasks
-            </h2>
-
-            <p className="mt-0.5 text-[11px] text-slate-500">
-              Manage and track your personal tasks.
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={handleCreateTask}
-          className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#2E3192] px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-[#252879] active:scale-[0.98]"
-        >
-          <Plus size={15} />
-          Create Task
-        </button>
-      </div>
-
-      {/* ========================= STATUS TABS ========================= */}
-
-      <EmployeeTaskTabs
-        activeTab={activeTab}
-        onTabChange={handleTabChange}
-        counts={taskCounts}
-      />
 
       {/* ========================= FILTERS ========================= */}
 
-      <EmployeeTaskFilters
-        value={filters}
-        onChange={handleFiltersChange}
-        loading={isListLoading}
-      />
+     <motion.div variants={itemVariants}>
+  <EmployeeTaskFilters
+    value={filters}
+    onChange={handleFiltersChange}
+    loading={isListLoading}
+  />
+</motion.div>
 
-      {/* ========================= TASKS ========================= */}
+              {/* ========================= KANBAN TASK BOARD ========================= */}
 
-      {tasks.length === 0 && !isListLoading ? (
-        <EmployeeTaskEmpty
-          onCreateTask={handleCreateTask}
-          hasFilters={hasActiveFilters}
-          onClearFilters={handleClearFilters}
-        />
-      ) : (
-        <EmployeeTaskList
-          tasks={tasks}
-          isLoading={isListLoading}
-          onComplete={handleCompleteTask}
-          onView={handleViewTask}
-          onEdit={handleEditTask}
-          onDelete={handleDeleteTask}
-          onStart={handleStartTask}
-          onSubmitOverdueReason={handleOpenOverdueReason}
-        />
-      )}
+     <motion.div variants={itemVariants} className="w-full min-w-0">
+  {tasks.length === 0 && !isListLoading ? (
+    <EmployeeTaskEmpty
+      onCreateTask={handleCreateTask}
+      hasFilters={hasActiveFilters}
+      onClearFilters={handleClearFilters}
+    />
+  ) : (
+    <EmployeeTaskList
+      tasks={tasks}
+      isLoading={isListLoading}
+      counts={taskCounts}
+      onComplete={handleCompleteTask}
+      onView={handleViewTask}
+      onEdit={handleEditTask}
+      onDelete={handleDeleteTask}
+      onStart={handleStartTask}
+      onSubmitOverdueReason={handleOpenOverdueReason}
+    />
+  )}
+</motion.div>
 
       {/* ========================= PAGINATION ========================= */}
 
@@ -774,192 +760,241 @@ const handleSubmitOverdueReason = async () => {
         onConfirm={handleConfirmDelete}
       />
 
-      {/* ========================= DELETED TASKS MODAL ========================= */}
 
-      {isTrashOpen && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-[2px] sm:p-5">
-          <div className="flex max-h-[calc(100vh-24px)] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl sm:max-h-[calc(100vh-40px)]">
+{/* ========================= DELETED TASKS MODAL ========================= */}
 
-            {/* Header */}
+{isTrashOpen && (
+  <div
+    className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-900/45 p-3 backdrop-blur-[3px] sm:p-5"
+    onMouseDown={(event) => {
+      if (event.target === event.currentTarget) {
+        setIsTrashOpen(false);
+      }
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="deleted-tasks-title"
+      className="flex max-h-[85vh] w-full max-w-[790px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_20px_65px_rgba(15,23,42,0.20)]"
+      onMouseDown={(event) => event.stopPropagation()}
+    >
+      {/* TOP ACCENT */}
 
-            <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-5">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#2E3192]/[0.07] text-[#2E3192]">
-                  <Trash2 size={17} />
+      <div className="h-[3px] shrink-0 w-full bg-gradient-to-r from-[#2E3192] via-indigo-400 to-sky-300" />
+
+      {/* HEADER */}
+
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-100 px-5 py-4 sm:px-7">
+        <div className="min-w-0">
+          <h2
+            id="deleted-tasks-title"
+            className="text-base font-bold tracking-tight text-slate-900"
+          >
+            Deleted Tasks
+          </h2>
+
+          <p className="mt-1 text-[11px] text-slate-400 sm:text-xs">
+            Tasks that have been moved to trash.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setIsTrashOpen(false)}
+          aria-label="Close deleted tasks"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+        >
+          <X size={17} strokeWidth={1.8} />
+        </button>
+      </div>
+
+      {/* CONTENT */}
+
+      <div className="employee-task-workspace-scrollbar min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-7 sm:py-4">
+        {isTrashLoading ? (
+          <div className="space-y-2">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <div
+                key={index}
+                className="flex animate-pulse items-center gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-3"
+              >
+                <div className="h-10 w-10 shrink-0 rounded-full bg-slate-200" />
+
+                <div className="flex-1">
+                  <div className="h-3 w-36 rounded bg-slate-200" />
+                  <div className="mt-2 h-2.5 w-24 rounded bg-slate-100" />
                 </div>
 
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">
-                    Deleted Tasks
-                  </h2>
-
-                  <p className="mt-0.5 text-[10px] text-slate-500">
-                    Restore or permanently delete your tasks
-                  </p>
+                <div className="flex gap-2">
+                  <div className="h-9 w-9 rounded-lg bg-slate-200" />
+                  <div className="h-9 w-9 rounded-lg bg-slate-200" />
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setIsTrashOpen(false)}
-                aria-label="Close deleted tasks"
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X size={17} />
-              </button>
+            ))}
+          </div>
+        ) : trashTasks.length === 0 ? (
+          <div className="flex min-h-[300px] flex-col items-center justify-center px-5 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+              <Trash2 size={24} strokeWidth={1.7} />
             </div>
 
-            {/* Content */}
+            <h3 className="mt-4 text-sm font-semibold text-slate-700">
+              Your Trash Is Empty
+            </h3>
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-5">
+            <p className="mt-1 max-w-xs text-xs leading-5 text-slate-400">
+              Deleted tasks will appear here. You can restore them
+              whenever you need.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {trashTasks.map((task) => {
+              const initials = (task.title || "Task")
+                .trim()
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((word) => word.charAt(0))
+                .join("")
+                .toUpperCase();
 
-              {isTrashLoading ? (
-                <div className="flex flex-col items-center justify-center py-12">
-                  <div className="h-7 w-7 animate-spin rounded-full border-2 border-slate-200 border-t-[#2E3192]" />
+              const taskDate = task.task_date
+                ? new Date(task.task_date).toLocaleDateString(
+                    "en-IN",
+                    {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    }
+                  )
+                : "No task date";
 
-                  <p className="mt-3 text-xs font-medium text-slate-500">
-                    Loading deleted tasks...
-                  </p>
-                </div>
-              ) : trashTasks.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 text-center">
-                  <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
-                    <Trash2 size={25} />
+              return (
+                <div
+                  key={task.uuid}
+                  className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-3 transition hover:border-slate-200 hover:bg-slate-50 sm:px-4"
+                >
+                  {/* TASK INFORMATION */}
+
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-semibold text-slate-600">
+                      {initials}
+                    </div>
+
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-semibold text-slate-800 sm:text-sm">
+                        {task.title}
+                      </p>
+
+                      <p className="mt-0.5 truncate text-[10px] text-slate-400 sm:text-xs">
+                        {taskDate}
+                      </p>
+                    </div>
                   </div>
 
-                  <p className="mt-3 text-sm font-bold text-slate-700">
-                    Trash is empty
-                  </p>
+                  {/* ACTION BUTTONS */}
 
-                  <p className="mt-1 text-xs text-slate-400">
-                    No deleted tasks found.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  {trashTasks.map((task) => (
-                    <div
-                      key={task.uuid}
-                      className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 transition hover:border-[#2E3192]/20 hover:shadow-sm"
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {/* RESTORE */}
+
+                    <button
+                      type="button"
+                      onClick={() => handleRestoreTask(task)}
+                      title="Restore task"
+                      aria-label={`Restore ${task.title}`}
+                      disabled={isTrashLoading || isActionLoading}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#B9BAFF] hover:bg-[#F8F8FF] hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      {/* Task Information */}
+                      <RotateCcw size={15} strokeWidth={1.8} />
+                    </button>
 
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-bold text-slate-800">
-                          {task.title}
-                        </p>
+                    {/* PERMANENT DELETE */}
 
-                        <p className="mt-1 truncate text-[10px] text-slate-500">
-                          {task.category || "Personal Task"}
-                        </p>
-
-                        <p className="mt-1 text-[10px] text-slate-400">
-                          {task.task_date
-                            ? new Date(task.task_date).toLocaleDateString(
-                                "en-IN",
-                                {
-                                  day: "2-digit",
-                                  month: "short",
-                                  year: "numeric",
-                                }
-                              )
-                            : "No task date"}
-                        </p>
-                      </div>
-
-                      {/* Actions */}
-
-                      <div className="flex shrink-0 items-center gap-1.5">
-
-                        {/* Restore */}
-
-                        <button
-                          type="button"
-                          onClick={() => handleRestoreTask(task)}
-                          title="Restore task"
-                          aria-label={`Restore ${task.title}`}
-                          disabled={isTrashLoading}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#2E3192]/30 hover:bg-[#2E3192]/[0.05] hover:text-[#2E3192] disabled:opacity-50"
-                        >
-                          <RotateCcw size={14} />
-                        </button>
-
-                        {/* Permanent Delete */}
-
-                        <button
-                          type="button"
-                          onClick={() => handleForceDeleteTask(task)}
-                          title="Permanently delete"
-                          aria-label={`Permanently delete ${task.title}`}
-                          disabled={isTrashLoading}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-white text-red-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-
-                      </div>
-                    </div>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => handleForceDeleteTask(task)}
+                      title="Delete permanently"
+                      aria-label={`Delete ${task.title} permanently`}
+                      disabled={isTrashLoading || isActionLoading}
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-100 bg-white text-red-400 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 size={15} strokeWidth={1.8} />
+                    </button>
+                  </div>
                 </div>
-              )}
-            </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-            {/* Pagination */}
+      {/* PAGINATION */}
 
-            <div className="shrink-0 border-t border-slate-200 bg-white px-4 py-3 sm:px-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-[11px] text-slate-500">
-                  <span className="font-bold text-slate-700">
-                    {trashTotalCount}
-                  </span>{" "}
-                  deleted tasks
-                </p>
+      {!isTrashLoading && trashTasks.length > 0 && (
+        <div className="shrink-0 border-t border-slate-100 bg-white px-4 py-4 sm:px-7">
+          <div className="flex items-center justify-center gap-2">
+            {/* PREVIOUS */}
 
-                <div className="flex items-center justify-between gap-2 sm:justify-end">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTrashCurrentPage((previous) =>
-                        Math.max(1, previous - 1)
-                      )
-                    }
-                    disabled={
-                      trashCurrentPage <= 1 || isTrashLoading
-                    }
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-3 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    <ChevronLeft size={13} />
-                    Previous
-                  </button>
+            <button
+              type="button"
+              onClick={() =>
+                setTrashCurrentPage((previous) =>
+                  Math.max(1, previous - 1)
+                )
+              }
+              disabled={trashCurrentPage <= 1}
+              aria-label="Previous page"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#2E3192]/30 hover:bg-[#2E3192]/[0.04] hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronLeft size={16} />
+            </button>
 
-                  <span className="min-w-[55px] text-center text-[10px] font-semibold text-slate-500">
-                    {trashCurrentPage} / {trashTotalPages}
-                  </span>
+            {/* PAGE NUMBERS */}
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setTrashCurrentPage((previous) =>
-                        Math.min(trashTotalPages, previous + 1)
-                      )
-                    }
-                    disabled={
-                      trashCurrentPage >= trashTotalPages ||
-                      isTrashLoading
-                    }
-                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 px-3 text-[11px] font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
-                  >
-                    Next
-                    <ChevronRight size={13} />
-                  </button>
-                </div>
-              </div>
-            </div>
+            {Array.from(
+              { length: trashTotalPages },
+              (_, index) => index + 1
+            ).map((page) => (
+              <button
+                key={page}
+                type="button"
+                onClick={() => setTrashCurrentPage(page)}
+                disabled={page === trashCurrentPage}
+                className={`flex h-9 min-w-9 items-center justify-center rounded-lg px-3 text-xs font-semibold transition ${
+                  page === trashCurrentPage
+                    ? "bg-[#2E3192] text-white shadow-sm shadow-indigo-200"
+                    : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                }`}
+              >
+                {page}
+              </button>
+            ))}
 
+            {/* NEXT */}
+
+            <button
+              type="button"
+              onClick={() =>
+                setTrashCurrentPage((previous) =>
+                  Math.min(trashTotalPages, previous + 1)
+                )
+              }
+              disabled={trashCurrentPage >= trashTotalPages}
+              aria-label="Next page"
+              className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#2E3192]/30 hover:bg-[#2E3192]/[0.04] hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-30"
+            >
+              <ChevronRight size={16} />
+            </button>
           </div>
         </div>
       )}
-
     </div>
-  );
+  </div>
+)}
+
+
+    </motion.div>
+  </div>
+);
 }

@@ -12,6 +12,9 @@ import {
   TrendingUp,
 } from "lucide-react";
 
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
+
 import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 
@@ -28,7 +31,6 @@ import EmployeePerformanceHistory from "@/src/components/employee/performance/Em
 ========================================================= */
 
 import useEmployeePerformance from "@/src/hooks/employee/useEmployeePerformance";
-
 import useWelcome from "@/src/hooks/common/useWelcome";
 
 /* =========================================================
@@ -43,6 +45,68 @@ import type {
 import type {
   WelcomeData,
 } from "@/src/types/common/welcome.types";
+
+import WelcomePopup from "@/src/components/common/WelcomePopup";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut",
+    },
+  },
+};
 
 /* =========================================================
    PAGE
@@ -199,13 +263,23 @@ export default function EmployeePerformancePage() {
   );
 
   /* =======================================================
+     LOADING STATE
+  ======================================================= */
+
+  const isPageLoading =
+    isRefreshing ||
+    isMonthlyLoading ||
+    isHistoryLoading;
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
   return (
     <ProtectedRoute allowedRoles={["EMPLOYEE"]}>
-      <div className="min-h-screen bg-slate-50">
-
+      <div
+        className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
+      >
         {/* =================================================
             NAVBAR
         ================================================= */}
@@ -213,104 +287,147 @@ export default function EmployeePerformancePage() {
         <EmployeeNavbar />
 
         {/* =================================================
-            MAIN CONTENT
+            WELCOME POPUP
         ================================================= */}
 
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+        {welcomeData?.show && (
+          <WelcomePopup
+            data={welcomeData}
+            onClose={() => setWelcomeData(null)}
+          />
+        )}
 
-          <div className="w-full space-y-6">
+        {/* =================================================
+            MAIN PAGE
+        ================================================= */}
 
-            {/* =============================================
-                PAGE HEADER
-            ============================================= */}
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
-            <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          {/* =================================================
+              HEADER
+          ================================================= */}
 
-              <div>
-                <div className="flex items-center gap-2">
-                  <TrendingUp className="h-6 w-6 text-indigo-600" />
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
+          >
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-                    My Performance
-                  </h1>
+              {/* TITLE */}
+
+              <div className="flex min-w-0 items-center gap-3">
+
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <TrendingUp
+                    size={21}
+                    strokeWidth={1.8}
+                  />
                 </div>
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Track your productivity, task completion, and monthly performance.
-                </p>
+                <div className="min-w-0">
+
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                    My Performance
+                  </h1>
+
+                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                    Track your productivity, task completion, and monthly performance.
+                  </p>
+
+                </div>
               </div>
 
-              {/* Refresh Button */}
+              {/* REFRESH BUTTON */}
 
               <button
                 type="button"
-                onClick={refreshPerformance}
-                disabled={
-                  isRefreshing ||
-                  isMonthlyLoading ||
-                  isHistoryLoading
-                }
-                className="inline-flex h-10 items-center justify-center gap-2 self-start rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto"
+                onClick={() => {
+                  void refreshPerformance();
+                }}
+                disabled={isPageLoading}
+                className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:self-auto sm:text-sm"
               >
                 <RefreshCw
-                  className={`h-4 w-4 ${
-                    isRefreshing ||
-                    isMonthlyLoading ||
-                    isHistoryLoading
+                  size={15}
+                  strokeWidth={2}
+                  className={
+                    isPageLoading
                       ? "animate-spin"
                       : ""
-                  }`}
+                  }
                 />
 
-                {isRefreshing ||
-                isMonthlyLoading ||
-                isHistoryLoading
-                  ? "Refreshing..."
-                  : "Refresh"}
+                <span>
+                  {isPageLoading
+                    ? "Refreshing..."
+                    : "Refresh"}
+                </span>
               </button>
 
-            </section>
+            </div>
+          </motion.header>
 
-            {/* =============================================
-                MONTHLY PERFORMANCE OVERVIEW
-            ============================================= */}
+          {/* =================================================
+              PERFORMANCE CONTENT
+          ================================================= */}
 
-            <EmployeePerformanceOverview
-              performance={monthlyPerformance}
-              isLoading={
-                isMonthlyLoading && !monthlyPerformance
-              }
-            />
+          <main className="w-full min-w-0 px-4 pb-8 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pt-7">
 
-            {/* =============================================
-                PERFORMANCE PROGRESS
-            ============================================= */}
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="w-full space-y-5 lg:space-y-6"
+            >
 
-            <EmployeePerformanceProgress
-              summary={
-                monthlyPerformance?.summary ?? null
-              }
-              isLoading={
-                isMonthlyLoading && !monthlyPerformance
-              }
-            />
+              {/* =============================================
+                  MONTHLY PERFORMANCE OVERVIEW
+              ============================================= */}
 
-            {/* =============================================
-                PERFORMANCE HISTORY
-            ============================================= */}
+              <motion.div variants={itemVariants}>
+                <EmployeePerformanceOverview
+                  performance={monthlyPerformance}
+                  isLoading={
+                    isMonthlyLoading && !monthlyPerformance
+                  }
+                />
+              </motion.div>
 
-            <EmployeePerformanceHistory
-              history={monthlyHistory}
-              isLoading={
-                isHistoryLoading && !monthlyHistory
-              }
-              onYearChange={handleHistoryYearChange}
-            />
+              {/* =============================================
+                  PERFORMANCE PROGRESS
+              ============================================= */}
 
-          </div>
-        </main>
+              <motion.div variants={itemVariants}>
+                <EmployeePerformanceProgress
+                  summary={
+                    monthlyPerformance?.summary ?? null
+                  }
+                  isLoading={
+                    isMonthlyLoading && !monthlyPerformance
+                  }
+                />
+              </motion.div>
+
+              {/* =============================================
+                  PERFORMANCE HISTORY
+              ============================================= */}
+
+              <motion.div variants={itemVariants}>
+                <EmployeePerformanceHistory
+                  history={monthlyHistory}
+                  isLoading={
+                    isHistoryLoading && !monthlyHistory
+                  }
+                  onYearChange={handleHistoryYearChange}
+                />
+              </motion.div>
+
+            </motion.div>
+          </main>
+        </div>
       </div>
     </ProtectedRoute>
   );
 }
-

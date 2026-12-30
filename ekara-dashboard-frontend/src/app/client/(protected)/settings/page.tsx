@@ -58,9 +58,9 @@ export default function SettingsPage() {
 
         <ClientNavbar />
 
-        {/* MAIN PAGE - SAME AS GOOGLE ADS LAYOUT */}
+{/* MAIN PAGE - DYNAMIC SIDEBAR SPACING */}
 
-        <div className="w-full min-w-0 lg:pl-[72px]">
+<div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
           <main className="min-h-screen w-full bg-[#F8F9FC] px-4 py-5 sm:px-5 sm:py-6 lg:px-6 lg:py-7">
 

@@ -3,6 +3,8 @@
 
 import { useMemo, useState } from "react";
 
+import { Poppins } from "next/font/google";
+
 import {
   CalendarDays,
   ChevronLeft,
@@ -11,12 +13,23 @@ import {
   LogIn,
   LogOut,
   LoaderCircle,
+  CalendarCheck,
 } from "lucide-react";
 
 import type {
   EmployeeAttendanceHistoryRow,
   EmployeeAttendanceStatus,
 } from "@/src/types/employee/attendance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
 
 /* =========================================================
    TYPES
@@ -157,6 +170,7 @@ export default function EmployeeAttendanceCalendar({
   attendanceData = [],
   isLoading = false,
 }: EmployeeAttendanceCalendarProps) {
+
   const [currentMonth, setCurrentMonth] = useState(() => {
     const today = new Date();
 
@@ -265,26 +279,35 @@ export default function EmployeeAttendanceCalendar({
   ======================================================= */
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
+    <section
+      className={`${poppins.className} w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]`}
+    >
 
-      {/* HEADER */}
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
 
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
 
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
 
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2E3192]/10 text-[#2E3192]">
-            <CalendarDays size={19} />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192]">
+            <CalendarDays
+              size={20}
+              strokeWidth={1.8}
+            />
           </div>
 
-          <div>
-            <h2 className="text-sm font-bold text-slate-800 sm:text-base">
+          <div className="min-w-0">
+
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
               Attendance Calendar
             </h2>
 
-            <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+            <p className="mt-0.5 text-[10px] font-medium text-slate-500 sm:text-[11px]">
               View attendance, approved leaves and weekly offs.
             </p>
+
           </div>
 
         </div>
@@ -292,409 +315,526 @@ export default function EmployeeAttendanceCalendar({
         <button
           type="button"
           onClick={goToToday}
-          className="rounded-lg border border-[#2E3192]/20 px-3 py-2 text-[10px] font-semibold text-[#2E3192] transition hover:bg-[#2E3192]/5 sm:text-xs"
+          className="inline-flex h-9 w-fit items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-[10px] font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] sm:text-xs"
         >
+          <CalendarCheck size={14} />
           Today
         </button>
 
       </div>
 
-      {/* MONTH NAVIGATION */}
+      {/* =====================================================
+          CALENDAR CONTENT
+      ===================================================== */}
 
-      <div className="mb-4 flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50 px-3 py-2.5">
+      <div className="p-4 sm:p-5">
 
-        <button
-          type="button"
-          onClick={() => changeMonth(-1)}
-          aria-label="Previous month"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-[#2E3192]"
-        >
-          <ChevronLeft size={19} />
-        </button>
+        {/* MONTH NAVIGATION */}
 
-        <h3 className="text-sm font-bold text-slate-800">
-          {monthLabel}
-        </h3>
+        <div className="mb-5 flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 p-2">
 
-        <button
-          type="button"
-          onClick={() => changeMonth(1)}
-          aria-label="Next month"
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-white hover:text-[#2E3192]"
-        >
-          <ChevronRight size={19} />
-        </button>
+          <button
+            type="button"
+            onClick={() => changeMonth(-1)}
+            aria-label="Previous month"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-white text-slate-500 shadow-sm transition-all hover:border-indigo-100 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95"
+          >
+            <ChevronLeft size={19} />
+          </button>
 
-      </div>
+          <h3 className="text-sm font-bold tracking-tight text-slate-800 sm:text-base">
+            {monthLabel}
+          </h3>
 
-      {/* CALENDAR */}
-
-      <div className="relative">
-
-        {isLoading && (
-          <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/70 backdrop-blur-[1px]">
-            <LoaderCircle
-              size={28}
-              className="animate-spin text-[#2E3192]"
-            />
-          </div>
-        )}
-
-        <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
-
-          {WEEK_DAYS.map((day) => (
-            <div
-              key={day}
-              className="py-2 text-center text-[9px] font-bold text-slate-400 sm:text-xs"
-            >
-              {day}
-            </div>
-          ))}
-
-          {Array.from({ length: firstDayOffset }).map(
-            (_, index) => (
-              <div key={`empty-${index}`} />
-            )
-          )}
-
-          {Array.from({ length: totalDays }).map((_, index) => {
-            const day = index + 1;
-
-            const date = new Date(year, month, day);
-
-            const dateKey = formatDateKey(date);
-
-            const attendance = attendanceMap.get(dateKey);
-
-            const status = attendance?.status ?? null;
-
-            const config = status
-              ? statusConfig[status]
-              : null;
-
-            const isSelected = selectedDate === dateKey;
-            const isToday = todayKey === dateKey;
-            const isFutureDate = dateKey > todayKey;
-
-            return (
-              <button
-                key={dateKey}
-                type="button"
-                onClick={() => setSelectedDate(dateKey)}
-                aria-label={`${dateKey}${
-                  status ? `, ${config?.label}` : ""
-                }`}
-                aria-pressed={isSelected}
-                className={`relative flex min-h-[42px] flex-col items-center justify-center rounded-lg border text-[11px] font-semibold transition-all duration-150 sm:min-h-[52px] sm:text-sm ${
-                  isSelected
-                    ? "border-[#2E3192] bg-[#2E3192] text-white shadow-sm"
-                    : config
-                      ? `${config.background} ${config.border} ${config.color} hover:brightness-95`
-                      : "border-transparent bg-slate-50 text-slate-600 hover:border-slate-200 hover:bg-slate-100"
-                } ${
-                  isToday && !isSelected
-                    ? "ring-2 ring-[#2E3192]/30"
-                    : ""
-                } ${
-                  isFutureDate ? "opacity-60" : ""
-                }`}
-              >
-
-                {day}
-
-                {attendance && (
-                  <span
-                    className={`mt-1 h-1 w-1 rounded-full sm:h-1.5 sm:w-1.5 ${
-                      isSelected
-                        ? "bg-white"
-                        : config?.dot
-                    }`}
-                  />
-                )}
-
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => changeMonth(1)}
+            aria-label="Next month"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-transparent bg-white text-slate-500 shadow-sm transition-all hover:border-indigo-100 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95"
+          >
+            <ChevronRight size={19} />
+          </button>
 
         </div>
 
-      </div>
+        {/* CALENDAR */}
 
-      {/* LEGEND */}
+        <div className="relative">
 
-      <div className="mt-5 border-t border-slate-100 pt-4">
-
-        <p className="mb-3 text-[10px] font-bold text-slate-600 sm:text-xs">
-          Attendance Legend
-        </p>
-
-        <div className="flex flex-wrap gap-x-4 gap-y-2">
-
-          {legendItems.map((status) => {
-            const config = statusConfig[status];
-
-            return (
-              <div
-                key={status}
-                className="flex items-center gap-1.5"
-              >
-                <span
-                  className={`h-2 w-2 rounded-full ${config.dot}`}
+          {isLoading && (
+            <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl bg-white/75 backdrop-blur-[2px]">
+              <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                <LoaderCircle
+                  size={18}
+                  className="animate-spin text-[#2E3192]"
                 />
-
-                <span className="text-[9px] text-slate-500 sm:text-[10px]">
-                  {config.label}
+                <span className="text-[10px] font-semibold text-slate-600">
+                  Loading attendance...
                 </span>
               </div>
-            );
-          })}
-
-        </div>
-
-      </div>
-
-      {/* SELECTED DATE DETAILS */}
-
-      <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5 sm:p-4">
-
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-
-          <div>
-            <p className="text-[9px] font-medium text-slate-400">
-              Selected Date
-            </p>
-
-            <h3 className="mt-1 text-xs font-bold text-slate-800 sm:text-sm">
-              {selectedDateLabel}
-            </h3>
-          </div>
-
-          {selectedAttendance && (
-            <span
-              className={`rounded-lg border px-2.5 py-1 text-[9px] font-bold sm:text-[10px] ${
-                statusConfig[selectedAttendance.status].background
-              } ${
-                statusConfig[selectedAttendance.status].color
-              } ${
-                statusConfig[selectedAttendance.status].border
-              }`}
-            >
-              {statusConfig[selectedAttendance.status].label}
-            </span>
+            </div>
           )}
 
+          <div className="grid grid-cols-7 gap-1.5 sm:gap-2">
+
+            {/* WEEK DAYS */}
+
+            {WEEK_DAYS.map((day) => (
+              <div
+                key={day}
+                className="py-2 text-center text-[9px] font-bold uppercase tracking-wide text-slate-400 sm:text-[10px]"
+              >
+                {day}
+              </div>
+            ))}
+
+            {/* EMPTY DAYS */}
+
+            {Array.from({ length: firstDayOffset }).map(
+              (_, index) => (
+                <div key={`empty-${index}`} />
+              )
+            )}
+
+            {/* MONTH DATES */}
+
+            {Array.from({ length: totalDays }).map((_, index) => {
+
+              const day = index + 1;
+
+              const date = new Date(year, month, day);
+
+              const dateKey = formatDateKey(date);
+
+              const attendance = attendanceMap.get(dateKey);
+
+              const status = attendance?.status ?? null;
+
+              const config = status
+                ? statusConfig[status]
+                : null;
+
+              const isSelected = selectedDate === dateKey;
+              const isToday = todayKey === dateKey;
+              const isFutureDate = dateKey > todayKey;
+
+              return (
+                <button
+                  key={dateKey}
+                  type="button"
+                  onClick={() => setSelectedDate(dateKey)}
+                  aria-label={`${dateKey}${
+                    status ? `, ${config?.label}` : ""
+                  }`}
+                  aria-pressed={isSelected}
+                  className={`relative flex min-h-[48px] flex-col items-center justify-center rounded-xl border text-[11px] font-semibold transition-all duration-200 sm:min-h-[62px] sm:text-sm ${
+                    isSelected
+                      ? "border-[#2E3192] bg-[#2E3192] text-white shadow-[0_4px_12px_rgba(46,49,146,0.22)]"
+                      : config
+                        ? `${config.background} ${config.border} ${config.color} hover:-translate-y-0.5 hover:shadow-sm`
+                        : "border-transparent bg-slate-50/70 text-slate-600 hover:border-slate-200 hover:bg-slate-100"
+                  } ${
+                    isToday && !isSelected
+                      ? "ring-2 ring-inset ring-[#2E3192]/30"
+                      : ""
+                  } ${
+                    isFutureDate ? "opacity-60" : ""
+                  }`}
+                >
+
+                  <span>
+                    {day}
+                  </span>
+
+                  {attendance && (
+                    <span
+                      className={`mt-1 h-1.5 w-1.5 rounded-full ${
+                        isSelected
+                          ? "bg-white"
+                          : config?.dot
+                      }`}
+                    />
+                  )}
+
+                </button>
+              );
+            })}
+
+          </div>
+
         </div>
 
-        {!selectedDate ? (
+        {/* ===================================================
+            LEGEND
+        =================================================== */}
 
-          <p className="text-[10px] text-slate-400">
-            Select a date from the calendar to view its attendance details.
-          </p>
+        <div className="mt-5 border-t border-slate-100 pt-4">
 
-        ) : selectedAttendance ? (
+          <div className="mb-3 flex items-center justify-between gap-2">
 
-          <div className="space-y-3">
+            <p className="text-[10px] font-bold text-slate-700 sm:text-xs">
+              Attendance Legend
+            </p>
 
-            {/* DAILY SUMMARY */}
+            <span className="text-[9px] font-medium text-slate-400">
+              Status Indicators
+            </span>
 
-            <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
+          </div>
 
-              <div className="rounded-lg border border-slate-200 bg-white p-3">
+          <div className="flex flex-wrap gap-x-4 gap-y-3">
 
-                <div className="mb-2 flex items-center gap-1.5 text-slate-400">
-                  <LogIn size={13} />
-                  <span className="text-[9px]">
-                    First Check In
+            {legendItems.map((status) => {
+
+              const config = statusConfig[status];
+
+              return (
+                <div
+                  key={status}
+                  className="flex items-center gap-1.5"
+                >
+
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${config.dot}`}
+                  />
+
+                  <span className="text-[9px] font-medium text-slate-500 sm:text-[10px]">
+                    {config.label}
                   </span>
+
                 </div>
+              );
+            })}
 
-                <p className="text-xs font-bold text-slate-700">
-                  {formatTime(selectedAttendance.first_check_in_at)}
-                </p>
+          </div>
 
+        </div>
+
+        {/* ===================================================
+            SELECTED DATE DETAILS
+        =================================================== */}
+
+        <div className="mt-5 overflow-hidden rounded-xl border border-slate-200 bg-white">
+
+          {/* DETAILS HEADER */}
+
+          <div className="flex flex-col gap-3 border-b border-slate-100 bg-slate-50/70 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+
+            <div className="flex items-center gap-2.5">
+
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+                <CalendarDays
+                  size={17}
+                  strokeWidth={1.8}
+                />
               </div>
 
-              <div className="rounded-lg border border-slate-200 bg-white p-3">
+              <div>
 
-                <div className="mb-2 flex items-center gap-1.5 text-slate-400">
-                  <LogOut size={13} />
-                  <span className="text-[9px]">
-                    Latest Check Out
-                  </span>
-                </div>
-
-                <p className="text-xs font-bold text-slate-700">
-                  {formatTime(selectedAttendance.last_check_out_at)}
+                <p className="text-[9px] font-medium text-slate-400">
+                  Selected Date
                 </p>
 
-              </div>
-
-              <div className="rounded-lg border border-slate-200 bg-white p-3">
-
-                <div className="mb-2 flex items-center gap-1.5 text-slate-400">
-                  <Clock3 size={13} />
-                  <span className="text-[9px]">
-                    Total Working Hours
-                  </span>
-                </div>
-
-                <p className="text-xs font-bold text-slate-700">
-                  {formatWorkingTime(
-                    selectedAttendance.total_working_seconds
-                  )}
-                </p>
+                <h3 className="mt-0.5 text-xs font-bold text-slate-800 sm:text-sm">
+                  {selectedDateLabel}
+                </h3>
 
               </div>
 
             </div>
 
-            {/* APPROVED LEAVE DETAILS */}
+            {selectedAttendance && (
+              <span
+                className={`inline-flex w-fit items-center gap-1.5 rounded-lg border px-3 py-1.5 text-[9px] font-semibold sm:text-[10px] ${
+                  statusConfig[selectedAttendance.status].background
+                } ${
+                  statusConfig[selectedAttendance.status].color
+                } ${
+                  statusConfig[selectedAttendance.status].border
+                }`}
+              >
 
-            {selectedAttendance.leave &&
-              selectedAttendance.leave.length > 0 && (
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    statusConfig[selectedAttendance.status].dot
+                  }`}
+                />
 
-                <div className="rounded-lg border border-violet-200 bg-violet-50/50 p-3">
+                {statusConfig[selectedAttendance.status].label}
 
-                  <h4 className="mb-3 text-[10px] font-bold text-violet-800 sm:text-xs">
-                    Approved Leave Details
-                  </h4>
+              </span>
+            )}
 
-                  <div className="space-y-2">
+          </div>
 
-                    {selectedAttendance.leave.map((leave) => (
+          {/* DETAILS BODY */}
 
-                      <div
-                        key={leave.id}
-                        className="rounded-lg border border-violet-100 bg-white p-3"
-                      >
+          <div className="p-3.5 sm:p-4">
 
-                        <div className="flex flex-wrap items-center justify-between gap-2">
+            {!selectedDate ? (
 
-                          <span className="text-[10px] font-bold text-slate-700">
-                            {formatLeaveType(leave.leave_type)}
-                          </span>
+              <p className="py-3 text-center text-[10px] font-medium text-slate-400">
+                Select a date from the calendar to view its attendance details.
+              </p>
 
-                          <span className="rounded-md bg-violet-50 px-2 py-1 text-[9px] font-semibold text-violet-700">
-                            {leave.duration_type === "FULL_DAY"
-                              ? "Full Day"
-                              : leave.duration_type === "HALF_DAY"
-                                ? "Half Day"
-                                : "Hourly"}
-                          </span>
+            ) : selectedAttendance ? (
 
-                        </div>
+              <div className="space-y-4">
 
-                        {leave.duration_type === "HALF_DAY" &&
-                          leave.half_day_session && (
-                            <p className="mt-2 text-[9px] text-slate-500">
-                              Session: {formatLeaveType(leave.half_day_session)}
-                            </p>
-                          )}
+                {/* DAILY SUMMARY */}
 
-                        {leave.duration_type === "HOURLY" && (
-                          <p className="mt-2 text-[9px] text-slate-500">
-                            Time: {leave.start_time ?? "--"}
-                            {" - "}
-                            {leave.end_time ?? "--"}
-                            {" · "}
-                            {leave.hours ?? 0} Hours
-                          </p>
-                        )}
+                <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
 
+                  {/* FIRST CHECK IN */}
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 transition-all hover:border-emerald-200 hover:shadow-sm">
+
+                    <div className="mb-3 flex items-center gap-2">
+
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                        <LogIn size={16} />
                       </div>
 
-                    ))}
+                      <span className="text-[9px] font-medium text-slate-500">
+                        First Check In
+                      </span>
+
+                    </div>
+
+                    <p className="text-sm font-bold tabular-nums text-slate-800">
+                      {formatTime(selectedAttendance.first_check_in_at)}
+                    </p>
+
+                  </div>
+
+                  {/* LATEST CHECK OUT */}
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 transition-all hover:border-blue-200 hover:shadow-sm">
+
+                    <div className="mb-3 flex items-center gap-2">
+
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                        <LogOut size={16} />
+                      </div>
+
+                      <span className="text-[9px] font-medium text-slate-500">
+                        Latest Check Out
+                      </span>
+
+                    </div>
+
+                    <p className="text-sm font-bold tabular-nums text-slate-800">
+                      {formatTime(selectedAttendance.last_check_out_at)}
+                    </p>
+
+                  </div>
+
+                  {/* WORKING HOURS */}
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-3 transition-all hover:border-indigo-200 hover:shadow-sm">
+
+                    <div className="mb-3 flex items-center gap-2">
+
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+                        <Clock3 size={16} />
+                      </div>
+
+                      <span className="text-[9px] font-medium text-slate-500">
+                        Total Working Hours
+                      </span>
+
+                    </div>
+
+                    <p className="text-sm font-bold tabular-nums text-slate-800">
+                      {formatWorkingTime(
+                        selectedAttendance.total_working_seconds
+                      )}
+                    </p>
 
                   </div>
 
                 </div>
 
-              )}
+                {/* APPROVED LEAVE DETAILS */}
 
-            {/* WORKING SESSIONS */}
+                {selectedAttendance.leave &&
+                  selectedAttendance.leave.length > 0 && (
 
-            <div className="rounded-lg border border-slate-200 bg-white p-3">
+                    <div className="overflow-hidden rounded-xl border border-violet-100">
 
-              <div className="mb-3 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 border-b border-violet-100 bg-violet-50/70 px-3.5 py-3">
 
-                <h4 className="text-[10px] font-bold text-slate-700 sm:text-xs">
-                  Working Sessions
-                </h4>
+                        <CalendarCheck
+                          size={15}
+                          className="text-violet-700"
+                        />
 
-                <span className="rounded-md bg-[#2E3192]/5 px-2 py-1 text-[9px] font-semibold text-[#2E3192]">
-                  {selectedAttendance.sessions?.length ?? 0} Sessions
-                </span>
-
-              </div>
-
-              {selectedAttendance.sessions?.length ? (
-
-                <div className="space-y-2">
-
-                  {selectedAttendance.sessions.map((session, index) => (
-
-                    <div
-                      key={session.uuid}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2.5"
-                    >
-
-                      <div className="flex items-center gap-2">
-
-                        <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#2E3192]/10 text-[10px] font-bold text-[#2E3192]">
-                          {index + 1}
-                        </span>
-
-                        <div>
-                          <p className="text-[10px] font-semibold text-slate-700">
-                            Session {index + 1}
-                          </p>
-
-                          <p className="mt-0.5 text-[9px] text-slate-400">
-                            {formatTime(session.check_in_at)}
-                            {" - "}
-                            {session.check_out_at
-                              ? formatTime(session.check_out_at)
-                              : "In Progress"}
-                          </p>
-                        </div>
+                        <h4 className="text-[10px] font-bold text-violet-800 sm:text-xs">
+                          Approved Leave Details
+                        </h4>
 
                       </div>
 
-                      <span className="text-[10px] font-bold text-slate-600">
-                        {formatWorkingTime(session.working_seconds)}
-                      </span>
+                      <div className="space-y-2 p-3">
+
+                        {selectedAttendance.leave.map((leave) => (
+
+                          <div
+                            key={leave.id}
+                            className="rounded-lg border border-slate-200 bg-white p-3"
+                          >
+
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+
+                              <span className="text-[10px] font-semibold text-slate-700">
+                                {formatLeaveType(leave.leave_type)}
+                              </span>
+
+                              <span className="rounded-md bg-violet-50 px-2.5 py-1 text-[9px] font-semibold text-violet-700">
+                                {leave.duration_type === "FULL_DAY"
+                                  ? "Full Day"
+                                  : leave.duration_type === "HALF_DAY"
+                                    ? "Half Day"
+                                    : "Hourly"}
+                              </span>
+
+                            </div>
+
+                            {leave.duration_type === "HALF_DAY" &&
+                              leave.half_day_session && (
+                                <p className="mt-2 text-[9px] font-medium text-slate-500">
+                                  Session: {formatLeaveType(leave.half_day_session)}
+                                </p>
+                              )}
+
+                            {leave.duration_type === "HOURLY" && (
+                              <p className="mt-2 text-[9px] font-medium text-slate-500">
+                                Time: {leave.start_time ?? "--"}
+                                {" - "}
+                                {leave.end_time ?? "--"}
+                                {" · "}
+                                {leave.hours ?? 0} Hours
+                              </p>
+                            )}
+
+                          </div>
+
+                        ))}
+
+                      </div>
 
                     </div>
 
-                  ))}
+                  )}
+
+                {/* WORKING SESSIONS */}
+
+                <div className="overflow-hidden rounded-xl border border-slate-200">
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 bg-slate-50/70 px-3.5 py-3">
+
+                    <div className="flex items-center gap-2">
+
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+                        <Clock3 size={16} />
+                      </div>
+
+                      <h4 className="text-[10px] font-bold text-slate-700 sm:text-xs">
+                        Working Sessions
+                      </h4>
+
+                    </div>
+
+                    <span className="rounded-lg border border-indigo-100 bg-indigo-50 px-2.5 py-1 text-[9px] font-semibold text-[#2E3192]">
+                      {selectedAttendance.sessions?.length ?? 0} Sessions
+                    </span>
+
+                  </div>
+
+                  <div className="p-3">
+
+                    {selectedAttendance.sessions?.length ? (
+
+                      <div className="space-y-2">
+
+                        {selectedAttendance.sessions.map((session, index) => (
+
+                          <div
+                            key={session.uuid}
+                            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 transition-all hover:border-indigo-100 hover:bg-white"
+                          >
+
+                            <div className="flex min-w-0 items-center gap-2.5">
+
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[10px] font-bold text-[#2E3192]">
+                                {index + 1}
+                              </span>
+
+                              <div className="min-w-0">
+
+                                <p className="text-[10px] font-semibold text-slate-700">
+                                  Session {index + 1}
+                                </p>
+
+                                <p className="mt-1 text-[9px] font-medium text-slate-400">
+                                  {formatTime(session.check_in_at)}
+                                  {" - "}
+                                  {session.check_out_at
+                                    ? formatTime(session.check_out_at)
+                                    : "In Progress"}
+                                </p>
+
+                              </div>
+
+                            </div>
+
+                            <span className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[10px] font-bold tabular-nums text-slate-700">
+                              {formatWorkingTime(session.working_seconds)}
+                            </span>
+
+                          </div>
+
+                        ))}
+
+                      </div>
+
+                    ) : (
+
+                      <p className="py-3 text-center text-[10px] font-medium text-slate-400">
+                        No working sessions available.
+                      </p>
+
+                    )}
+
+                  </div>
 
                 </div>
 
-              ) : (
+              </div>
 
-                <p className="text-[10px] text-slate-400">
-                  No working sessions available.
+            ) : (
+
+              <div className="flex flex-col items-center justify-center py-7 text-center">
+
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-400">
+                  <CalendarDays size={20} />
+                </div>
+
+                <p className="mt-3 text-[11px] font-semibold text-slate-600">
+                  No Attendance Record
                 </p>
 
-              )}
+                <p className="mt-1 text-[9px] text-slate-400">
+                  No attendance record available for this date.
+                </p>
 
-            </div>
+              </div>
 
-          </div>
-
-        ) : (
-
-          <div className="flex items-center gap-2 text-slate-400">
-
-            <CalendarDays size={15} />
-
-            <p className="text-[10px]">
-              No attendance record available for this date.
-            </p>
+            )}
 
           </div>
 
-        )}
+        </div>
 
       </div>
 

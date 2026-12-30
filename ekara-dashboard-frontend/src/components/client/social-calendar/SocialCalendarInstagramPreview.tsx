@@ -325,7 +325,7 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
       {/* MEDIA GRID */}
 <div className="task-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
           {visiblePosts.length > 0 ? (
-          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+          <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
             {visiblePosts.map((post) => {
               const imageUrl = getPostThumbnail(post);
               const videoUrl = getPostVideo(post);
@@ -338,7 +338,7 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
                   onClick={() => handlePostClick(post)}
                   title={post.note || "View Instagram post"}
                   aria-label="View Instagram post preview"
-                  className="group relative aspect-square min-w-0 overflow-hidden rounded-xl bg-slate-100 outline-none transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:ring-2 hover:ring-[#2E3192]/25 focus-visible:ring-2 focus-visible:ring-[#2E3192]"
+className="group relative aspect-[3/4] min-w-0 overflow-hidden rounded-none bg-slate-100 outline-none transition-all duration-200 hover:shadow-lg hover:ring-2 hover:ring-[#2E3192]/25 focus-visible:ring-2 focus-visible:ring-[#2E3192]"
                 >
                   {/* THUMBNAIL */}
 
@@ -349,7 +349,7 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
                       fill
                       unoptimized
                       sizes="(max-width: 768px) 30vw, 220px"
-                      className="object-cover transition-transform duration-500 group-hover:scale-110"
+                      className="object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : videoUrl ? (
                     <video
@@ -502,7 +502,7 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
                     (imageUrl, index) => (
                       <div
                         key={`${selectedPost.uuid}-image-${index}`}
-                        className="relative aspect-square overflow-hidden rounded-xl border border-slate-200 bg-white"
+                        className="relative aspect-[3/4] overflow-hidden rounded-none border border-slate-200 bg-white"
                       >
                         <Image
                           src={imageUrl}

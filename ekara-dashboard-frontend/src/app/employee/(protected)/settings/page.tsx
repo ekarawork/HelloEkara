@@ -1,4 +1,7 @@
+
 "use client";
+
+import { Poppins } from "next/font/google";
 
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
@@ -11,6 +14,16 @@ import SecuritySettings from "@/src/components/employee/settings/security/Securi
 import type {
   EmployeeSettingsSection,
 } from "@/src/types/employee/settings.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 /* =========================================================
    SETTINGS CONTENT
@@ -40,7 +53,7 @@ function SettingsContent({
 export default function SettingsPage() {
   return (
     <ProtectedRoute allowedRoles={["EMPLOYEE"]}>
-      <div className="min-h-screen bg-gray-50">
+      <div className={`${poppins.className} min-h-screen bg-[#F8F9FC]`}>
         {/* =================================================
             NAVBAR
         ================================================= */}
@@ -48,20 +61,29 @@ export default function SettingsPage() {
         <EmployeeNavbar />
 
         {/* =================================================
-            PAGE CONTENT
+            MAIN PAGE - SIDEBAR SPACING
         ================================================= */}
 
-        <main className="px-4 py-6 sm:px-6 lg:px-8">
-          <div className="mx-auto w-full max-w-[1600px]">
-            <SettingsLayout>
-              {(activeSection) => (
-                <SettingsContent
-                  activeSection={activeSection}
-                />
-              )}
-            </SettingsLayout>
-          </div>
-        </main>
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
+          <main
+            className="
+              min-h-screen w-full
+              px-4 py-5
+              sm:px-5 sm:py-6
+              lg:px-6 lg:py-7
+            "
+          >
+            <div className="mx-auto w-full max-w-[1600px]">
+              <SettingsLayout>
+                {(activeSection) => (
+                  <SettingsContent
+                    activeSection={activeSection}
+                  />
+                )}
+              </SettingsLayout>
+            </div>
+          </main>
+        </div>
       </div>
     </ProtectedRoute>
   );

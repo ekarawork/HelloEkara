@@ -620,6 +620,7 @@ const getEmployeeLeave = async (
     return leave;
 };
 
+
 const getEmployeeLeaves = async (
     query = {},
     userId
@@ -681,6 +682,32 @@ const getEmployeeLeaves = async (
         );
     }
 
+    /* ========================= Pagination Validation ========================= */
+
+    const page = Number(query.page ?? 1);
+    const limit = Number(query.limit ?? 10);
+
+    if (
+        !Number.isInteger(page) ||
+        page < 1
+    ) {
+        throw new ApiError(
+            400,
+            "Page must be a positive integer."
+        );
+    }
+
+    if (
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > 100
+    ) {
+        throw new ApiError(
+            400,
+            "Limit must be between 1 and 100."
+        );
+    }
+
     return await employeeLeaveRepository.getEmployeeLeaves({
         employee_id: employeeRecord.id,
         start_date: query.start_date,
@@ -688,8 +715,12 @@ const getEmployeeLeaves = async (
         leave_type: query.leave_type,
         duration_type: query.duration_type,
         status: query.status,
+
+        page,
+        limit,
     });
 };
+
 
 const cancelEmployeeLeave = async (
     uuid,

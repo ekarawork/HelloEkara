@@ -1,9 +1,27 @@
+
 "use client";
+
+import { useState } from "react";
 
 import {
   RotateCcw,
+  ChevronDown,
+  ChevronRight,
+  Hash,
+  Circle,
+  Clock3,
+  Eye,
+  CheckCircle2,
+  AlertCircle,
+  ListTodo,
+  Flag,
+  Check,
+  Users,
+  UserRound,
   SlidersHorizontal,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import type {
   TaskClientOption,
@@ -16,7 +34,19 @@ import {
   TASK_STATUS_OPTIONS,
 } from "@/src/components/admin/task/TaskStatus";
 
-/* ========================= Types ========================= */
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 export type TaskFiltersValue = {
   status: TaskStatus | "ALL";
@@ -43,45 +73,57 @@ interface TaskFiltersProps {
   className?: string;
 }
 
-/* ========================= Defaults ========================= */
+/* =========================================================
+   DEFAULTS
+========================================================= */
 
-export const DEFAULT_TASK_FILTERS: TaskFiltersValue =
+export const DEFAULT_TASK_FILTERS: TaskFiltersValue = {
+  status: "ALL",
+  priority: "ALL",
+  employeeId: "ALL",
+  clientId: "ALL",
+};
+
+/* =========================================================
+   PRIORITY OPTIONS
+========================================================= */
+
+const PRIORITY_OPTIONS = [
   {
-    status: "ALL",
-    priority: "ALL",
-    employeeId: "ALL",
-    clientId: "ALL",
-  };
-
-/* ========================= Priority Options ========================= */
-
-const PRIORITY_OPTIONS: Array<{
-  value: TaskPriority | "ALL";
-  label: string;
-}> = [
-  {
-    value: "ALL",
+    value: "ALL" as const,
     label: "All Priorities",
+    icon: ListTodo,
+    iconClass: "bg-slate-100 text-slate-500",
   },
   {
-    value: "LOW",
+    value: "LOW" as const,
     label: "Low",
+    icon: Flag,
+    iconClass: "bg-slate-100 text-slate-500",
   },
   {
-    value: "MEDIUM",
+    value: "MEDIUM" as const,
     label: "Medium",
+    icon: Flag,
+    iconClass: "bg-blue-50 text-blue-600",
   },
   {
-    value: "HIGH",
+    value: "HIGH" as const,
     label: "High",
+    icon: Flag,
+    iconClass: "bg-orange-50 text-orange-600",
   },
   {
-    value: "URGENT",
+    value: "URGENT" as const,
     label: "Urgent",
+    icon: Flag,
+    iconClass: "bg-rose-50 text-rose-600",
   },
 ];
 
-/* ========================= Component ========================= */
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function TaskFilters({
   value,
@@ -94,15 +136,35 @@ export default function TaskFilters({
   showReset = true,
   className = "",
 }: TaskFiltersProps) {
-  const isDisabled =
-    disabled || loading;
+  const isDisabled = disabled || loading;
 
-  /* ========================= Handlers ========================= */
+  const [statusOpen, setStatusOpen] = useState(true);
+  const [priorityOpen, setPriorityOpen] = useState(true);
+  const [employeeOpen, setEmployeeOpen] = useState(true);
+  const [clientOpen, setClientOpen] = useState(true);
+  const [employeeDropdownOpen, setEmployeeDropdownOpen] = useState(false);
+const [clientDropdownOpen, setClientDropdownOpen] = useState(false);
+
+  /* =========================================================
+     ACTIVE FILTERS
+  ========================================================= */
+
+  const hasActiveFilters =
+    value.status !== "ALL" ||
+    value.priority !== "ALL" ||
+    value.employeeId !== "ALL" ||
+    value.clientId !== "ALL";
+
+  /* =========================================================
+     HANDLERS
+  ========================================================= */
 
   const handleChange = (
     field: keyof TaskFiltersValue,
     fieldValue: string
   ) => {
+    if (isDisabled) return;
+
     if (
       field === "employeeId" ||
       field === "clientId"
@@ -121,8 +183,7 @@ export default function TaskFilters({
     if (field === "status") {
       onChange({
         ...value,
-        status:
-          fieldValue as TaskStatus | "ALL",
+        status: fieldValue as TaskStatus | "ALL",
       });
 
       return;
@@ -131,305 +192,564 @@ export default function TaskFilters({
     if (field === "priority") {
       onChange({
         ...value,
-        priority:
-          fieldValue as TaskPriority | "ALL",
+        priority: fieldValue as TaskPriority | "ALL",
       });
     }
   };
 
   const handleReset = () => {
+    if (isDisabled) return;
+
     onChange({
       ...DEFAULT_TASK_FILTERS,
     });
   };
 
-  /* ========================= Active Filters ========================= */
+  /* =========================================================
+     FILTER ROW
+  ========================================================= */
 
-  const hasActiveFilters =
-    value.status !== "ALL" ||
-    value.priority !== "ALL" ||
-    value.employeeId !== "ALL" ||
-    value.clientId !== "ALL";
-
-  /* ========================= Render ========================= */
-
-  return (
-    <div
+  const renderFilterRow = ({
+    label,
+    selected,
+    icon: Icon,
+    iconClass,
+    onClick,
+  }: {
+    label: string;
+    selected: boolean;
+    icon: React.ElementType;
+    iconClass: string;
+    onClick: () => void;
+  }) => (
+    <button
+      key={label}
+      type="button"
+      disabled={isDisabled}
+      onClick={onClick}
+      aria-pressed={selected}
       className={`
+        group
+        flex
+        min-h-[34px]
         w-full
-        rounded-2xl
-        border border-slate-200
-        bg-white
-        p-4
-        ${className}
+        items-center
+        gap-2
+        rounded-lg
+        px-2
+        text-left
+        transition-all
+        duration-150
+        disabled:cursor-not-allowed
+        disabled:opacity-50
+        ${
+          selected
+            ? "bg-indigo-50 text-[#2E3192]"
+            : "text-slate-600 hover:bg-slate-50"
+        }
       `}
     >
-      {/* ========================= Header ========================= */}
+      <Hash
+        size={13}
+        strokeWidth={1.8}
+        className="shrink-0 text-slate-400"
+      />
 
-      <div className="mb-4 flex items-center justify-between gap-3">
-        {showLabel && (
-          <div className="flex items-center gap-2">
-           <div
-  className="
-    flex
-    h-8
-    w-8
-    items-center
-    justify-center
-    rounded-lg
-    bg-[#2E3192]/10
-    text-[#2E3192]
-  "
->
-  <SlidersHorizontal size={16} />
-</div>
+      <span
+        className={`
+          flex
+          h-[21px]
+          w-[21px]
+          shrink-0
+          items-center
+          justify-center
+          rounded-md
+          ${iconClass}
+        `}
+      >
+        <Icon size={12} strokeWidth={2} />
+      </span>
 
-            <div>
-              <h3 className="text-sm font-semibold text-slate-800">
-                Filters
-              </h3>
+      <span
+        className={`
+          min-w-0
+          flex-1
+          truncate
+          text-[11px]
+          ${
+            selected
+              ? "font-semibold"
+              : "font-medium"
+          }
+        `}
+      >
+        {label}
+      </span>
 
-              <p className="text-xs text-slate-400">
-                Filter tasks by criteria
-              </p>
-            </div>
-          </div>
-        )}
+      {selected && (
+        <span className="flex h-[19px] w-[19px] shrink-0 items-center justify-center rounded-full bg-white text-[#2E3192] shadow-sm">
+          <Check size={11} strokeWidth={2.7} />
+        </span>
+      )}
+    </button>
+  );
 
-        {showReset && hasActiveFilters && (
-          <button
-            type="button"
-            onClick={handleReset}
-            disabled={isDisabled}
-            className="
-              inline-flex
-              items-center
-              gap-1.5
-              rounded-lg
-              px-2.5
-              py-1.5
-              text-xs
-              font-medium
-              text-slate-500
-              transition
-              hover:bg-[#2E3192]/10
-hover:text-[#2E3192]
-              disabled:cursor-not-allowed
-              disabled:opacity-50
-            "
-          >
-            <RotateCcw size={13} />
+  /* =========================================================
+     COLLAPSIBLE SECTION
+  ========================================================= */
 
-            Reset
-          </button>
-        )}
-      </div>
+  const renderSectionHeader = (
+    label: string,
+    isOpen: boolean,
+    onToggle: () => void
+  ) => (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="
+        mb-1
+        flex
+        w-full
+        items-center
+        gap-1.5
+        px-1
+        py-1
+        text-[9px]
+        font-semibold
+        uppercase
+        tracking-wide
+        text-slate-400
+        transition-colors
+        hover:text-slate-600
+      "
+    >
+      {isOpen ? (
+        <ChevronDown size={12} />
+      ) : (
+        <ChevronRight size={12} />
+      )}
 
-      {/* ========================= Filters ========================= */}
+      {label}
+    </button>
+  );
 
+  /* =========================================================
+     RENDER
+  ========================================================= */
+
+  return (
+    <section className={`${poppins.className} w-full ${className}`}>
       <div
         className="
-          grid
-          grid-cols-1
-          gap-3
-          sm:grid-cols-2
-          lg:grid-cols-4
+          w-full
+          overflow-hidden
+          rounded-xl
+          border
+          border-slate-200
+          bg-white
+          p-2
+          shadow-[0_2px_10px_rgba(15,23,42,0.035)]
         "
       >
-        {/* ========================= Status ========================= */}
 
-        <FilterSelect
-          label="Status"
-          value={value.status}
-          disabled={isDisabled}
-          onChange={(nextValue) =>
-            handleChange(
-              "status",
-              nextValue
-            )
-          }
-        >
-          <option value="ALL">
-            All Statuses
-          </option>
+{/* FILTER SECTIONS */}
+          <>
 
-          {TASK_STATUS_OPTIONS.map(
-            (option) => (
-              <option
-                key={option.value}
-                value={option.value}
-              >
-                {option.label}
-              </option>
-            )
-          )}
-        </FilterSelect>
+{/* EMPLOYEE */}
 
-        {/* ========================= Priority ========================= */}
+<div className="relative mt-2 border-t border-slate-100 pt-2">
+  {renderSectionHeader(
+    "EMPLOYEE",
+    employeeOpen,
+    () => setEmployeeOpen(!employeeOpen)
+  )}
 
-        <FilterSelect
-          label="Priority"
-          value={value.priority}
-          disabled={isDisabled}
-          onChange={(nextValue) =>
-            handleChange(
-              "priority",
-              nextValue
-            )
-          }
-        >
-          {PRIORITY_OPTIONS.map(
-            (option) => (
-              <option
-                key={option.value}
-                value={option.value}
-              >
-                {option.label}
-              </option>
-            )
-          )}
-        </FilterSelect>
+  {employeeOpen && (
+    <div className="relative px-1 pb-1">
+      <button
+        type="button"
+        onClick={() => {
+          setEmployeeDropdownOpen((prev) => !prev);
+          setClientDropdownOpen(false);
+        }}
+        disabled={isDisabled}
+        aria-expanded={employeeDropdownOpen}
+        className="
+          flex
+          min-h-9
+          w-full
+          items-center
+          justify-between
+          gap-2
+          rounded-xl
+          border
+          border-slate-200
+          bg-white
+          px-3
+          py-2
+          text-[11px]
+          font-semibold
+          text-slate-600
+          shadow-sm
+          transition-all
+          duration-200
+          hover:border-indigo-200
+          hover:bg-indigo-50/40
+          hover:text-[#2E3192]
+          disabled:cursor-not-allowed
+          disabled:opacity-50
+        "
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <Users size={14} className="shrink-0 text-[#2E3192]" />
 
-        {/* ========================= Employee ========================= */}
+          <span className="truncate">
+            {value.employeeId === "ALL"
+              ? "All Employees"
+              : employees.find(
+                  (employee) => employee.id === value.employeeId
+                )?.name || "Select Employee"}
+          </span>
+        </span>
 
-        <FilterSelect
-          label="Employee"
-          value={String(
-            value.employeeId
-          )}
-          disabled={isDisabled}
-          onChange={(nextValue) =>
-            handleChange(
-              "employeeId",
-              nextValue
-            )
-          }
-        >
-          <option value="ALL">
-            All Employees
-          </option>
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-slate-400 transition-transform ${
+            employeeDropdownOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
 
-          {employees.map(
-            (employee) => (
-              <option
-                key={employee.id}
-                value={employee.id}
-              >
-                {employee.name}
-              </option>
-            )
-          )}
-        </FilterSelect>
-
-        {/* ========================= Client ========================= */}
-
-        <FilterSelect
-          label="Client"
-          value={String(
-            value.clientId
-          )}
-          disabled={isDisabled}
-          onChange={(nextValue) =>
-            handleChange(
-              "clientId",
-              nextValue
-            )
-          }
-        >
-          <option value="ALL">
-            All Clients
-          </option>
-
-          {clients.map(
-            (client) => (
-              <option
-                key={client.id}
-                value={client.id}
-              >
-                {client.name}
-              </option>
-            )
-          )}
-        </FilterSelect>
-      </div>
-
-      {/* ========================= Loading ========================= */}
-
-      {loading && (
-        <div className="mt-3 flex items-center gap-2 text-xs text-slate-400">
-          <div
-            className="
-              h-3.5
-              w-3.5
-              animate-spin
-              rounded-full
-              border-2
-              border-slate-200
-              border-t-[#2E3192]
-            "
+      {employeeDropdownOpen && (
+        <div className="
+          absolute
+          left-1
+          right-1
+          top-full
+          z-40
+          mt-2
+          max-h-52
+          overflow-y-auto
+          rounded-xl
+          border
+          border-slate-200
+          bg-white
+          p-1.5
+          shadow-[0_8px_25px_rgba(46,49,146,0.12)]
+        ">
+          <FilterOption
+            active={value.employeeId === "ALL"}
+            label="All Employees"
+            onClick={() => {
+              handleChange("employeeId", "ALL");
+              setEmployeeDropdownOpen(false);
+            }}
           />
 
-          Applying filters...
+          {employees.map((employee) => (
+            <FilterOption
+              key={employee.id}
+              active={value.employeeId === employee.id}
+              label={employee.name}
+              onClick={() => {
+                handleChange("employeeId", String(employee.id));
+                setEmployeeDropdownOpen(false);
+              }}
+            />
+          ))}
         </div>
       )}
     </div>
+  )}
+</div>
+
+{/* CLIENT */}
+
+<div className="relative mt-2 border-t border-slate-100 pt-2">
+  {renderSectionHeader(
+    "CLIENT",
+    clientOpen,
+    () => setClientOpen(!clientOpen)
+  )}
+
+  {clientOpen && (
+    <div className="relative px-1 pb-1">
+      <button
+        type="button"
+        onClick={() => {
+          setClientDropdownOpen((prev) => !prev);
+          setEmployeeDropdownOpen(false);
+        }}
+        disabled={isDisabled}
+        aria-expanded={clientDropdownOpen}
+        className="
+          flex
+          min-h-9
+          w-full
+          items-center
+          justify-between
+          gap-2
+          rounded-xl
+          border
+          border-slate-200
+          bg-white
+          px-3
+          py-2
+          text-[11px]
+          font-semibold
+          text-slate-600
+          shadow-sm
+          transition-all
+          duration-200
+          hover:border-indigo-200
+          hover:bg-indigo-50/40
+          hover:text-[#2E3192]
+          disabled:cursor-not-allowed
+          disabled:opacity-50
+        "
+      >
+        <span className="flex min-w-0 items-center gap-2">
+          <Users size={14} className="shrink-0 text-[#2E3192]" />
+
+          <span className="truncate">
+            {value.clientId === "ALL"
+              ? "All Clients"
+              : clients.find(
+                  (client) => client.id === value.clientId
+                )?.name || "Select Client"}
+          </span>
+        </span>
+
+        <ChevronDown
+          size={14}
+          className={`shrink-0 text-slate-400 transition-transform ${
+            clientDropdownOpen ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      {clientDropdownOpen && (
+        <div className="
+          absolute
+          left-1
+          right-1
+          top-full
+          z-40
+          mt-2
+          max-h-52
+          overflow-y-auto
+          rounded-xl
+          border
+          border-slate-200
+          bg-white
+          p-1.5
+          shadow-[0_8px_25px_rgba(46,49,146,0.12)]
+        ">
+          <FilterOption
+            active={value.clientId === "ALL"}
+            label="All Clients"
+            onClick={() => {
+              handleChange("clientId", "ALL");
+              setClientDropdownOpen(false);
+            }}
+          />
+
+          {clients.map((client) => (
+            <FilterOption
+              key={client.id}
+              active={value.clientId === client.id}
+              label={client.name}
+              onClick={() => {
+                handleChange("clientId", String(client.id));
+                setClientDropdownOpen(false);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )}
+</div>
+
+            {/* STATUS */}
+
+            <div className="border-t border-slate-100 pt-2">
+              {renderSectionHeader(
+                "STATUS",
+                statusOpen,
+                () => setStatusOpen(!statusOpen)
+              )}
+
+              {statusOpen && (
+                <div className="space-y-0.5">
+                  {renderFilterRow({
+                    label: "All Statuses",
+                    selected: value.status === "ALL",
+                    icon: ListTodo,
+                    iconClass: "bg-slate-100 text-slate-500",
+                    onClick: () =>
+                      handleChange("status", "ALL"),
+                  })}
+
+                  {TASK_STATUS_OPTIONS.map((option) => (
+                    <div key={option.value}>
+                      {renderFilterRow({
+                        label: option.label,
+                        selected: value.status === option.value,
+                        icon:
+                          option.value === "COMPLETED"
+                            ? CheckCircle2
+                            : option.value === "OVERDUE"
+                              ? AlertCircle
+                              : option.value === "IN_PROGRESS"
+                                ? Clock3
+                                : option.value === "IN_REVIEW"
+                                  ? Eye
+                                  : Circle,
+                        iconClass:
+                          option.value === "COMPLETED"
+                            ? "bg-emerald-50 text-emerald-600"
+                            : option.value === "OVERDUE"
+                              ? "bg-rose-50 text-rose-600"
+                              : option.value === "IN_PROGRESS"
+                                ? "bg-blue-50 text-blue-600"
+                                : option.value === "IN_REVIEW"
+                                  ? "bg-amber-50 text-amber-600"
+                                  : "bg-slate-100 text-slate-500",
+                        onClick: () =>
+                          handleChange("status", option.value),
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* PRIORITY */}
+
+            <div className="mt-2 border-t border-slate-100 pt-2">
+              {renderSectionHeader(
+                "PRIORITY",
+                priorityOpen,
+                () => setPriorityOpen(!priorityOpen)
+              )}
+
+              {priorityOpen && (
+                <div className="space-y-0.5">
+                  {PRIORITY_OPTIONS.map((option) => (
+                    <div key={option.value}>
+                      {renderFilterRow({
+                        label: option.label,
+                        selected: value.priority === option.value,
+                        icon: option.icon,
+                        iconClass: option.iconClass,
+                        onClick: () =>
+                          handleChange("priority", option.value),
+                      })}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* RESET */}
+
+            {showReset && hasActiveFilters && (
+              <div className="mt-2 border-t border-slate-100 pt-2">
+                <button
+                  type="button"
+                  onClick={handleReset}
+                  disabled={isDisabled}
+                  className="
+                    flex
+                    h-8
+                    w-full
+                    items-center
+                    justify-center
+                    gap-1.5
+                    rounded-lg
+                    text-[10px]
+                    font-semibold
+                    text-slate-500
+                    transition-all
+                    hover:bg-indigo-50
+                    hover:text-[#2E3192]
+                    disabled:cursor-not-allowed
+                    disabled:opacity-50
+                  "
+                >
+                  <RotateCcw size={12} />
+                  Reset Filters
+                </button>
+              </div>
+            )}
+          </>
+
+        {/* LOADING */}
+
+        {loading && (
+          <div className="mt-2 flex items-center gap-2 border-t border-slate-100 px-1 pt-2 text-[10px] text-slate-400">
+            <div className="h-3 w-3 animate-spin rounded-full border-2 border-slate-200 border-t-[#2E3192]" />
+            Applying filters...
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
-/* ========================= Filter Select ========================= */
 
-interface FilterSelectProps {
+/* =========================================================
+   FILTER OPTION
+========================================================= */
+
+interface FilterOptionProps {
+  active: boolean;
   label: string;
-  value: string;
-  disabled?: boolean;
-  onChange: (
-    value: string
-  ) => void;
-  children: React.ReactNode;
+  onClick: () => void;
 }
 
-function FilterSelect({
+function FilterOption({
+  active,
   label,
-  value,
-  disabled = false,
-  onChange,
-  children,
-}: FilterSelectProps) {
+  onClick,
+}: FilterOptionProps) {
   return (
-    <div className="space-y-1.5">
-      <label className="block text-xs font-medium text-slate-500">
-        {label}
-      </label>
-
-      <select
-        value={value}
-        onChange={(event) =>
-          onChange(
-            event.target.value
-          )
+    <button
+      type="button"
+      onClick={onClick}
+      className={`
+        flex
+        min-h-9
+        w-full
+        items-center
+        justify-between
+        gap-2
+        rounded-lg
+        px-3
+        py-2
+        text-left
+        text-[11px]
+        transition-all
+        duration-200
+        ${
+          active
+            ? "bg-indigo-50 font-semibold text-[#2E3192]"
+            : "font-medium text-slate-600 hover:bg-indigo-50/70 hover:text-[#2E3192]"
         }
-        disabled={disabled}
-        className="
-          w-full
-          rounded-xl
-          border border-slate-200
-          bg-white
-          px-3
-          py-2.5
-          text-sm
-          text-slate-700
-          outline-none
-          transition
-          focus:border-[#2E3192]
-focus:ring-2
-focus:ring-[#2E3192]/10
-          disabled:cursor-not-allowed
-          disabled:bg-slate-50
-          disabled:text-slate-400
-        "
-      >
-        {children}
-      </select>
-    </div>
+      `}
+    >
+      <span className="min-w-0 flex-1 truncate">
+        {label}
+      </span>
+
+      {active && (
+        <CheckCircle2
+          size={14}
+          strokeWidth={2.5}
+          className="shrink-0 text-[#2E3192]"
+        />
+      )}
+    </button>
   );
 }

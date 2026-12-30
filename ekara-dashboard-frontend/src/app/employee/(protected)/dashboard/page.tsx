@@ -1,6 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+
+import {
+  RefreshCw,
+  LayoutDashboard,
+  CalendarDays,
+} from "lucide-react";
+
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
 
 import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
@@ -16,6 +29,7 @@ import useDashboard from "@/src/hooks/employee/useDashboard";
 import {
   EmployeeDashboardData,
 } from "@/src/types/employee/dashboard.types";
+
 import WelcomePopup from "@/src/components/common/WelcomePopup";
 import useWelcome from "@/src/hooks/common/useWelcome";
 
@@ -24,24 +38,96 @@ import {
 } from "@/src/types/common/welcome.types";
 
 /* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut",
+    },
+  },
+};
+
+/* =========================================================
    PAGE
 ========================================================= */
 
 export default function EmployeeDashboardPage() {
+  /* =======================================================
+     DASHBOARD HOOK
+  ======================================================= */
+
   const {
     getDashboard,
     isLoading,
   } = useDashboard();
 
+  /* =======================================================
+     WELCOME HOOK
+  ======================================================= */
+
   const {
-  getWelcomeData,
-} = useWelcome();
+    getWelcomeData,
+  } = useWelcome();
+
+  /* =======================================================
+     STATE
+  ======================================================= */
 
   const [dashboardData, setDashboardData] =
     useState<EmployeeDashboardData | null>(null);
 
-    const [welcomeData, setWelcomeData] =
-  useState<WelcomeData | null>(null);
+  const [welcomeData, setWelcomeData] =
+    useState<WelcomeData | null>(null);
 
   /* =======================================================
      FETCH DASHBOARD
@@ -60,34 +146,63 @@ export default function EmployeeDashboardPage() {
   }, [getDashboard]);
 
   /* =======================================================
-     INITIAL LOAD
+     INITIAL FETCH
   ======================================================= */
 
   useEffect(() => {
-    fetchDashboard();
+    void fetchDashboard();
   }, [fetchDashboard]);
 
   /* =======================================================
-   FETCH WELCOME DATA
-======================================================= */
+     FETCH WELCOME DATA
+  ======================================================= */
 
-useEffect(() => {
-  let isMounted = true;
+  useEffect(() => {
+    let isMounted = true;
 
-  const fetchWelcome = async () => {
-    const data = await getWelcomeData("EMPLOYEE");
+    const fetchWelcome = async () => {
+      const data = await getWelcomeData("EMPLOYEE");
 
-    if (isMounted && data?.show) {
-      setWelcomeData(data);
-    }
-  };
+      if (isMounted && data?.show) {
+        setWelcomeData(data);
+      }
+    };
 
-  void fetchWelcome();
+    void fetchWelcome();
 
-  return () => {
-    isMounted = false;
-  };
-}, [getWelcomeData]);
+    return () => {
+      isMounted = false;
+    };
+  }, [getWelcomeData]);
+
+  /* =======================================================
+     REFRESH
+  ======================================================= */
+
+  const handleRefresh = useCallback(async () => {
+    await fetchDashboard();
+  }, [fetchDashboard]);
+
+  /* =======================================================
+     LOADING STATE
+  ======================================================= */
+
+  const showInitialSkeleton = isLoading && !dashboardData;
+
+  /* =======================================================
+     TODAY DATE
+  ======================================================= */
+
+  const todayDate = dashboardData?.meta?.today
+    ? new Date(dashboardData.meta.today).toLocaleDateString(
+        "en-IN",
+        {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+        }
+      )
+    : null;
 
   /* =======================================================
      RENDER
@@ -95,7 +210,9 @@ useEffect(() => {
 
   return (
     <ProtectedRoute allowedRoles={["EMPLOYEE"]}>
-      <div className="min-h-screen bg-slate-50">
+      <div
+        className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
+      >
         {/* =================================================
             NAVBAR
         ================================================= */}
@@ -114,78 +231,161 @@ useEffect(() => {
         )}
 
         {/* =================================================
-            MAIN CONTENT
+            MAIN PAGE
         ================================================= */}
 
-        <main className="mx-auto w-full max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
-          {isLoading && !dashboardData ? (
-            <EmployeeDashboardSkeleton />
-          ) : (
-            <div className="w-full space-y-6">
-              {/* ===========================================
-                  DASHBOARD HEADER
-              =========================================== */}
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
-              <section className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+          {/* =================================================
+              HEADER
+          ================================================= */}
+
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
+          >
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+              {/* TITLE */}
+
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <LayoutDashboard
+                    size={21}
+                    strokeWidth={1.8}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                     Employee Dashboard
                   </h1>
 
-                  <p className="mt-1 text-sm text-slate-500">
-                    Track your assigned tasks, deadlines, and progress.
+                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                    Track your assigned tasks, deadlines and progress.
                   </p>
                 </div>
-
-                {dashboardData?.meta?.today && (
-                  <div className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 shadow-sm">
-                    {new Date(
-                      dashboardData.meta.today
-                    ).toLocaleDateString("en-IN", {
-                      day: "2-digit",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </div>
-                )}
-              </section>
-
-              {/* ===========================================
-                  STATS
-              =========================================== */}
-
-              <EmployeeDashboardStats
-                summary={dashboardData?.summary || null}
-                isLoading={isLoading}
-              />
-
-              {/* ===========================================
-                  RECENT AND UPCOMING TASKS
-              =========================================== */}
-
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <EmployeeDashboardRecentTasks
-                  tasks={dashboardData?.recentTasks || []}
-                  isLoading={isLoading}
-                />
-
-                <EmployeeDashboardUpcomingTasks
-                  tasks={dashboardData?.upcomingDeadlines || []}
-                  isLoading={isLoading}
-                />
               </div>
 
-              {/* ===========================================
-                  OVERDUE TASKS
-              =========================================== */}
+              {/* DATE + REFRESH */}
 
-              <EmployeeDashboardOverdueTasks
-                tasks={dashboardData?.overdueTasks || []}
-                isLoading={isLoading}
-              />
+              <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
+
+                {todayDate && (
+                  <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-sm sm:text-sm">
+                    <CalendarDays
+                      size={15}
+                      className="text-[#2E3192]"
+                      strokeWidth={1.8}
+                    />
+
+                    <span>{todayDate}</span>
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleRefresh();
+                  }}
+                  disabled={isLoading}
+                  className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+                >
+                  <RefreshCw
+                    size={15}
+                    strokeWidth={2}
+                    className={isLoading ? "animate-spin" : ""}
+                  />
+
+                  <span>
+                    {isLoading ? "Refreshing..." : "Refresh"}
+                  </span>
+                </button>
+              </div>
             </div>
-          )}
-        </main>
+          </motion.header>
+
+          {/* =================================================
+              DASHBOARD CONTENT
+          ================================================= */}
+
+          <main className="w-full min-w-0 px-4 pb-8 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pt-7">
+
+            {showInitialSkeleton ? (
+              <EmployeeDashboardSkeleton />
+            ) : (
+              <motion.div
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
+                className="w-full space-y-5 lg:space-y-6"
+              >
+
+                {/* ===========================================
+                    STATS
+                =========================================== */}
+
+                <motion.div variants={itemVariants}>
+                  <EmployeeDashboardStats
+                    summary={dashboardData?.summary || null}
+                    isLoading={isLoading}
+                  />
+                </motion.div>
+
+                {/* ===========================================
+                    RECENT + UPCOMING TASKS
+                =========================================== */}
+
+                <motion.section
+                  variants={itemVariants}
+                  className="grid w-full grid-cols-1 items-stretch gap-5 xl:grid-cols-2 xl:gap-6"
+                >
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{
+                      duration: 0.25,
+                      ease: "easeOut",
+                    }}
+                    className="min-w-0"
+                  >
+                    <EmployeeDashboardRecentTasks
+                      tasks={dashboardData?.recentTasks || []}
+                      isLoading={isLoading}
+                    />
+                  </motion.div>
+
+                  <motion.div
+                    whileHover={{ y: -2 }}
+                    transition={{
+                      duration: 0.25,
+                      ease: "easeOut",
+                    }}
+                    className="min-w-0"
+                  >
+                    <EmployeeDashboardUpcomingTasks
+                      tasks={dashboardData?.upcomingDeadlines || []}
+                      isLoading={isLoading}
+                    />
+                  </motion.div>
+                </motion.section>
+
+                {/* ===========================================
+                    OVERDUE TASKS
+                =========================================== */}
+
+                <motion.div variants={itemVariants}>
+                  <EmployeeDashboardOverdueTasks
+                    tasks={dashboardData?.overdueTasks || []}
+                    isLoading={isLoading}
+                  />
+                </motion.div>
+
+              </motion.div>
+            )}
+          </main>
+        </div>
       </div>
     </ProtectedRoute>
   );

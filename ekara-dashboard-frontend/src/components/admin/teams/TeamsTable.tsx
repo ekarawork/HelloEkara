@@ -2,9 +2,10 @@
 "use client";
 
 import { useMemo, useState, useEffect } from "react";
+import { Poppins } from "next/font/google";
 
 import {
-  Ellipsis,
+  EllipsisVertical,
   UsersRound,
   Pencil,
   Trash2,
@@ -16,6 +17,8 @@ import {
   Check,
   UserRound,
   Loader2,
+  Users,
+  FileText,
 } from "lucide-react";
 
 import useEmployee from "@/src/hooks/admin/useEmployee";
@@ -26,7 +29,15 @@ import type { Team, TeamStatus } from "@/src/types/admin/team.types";
 
 import TeamStatusBadge from "./TeamStatusBadge";
 
-/* ========================= Props ========================= */
+/* ========================= FONT ========================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* ========================= PROPS ========================= */
 
 interface TeamsTableProps {
   teams: Team[];
@@ -36,7 +47,7 @@ interface TeamsTableProps {
   onMembersAdded?: () => void | Promise<void>;
 }
 
-/* ========================= Component ========================= */
+/* ========================= COMPONENT ========================= */
 
 export default function TeamsTable({
   teams,
@@ -48,7 +59,7 @@ export default function TeamsTable({
   const [openMenu, setOpenMenu] = useState<string | number | null>(null);
   const [selectedTeam, setSelectedTeam] = useState<Team | null>(null);
 
-  /* ========================= Team Initials ========================= */
+  /* ========================= TEAM INITIALS ========================= */
 
   const getInitials = (name: string): string => {
     const words = name.trim().split(/\s+/).filter(Boolean);
@@ -60,7 +71,7 @@ export default function TeamsTable({
     return name.slice(0, 2).toUpperCase();
   };
 
-  /* ========================= Member Count ========================= */
+  /* ========================= MEMBER COUNT ========================= */
 
   const getMemberCount = (team: Team): number => {
     return (
@@ -71,7 +82,7 @@ export default function TeamsTable({
     );
   };
 
-  /* ========================= Created Date ========================= */
+  /* ========================= CREATED DATE ========================= */
 
   const getCreatedDate = (team: Team): string => {
     if (!team.createdAt) {
@@ -91,13 +102,13 @@ export default function TeamsTable({
     });
   };
 
-  /* ========================= Toggle Action Menu ========================= */
+  /* ========================= MENU TOGGLE ========================= */
 
   const handleMenuToggle = (teamId: string | number) => {
     setOpenMenu((current) => (current === teamId ? null : teamId));
   };
 
-  /* ========================= Action Handler ========================= */
+  /* ========================= ACTION HANDLER ========================= */
 
   const handleAction = (
     callback: ((team: Team) => void) | undefined,
@@ -107,7 +118,7 @@ export default function TeamsTable({
     callback?.(team);
   };
 
-  /* ========================= Status Handler ========================= */
+  /* ========================= STATUS HANDLER ========================= */
 
   const handleStatusChange = (team: Team) => {
     const newStatus: TeamStatus =
@@ -117,7 +128,7 @@ export default function TeamsTable({
     onStatusChange?.(team, newStatus);
   };
 
-  /* ========================= Add Members Handler ========================= */
+  /* ========================= ADD MEMBERS HANDLER ========================= */
 
   const handleOpenAddMembers = (team: Team) => {
     setOpenMenu(null);
@@ -133,31 +144,21 @@ export default function TeamsTable({
     await onMembersAdded?.();
   };
 
-  /* ========================= Action Menu ========================= */
+  /* ========================= ACTION MENU ========================= */
 
   const renderActionMenu = (team: Team) => {
-    const teamId = team.uuid || team.id;
     const isActive = team.status === "ACTIVE";
 
-    if (openMenu !== teamId) {
-      return null;
-    }
-
     return (
-      <div className="absolute right-0 top-11 z-30 w-48 overflow-hidden rounded-xl border border-slate-200 bg-white py-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.12)]">
-
-        {/* Edit */}
-
+      <div className="absolute right-0 top-10 z-40 w-48 overflow-hidden rounded-xl border border-[#E7E5ED] bg-white py-1.5 shadow-[0_8px_30px_rgba(15,23,42,0.14)]">
         <button
           type="button"
           onClick={() => handleAction(onEdit, team)}
           className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-medium text-slate-600 transition-colors hover:bg-[#F0F0FF] hover:text-[#2E3192]"
         >
-          <Pencil size={15} strokeWidth={1.8} />
+          <Pencil size={14} strokeWidth={1.8} />
           Edit team
         </button>
-
-        {/* Add Team Members */}
 
         <button
           type="button"
@@ -165,11 +166,9 @@ export default function TeamsTable({
           disabled={!team.uuid}
           className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-medium text-[#2E3192] transition-colors hover:bg-[#F0F0FF] disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <UserPlus size={15} strokeWidth={1.8} />
+          <UserPlus size={14} strokeWidth={1.8} />
           Add team member
         </button>
-
-        {/* Activate / Deactivate */}
 
         <button
           type="button"
@@ -180,292 +179,224 @@ export default function TeamsTable({
               : "text-emerald-600 hover:bg-emerald-50"
           }`}
         >
-          <Power size={15} strokeWidth={1.8} />
+          <Power size={14} strokeWidth={1.8} />
           {isActive ? "Deactivate team" : "Activate team"}
         </button>
 
-        {/* Delete */}
+        <div className="my-1 h-px bg-slate-100" />
 
         <button
           type="button"
           onClick={() => handleAction(onDelete, team)}
           className="flex w-full items-center gap-2.5 px-4 py-2.5 text-left text-xs font-medium text-red-500 transition-colors hover:bg-red-50"
         >
-          <Trash2 size={15} strokeWidth={1.8} />
+          <Trash2 size={14} strokeWidth={1.8} />
           Delete team
         </button>
       </div>
     );
   };
 
-  /* ========================= Render ========================= */
+  /* ========================= RENDER ========================= */
 
   return (
     <>
-      <section className="mt-4 w-full">
-        <div className="overflow-visible rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.03)]">
-
-          {/* ========================= DESKTOP TABLE ========================= */}
-
-          <div className="hidden overflow-visible xl:block">
-            <table className="w-full min-w-[950px] border-collapse">
-              <thead>
-                <tr className="border-b border-slate-100">
-                  <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    Team
-                  </th>
-
-                  <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    Description
-                  </th>
-
-                  <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    Members
-                  </th>
-
-                  <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    Status
-                  </th>
-
-                  <th className="px-5 py-4 text-left text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                    Created Date
-                  </th>
-
-                  <th className="w-16 px-5 py-4" />
-                </tr>
-              </thead>
-
-              <tbody>
-                {teams.map((team) => {
-                  const teamId = team.uuid || team.id;
-                  const memberCount = getMemberCount(team);
-
-                  return (
-                    <tr
-                      key={teamId}
-                      className="border-b border-slate-100 last:border-b-0 transition-colors hover:bg-slate-50/50"
-                    >
-                      {/* Team */}
-
-                      <td className="px-5 py-4">
-                        <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F0FF] text-xs font-bold text-[#2E3192]">
-                            {getInitials(team.name)}
-                          </div>
-
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-slate-900">
-                              {team.name}
-                            </p>
-
-                            <p className="mt-0.5 text-[11px] text-slate-400">
-                              Team
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-
-                      {/* Description */}
-
-                      <td className="px-5 py-4">
-                        <p className="max-w-[250px] truncate text-xs text-slate-600">
-                          {team.description || "No description added"}
-                        </p>
-                      </td>
-
-                      {/* Members */}
-
-                      <td className="px-5 py-4">
-                        <div className="inline-flex items-center gap-2 rounded-lg bg-slate-50 px-3 py-2">
-                          <UsersRound
-                            size={15}
-                            strokeWidth={1.8}
-                            className="text-[#2E3192]"
-                          />
-
-                          <span className="text-xs font-semibold text-slate-700">
-                            {memberCount}
-                          </span>
-
-                          <span className="text-[11px] text-slate-400">
-                            {memberCount === 1 ? "Member" : "Members"}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Status */}
-
-                      <td className="px-5 py-4">
-                        <TeamStatusBadge status={team.status} />
-                      </td>
-
-                      {/* Created Date */}
-
-                      <td className="px-5 py-4">
-                        <span className="text-xs text-slate-600">
-                          {getCreatedDate(team)}
-                        </span>
-                      </td>
-
-                      {/* Actions */}
-
-                      <td className="relative px-5 py-4">
-                        <div className="flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => handleMenuToggle(teamId)}
-                            className={`flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-all duration-200 ${
-                              openMenu === teamId
-                                ? "bg-[#F0F0FF] text-[#2E3192]"
-                                : "hover:bg-slate-100 hover:text-slate-700"
-                            }`}
-                            aria-label={`Actions for ${team.name}`}
-                            aria-expanded={openMenu === teamId}
-                          >
-                            <Ellipsis size={18} strokeWidth={1.8} />
-                          </button>
-
-                          {renderActionMenu(team)}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          {/* ========================= TABLET / MOBILE CARDS ========================= */}
-
-          <div className="divide-y divide-slate-100 xl:hidden">
+      <section className={`${poppins.className} relative mt-3 w-full`}>
+        {teams.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 px-0 pb-4 pt-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {teams.map((team) => {
               const teamId = team.uuid || team.id;
               const memberCount = getMemberCount(team);
+              const isMenuOpen = openMenu === teamId;
+              const isActive = team.status === "ACTIVE";
 
               return (
-                <div key={teamId} className="relative p-4 sm:p-5">
+                <article
+                  key={teamId}
+                  className={`relative flex min-w-0 flex-col rounded-[20px] border border-[#E7E5ED] bg-white p-4 shadow-[0_4px_16px_rgba(15,23,42,0.06)] transition-all duration-200 ${
+                    isMenuOpen
+                      ? "z-30"
+                      : "z-0 hover:-translate-y-1 hover:shadow-[0_8px_24px_rgba(15,23,42,0.10)]"
+                  }`}
+                >
+                  {/* ================= ACTION MENU ================= */}
 
-                  {/* Top */}
+                  <div className="absolute right-3 top-3 z-20">
+                    <button
+                      type="button"
+                      onClick={() => handleMenuToggle(teamId)}
+                      aria-label={`Actions for ${team.name}`}
+                      aria-expanded={isMenuOpen}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg transition-colors ${
+                        isMenuOpen
+                          ? "bg-[#F0F0FF] text-[#2E3192]"
+                          : "text-[#777985] hover:bg-[#F0F0FF] hover:text-[#2E3192]"
+                      }`}
+                    >
+                      <EllipsisVertical size={19} strokeWidth={2} />
+                    </button>
 
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F0FF] text-xs font-bold text-[#2E3192]">
-                        {getInitials(team.name)}
-                      </div>
+                    {isMenuOpen && renderActionMenu(team)}
+                  </div>
 
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold text-slate-900">
-                          {team.name}
+                  {/* ================= TEAM PROFILE ================= */}
+
+                  <div className="flex flex-col items-center pt-3 text-center">
+                    <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-full border-4 border-[#F0F0FF] bg-[#E7E6FF] text-xl font-bold text-[#2E3192]">
+                      {getInitials(team.name)}
+                    </div>
+
+                    <h3
+                      title={team.name}
+                      className="mt-3 w-full break-words text-[15px] font-semibold leading-6 text-[#24242E]"
+                    >
+                      {team.name}
+                    </h3>
+
+                    <p className="mt-0.5 text-[11px] font-medium text-[#777985]">
+                      Team
+                    </p>
+
+                    <div className="mt-2">
+                      <TeamStatusBadge status={team.status} />
+                    </div>
+                  </div>
+
+                  {/* ================= DESCRIPTION ================= */}
+
+                  <div className="mt-5 min-h-[65px] rounded-xl bg-[#F5F5F7] px-3 py-3">
+                    <div className="flex items-start gap-2.5">
+                      <FileText
+                        size={15}
+                        strokeWidth={1.8}
+                        className="mt-0.5 shrink-0 text-[#777985]"
+                      />
+
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-[#92929C]">
+                          Description
                         </p>
 
-                        <p className="mt-1 truncate text-xs text-slate-400">
+                        <p
+                          title={team.description || ""}
+                          className="mt-1 line-clamp-2 break-words text-[11px] font-medium leading-5 text-[#52525E]"
+                        >
                           {team.description || "No description added"}
                         </p>
                       </div>
                     </div>
-
-                    {/* Mobile Actions */}
-
-                    <div className="relative shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => handleMenuToggle(teamId)}
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition-all duration-200 ${
-                          openMenu === teamId
-                            ? "bg-[#F0F0FF] text-[#2E3192]"
-                            : "hover:bg-slate-100 hover:text-slate-700"
-                        }`}
-                        aria-label={`Actions for ${team.name}`}
-                        aria-expanded={openMenu === teamId}
-                      >
-                        <Ellipsis size={18} strokeWidth={1.8} />
-                      </button>
-
-                      {renderActionMenu(team)}
-                    </div>
                   </div>
 
-                  {/* Details */}
+                  {/* ================= TEAM DETAILS ================= */}
 
-                  <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
-
+                  <div className="mt-2 flex flex-1 flex-col rounded-xl bg-[#F0F0FF] px-3 py-3">
                     {/* Members */}
 
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                        Members
-                      </p>
+                    <div className="flex items-center gap-2.5">
+                      <UsersRound
+                        size={15}
+                        strokeWidth={1.8}
+                        className="shrink-0 text-[#6260A5]"
+                      />
 
-                      <div className="mt-2 flex items-center gap-2">
-                        <UsersRound size={14} className="text-[#2E3192]" />
-
-                        <span className="text-xs font-semibold text-slate-700">
-                          {memberCount}
+                      <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <span className="text-[10px] font-medium text-[#777599]">
+                          Members
                         </span>
 
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] font-semibold text-[#2E3192]">
+                          {memberCount}{" "}
                           {memberCount === 1 ? "Member" : "Members"}
                         </span>
                       </div>
                     </div>
 
-                    {/* Status */}
+                    <div className="my-3 h-px bg-[#DCDCF0]" />
 
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                        Status
-                      </p>
+                    {/* Team Status */}
 
-                      <div className="mt-2">
-                        <TeamStatusBadge status={team.status} />
+                    <div className="flex items-center gap-2.5">
+                      <Power
+                        size={15}
+                        strokeWidth={1.8}
+                        className="shrink-0 text-[#6260A5]"
+                      />
+
+                      <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <span className="text-[10px] font-medium text-[#777599]">
+                          Status
+                        </span>
+
+                        <span
+                          className={`text-[11px] font-semibold ${
+                            isActive
+                              ? "text-emerald-600"
+                              : "text-rose-500"
+                          }`}
+                        >
+                          {isActive ? "Active" : "Inactive"}
+                        </span>
                       </div>
                     </div>
 
+                    <div className="my-3 h-px bg-[#DCDCF0]" />
+
                     {/* Created Date */}
 
-                    <div>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-slate-400">
-                        Created Date
-                      </p>
+                    <div className="flex items-center gap-2.5">
+                      <CalendarDays
+                        size={15}
+                        strokeWidth={1.8}
+                        className="shrink-0 text-[#6260A5]"
+                      />
 
-                      <div className="mt-2 flex items-center gap-2">
-                        <CalendarDays
-                          size={14}
-                          className="text-slate-400"
-                        />
+                      <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                        <span className="text-[10px] font-medium text-[#777599]">
+                          Created Date
+                        </span>
 
-                        <span className="text-xs text-slate-600">
+                        <span className="text-right text-[11px] font-medium text-[#52525E]">
                           {getCreatedDate(team)}
                         </span>
                       </div>
                     </div>
                   </div>
-                </div>
+
+                  {/* ================= QUICK ACTION ================= */}
+
+                  <button
+                    type="button"
+                    onClick={() => handleOpenAddMembers(team)}
+                    disabled={!team.uuid}
+                    className="mt-3 inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-[#DCDCF0] bg-white text-[11px] font-semibold text-[#2E3192] transition-colors hover:border-[#2E3192] hover:bg-[#F0F0FF] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <UserPlus size={14} />
+                    Add Team Members
+                  </button>
+                </article>
               );
             })}
           </div>
+        ) : (
+          /* ================= EMPTY STATE ================= */
 
-          {/* Empty State */}
-
-          {teams.length === 0 && (
-            <div className="px-5 py-14 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#F0F0FF] text-[#2E3192]">
-                <UsersRound size={22} strokeWidth={1.7} />
-              </div>
-
-              <p className="mt-3 text-sm font-semibold text-slate-700">
-                No teams found
-              </p>
-
-              <p className="mt-1 text-xs text-slate-400">
-                Create a new team to start organizing your employees.
-              </p>
+          <div className="relative rounded-2xl border border-slate-200 bg-white px-5 py-14 text-center shadow-[0_4px_16px_rgba(15,23,42,0.04)]">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F0F0FF]">
+              <UsersRound size={24} className="text-[#2E3192]" />
             </div>
-          )}
-        </div>
+
+            <p className="mt-4 text-sm font-semibold text-slate-700">
+              No teams found
+            </p>
+
+            <p className="mt-1 text-xs text-slate-400">
+              Create a new team to start organizing your employees.
+            </p>
+          </div>
+        )}
       </section>
 
-      {/* ========================= Add Team Member Modal ========================= */}
+      {/* ========================= ADD TEAM MEMBERS MODAL ========================= */}
 
       {selectedTeam && (
         <AddTeamMembersModal
@@ -478,7 +409,7 @@ export default function TeamsTable({
   );
 }
 
-/* ========================= Add Team Members Modal ========================= */
+/* ========================= ADD TEAM MEMBERS MODAL ========================= */
 
 interface AddTeamMembersModalProps {
   team: Team;
@@ -492,7 +423,6 @@ function AddTeamMembersModal({
   onSuccess,
 }: AddTeamMembersModalProps) {
   const { getEmployees } = useEmployee();
-
   const { getTeam, addTeamMembers } = useTeams();
 
   const [employees, setEmployees] = useState<Employee[]>([]);
@@ -504,7 +434,7 @@ function AddTeamMembersModal({
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  /* ========================= Fetch Employees & Team Details ========================= */
+  /* ========================= FETCH EMPLOYEES & TEAM DETAILS ========================= */
 
   useEffect(() => {
     let isMounted = true;
@@ -546,7 +476,7 @@ function AddTeamMembersModal({
     };
   }, [team.uuid, getEmployees, getTeam]);
 
-  /* ========================= Available Employees ========================= */
+  /* ========================= AVAILABLE EMPLOYEES ========================= */
 
   const availableEmployees = useMemo(() => {
     const existingIds = new Set(existingEmployeeIds);
@@ -556,7 +486,7 @@ function AddTeamMembersModal({
     );
   }, [employees, existingEmployeeIds]);
 
-  /* ========================= Filter Employees ========================= */
+  /* ========================= FILTER EMPLOYEES ========================= */
 
   const filteredEmployees = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
@@ -582,7 +512,7 @@ function AddTeamMembersModal({
     });
   }, [availableEmployees, search]);
 
-  /* ========================= Employee Name ========================= */
+  /* ========================= EMPLOYEE NAME ========================= */
 
   const getEmployeeName = (employee: Employee): string => {
     const name =
@@ -593,7 +523,7 @@ function AddTeamMembersModal({
     return name || "Unnamed Employee";
   };
 
-  /* ========================= Toggle Employee ========================= */
+  /* ========================= TOGGLE EMPLOYEE ========================= */
 
   const handleEmployeeToggle = (employeeId: number) => {
     setSelectedEmployeeIds((previous) =>
@@ -603,7 +533,7 @@ function AddTeamMembersModal({
     );
   };
 
-  /* ========================= Select All ========================= */
+  /* ========================= SELECT ALL ========================= */
 
   const handleSelectAll = () => {
     const visibleIds = filteredEmployees.map((employee) => employee.id);
@@ -619,7 +549,7 @@ function AddTeamMembersModal({
     );
   };
 
-  /* ========================= Submit ========================= */
+  /* ========================= SUBMIT ========================= */
 
   const handleSubmit = async () => {
     if (selectedEmployeeIds.length === 0 || isSubmitting) {
@@ -641,40 +571,36 @@ function AddTeamMembersModal({
     }
   };
 
-  /* ========================= Render ========================= */
+  /* ========================= RENDER ========================= */
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/50 px-3 py-4 backdrop-blur-[2px] sm:px-5"
+      className={`${poppins.className} fixed inset-0 z-[120] flex items-center justify-center bg-slate-900/50 px-3 py-4 backdrop-blur-[2px] sm:px-5`}
       onMouseDown={(event) => {
-        if (
-          event.target === event.currentTarget &&
-          !isSubmitting
-        ) {
+        if (event.target === event.currentTarget && !isSubmitting) {
           onClose();
         }
       }}
     >
-      <div className="flex max-h-[calc(100vh-32px)] w-full max-w-[520px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_25px_70px_rgba(15,23,42,0.22)]">
-
+      <div className="flex max-h-[calc(100dvh-32px)] w-full max-w-[520px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_25px_70px_rgba(15,23,42,0.22)]">
         {/* Header */}
 
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
-          <div>
-            <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#F0F0FF] text-[#2E3192]">
-                <UserPlus size={17} />
-              </div>
+        <div className="relative flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
+          <div className="absolute left-0 right-0 top-0 h-1 bg-gradient-to-r from-[#2E3192] via-[#6260D9] to-[#9B8AFB]" />
 
-              <div>
-                <h2 className="text-sm font-bold text-slate-900">
-                  Add Team Members
-                </h2>
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F0F0FF] text-[#2E3192]">
+              <UserPlus size={18} />
+            </div>
 
-                <p className="mt-0.5 text-[10px] text-slate-400">
-                  Add employees to {team.name}
-                </p>
-              </div>
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Add Team Members
+              </h2>
+
+              <p className="mt-0.5 text-[10px] text-slate-400">
+                Add employees to {team.name}
+              </p>
             </div>
           </div>
 
@@ -709,7 +635,7 @@ function AddTeamMembersModal({
           </div>
 
           <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-[10px] text-slate-400">
                 {filteredEmployees.length} available
               </span>
@@ -726,7 +652,7 @@ function AddTeamMembersModal({
                 type="button"
                 onClick={handleSelectAll}
                 disabled={isSubmitting}
-                className="text-[10px] font-semibold text-[#2E3192] hover:text-[#27297f] disabled:opacity-50"
+                className="shrink-0 text-[10px] font-semibold text-[#2E3192] hover:text-[#27297f] disabled:opacity-50"
               >
                 {filteredEmployees.every((employee) =>
                   selectedEmployeeIds.includes(employee.id)
@@ -742,7 +668,6 @@ function AddTeamMembersModal({
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-3 sm:px-6">
           <div className="overflow-hidden rounded-xl border border-slate-200">
-
             {isLoading ? (
               <div className="space-y-4 p-5">
                 {[1, 2, 3, 4].map((item) => (

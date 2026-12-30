@@ -68,7 +68,11 @@ const getEmployeeLeaves = async (
     await axiosInstance.get<GetEmployeeLeaveDashboardResponse>(
       "/employee/leaves",
       {
-        params: query,
+        params: {
+          ...query,
+          page: query.page ?? 1,
+          limit: query.limit ?? 10,
+        },
       }
     );
 

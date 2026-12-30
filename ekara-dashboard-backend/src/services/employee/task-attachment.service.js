@@ -124,6 +124,25 @@ const validateEmployeeId = (employeeId) => {
 };
 
 /**
+ * Validate authenticated user ID.
+ */
+const validateUserId = (userId) => {
+    const normalizedUserId = Number(userId);
+
+    if (
+        !Number.isInteger(normalizedUserId) ||
+        normalizedUserId <= 0
+    ) {
+        throw new ApiError(
+            401,
+            "Authenticated user is required."
+        );
+    }
+
+    return normalizedUserId;
+};
+
+/**
  * Validate task UUID.
  */
 const validateTaskUuid = (taskUuid) => {
@@ -293,28 +312,10 @@ const getPublicIdFromUploadResult = (uploadResult) => {
 /* =========================================================
    Create Attachment
    ========================================================= */
-
-/**
- * Upload attachment to assigned task.
- *
- * Supported:
- * - Direct task attachment
- * - Message attachment
- */
-/* =========================================================
-   Create Attachment
-   ========================================================= */
-
-/**
- * Upload attachment to assigned task.
- *
- * Supported:
- * - Direct task attachment
- * - Message attachment
- */
 const createAttachment = async ({
     taskUuid,
     employeeId,
+    userId,
     messageUuid,
     file,
 } = {}) => {
@@ -322,9 +323,13 @@ const createAttachment = async ({
         taskUuid
     );
 
+    // employees.id: task assignment verification
     const normalizedEmployeeId = validateEmployeeId(
         employeeId
     );
+
+    // users.id: uploader verification and ownership
+    const normalizedUserId = validateUserId(userId);
 
     const normalizedMessageUuid = messageUuid
         ? validateAttachmentUuid(messageUuid)
@@ -346,8 +351,9 @@ const createAttachment = async ({
             }
         );
 
+        // Validate against users.id
         await validateUploader(
-            normalizedEmployeeId,
+            normalizedUserId,
             {
                 transaction,
             }
@@ -379,14 +385,8 @@ const createAttachment = async ({
             file.mimetype
         );
 
-        const folder =
-            `hello_ekara/tasks/${task.id}`;
+        const folder = `hello_ekara/tasks/${task.id}`;
 
-        /*
-         * IMPORTANT:
-         * uploadToCloudinary expects the complete
-         * Multer file object, not file.buffer.
-         */
         cloudinaryUploadResult =
             await uploadToCloudinary(
                 file,
@@ -417,7 +417,10 @@ const createAttachment = async ({
                 {
                     task_id: task.id,
                     message_id: messageId,
-                    uploaded_by: normalizedEmployeeId,
+
+                    // IMPORTANT: users.id, not employees.id
+                    uploaded_by: normalizedUserId,
+
                     file_url: fileUrl,
                     file_name: file.originalname,
                     file_type: file.mimetype,
@@ -446,10 +449,6 @@ const createAttachment = async ({
             await transaction.rollback();
         }
 
-        /*
-         * If DB operation fails after Cloudinary upload,
-         * attempt to delete uploaded Cloudinary asset.
-         */
         if (cloudinaryUploadResult) {
             const publicId =
                 getPublicIdFromUploadResult(
@@ -479,6 +478,7 @@ const createAttachment = async ({
             {
                 taskUuid: normalizedTaskUuid,
                 employeeId: normalizedEmployeeId,
+                userId: normalizedUserId,
                 error: error.message,
             }
         );
@@ -649,14 +649,11 @@ const getAttachment = async (
 /* =========================================================
    Delete Own Attachment
    ========================================================= */
-
-/**
- * Employee can delete only their own uploaded attachment.
- */
 const deleteAttachment = async (
     taskUuid,
     attachmentUuid,
-    employeeId
+    employeeId,
+    userId
 ) => {
     const normalizedTaskUuid = validateTaskUuid(
         taskUuid
@@ -668,6 +665,8 @@ const deleteAttachment = async (
     const normalizedEmployeeId = validateEmployeeId(
         employeeId
     );
+
+    const normalizedUserId = validateUserId(userId);
 
     const task = await getAssignedTask(
         normalizedTaskUuid,
@@ -690,9 +689,10 @@ const deleteAttachment = async (
         );
     }
 
+    // uploaded_by references users.id
     if (
         Number(attachment.uploaded_by) !==
-        normalizedEmployeeId
+        normalizedUserId
     ) {
         throw new ApiError(
             403,
@@ -702,14 +702,9 @@ const deleteAttachment = async (
 
     await employeeTaskAttachmentRepository.deleteOwnAttachment(
         attachment.id,
-        normalizedEmployeeId
+        normalizedUserId
     );
 
-    /*
-     * Cloudinary cleanup should ideally use the stored
-     * public_id field. If your current model does not
-     * contain public_id, add it or derive it from file_url.
-     */
     if (attachment.public_id) {
         try {
             await deleteFromCloudinary(

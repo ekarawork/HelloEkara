@@ -1,4 +1,7 @@
+
 "use client";
+
+import { Poppins } from "next/font/google";
 
 import {
   MessageSquareText,
@@ -8,10 +11,28 @@ import {
   Star,
 } from "lucide-react";
 
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   PROPS
+========================================================= */
+
 interface ClientReviewHeaderProps {
   onRefresh?: () => void;
   isRefreshing?: boolean;
 }
+
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function ClientReviewHeader({
   onRefresh,
@@ -25,63 +46,103 @@ export default function ClientReviewHeader({
     timeZone: "Asia/Kolkata",
   });
 
+  const isRefreshDisabled = isRefreshing || !onRefresh;
+
   return (
-    <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-      {/* Left Section */}
-      <div className="flex items-start gap-3">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#2E3192]/10 text-[#2E3192]">
-          <MessageSquareText size={25} />
-        </div>
+    <section className={`${poppins.className} w-full`}>
+      <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_20px_rgba(15,23,42,0.035)] sm:p-5 lg:flex-row lg:items-center lg:justify-between">
 
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold tracking-tight text-gray-900 sm:text-2xl">
-            Client Monthly Reviews
-          </h1>
+        {/* =====================================================
+            HEADING
+        ===================================================== */}
 
-          <p className="mt-1 text-sm text-gray-500">
-            View and monitor monthly client feedback, ratings and overall
-            satisfaction.
-          </p>
+        <div className="flex min-w-0 items-start gap-3">
 
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-gray-500">
-            <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={14} className="text-[#2E3192]" />
-              {today}
-            </span>
-
-            <span className="text-gray-300">|</span>
-
-            <span className="inline-flex items-center gap-1.5">
-              <Users size={14} className="text-[#2E3192]" />
-              Client Feedback
-            </span>
-
-            <span className="text-gray-300">|</span>
-
-            <span className="inline-flex items-center gap-1.5">
-              <Star size={14} className="text-[#2E3192]" />
-              Monthly Ratings
-            </span>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192]">
+            <MessageSquareText
+              size={22}
+              strokeWidth={1.8}
+            />
           </div>
+
+          <div className="min-w-0">
+
+            <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+              Client Monthly Reviews
+            </h1>
+
+            <p className="mt-1 text-[11px] font-medium leading-5 text-slate-500 sm:text-xs">
+              View and monitor monthly client feedback, ratings and overall
+              satisfaction.
+            </p>
+
+            {/* CLIENT REVIEW INFORMATION */}
+
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px] font-medium text-slate-500 sm:text-[11px]">
+
+              <span className="inline-flex items-center gap-1.5">
+                <Clock3
+                  size={13}
+                  className="shrink-0 text-[#2E3192]"
+                />
+                {today}
+              </span>
+
+              <span className="hidden text-slate-300 sm:inline">
+                |
+              </span>
+
+              <span className="inline-flex items-center gap-1.5">
+                <Users
+                  size={13}
+                  className="shrink-0 text-[#2E3192]"
+                />
+                Client Feedback
+              </span>
+
+              <span className="hidden text-slate-300 sm:inline">
+                |
+              </span>
+
+              <span className="inline-flex items-center gap-1.5">
+                <Star
+                  size={13}
+                  className="shrink-0 text-[#2E3192]"
+                />
+                Monthly Ratings
+              </span>
+
+            </div>
+
+          </div>
+
         </div>
-      </div>
 
-      {/* Right Section */}
-      <div className="flex items-center">
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={isRefreshing || !onRefresh}
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-gray-200 bg-white px-4 text-sm font-medium text-gray-700 shadow-sm transition-all duration-200 hover:border-[#2E3192]/30 hover:bg-[#2E3192]/5 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          <RefreshCw
-            size={16}
-            className={isRefreshing ? "animate-spin" : ""}
-          />
+        {/* =====================================================
+            ACTIONS
+        ===================================================== */}
 
-          {isRefreshing ? "Refreshing..." : "Refresh"}
-        </button>
+        <div className="flex w-full items-center lg:w-auto lg:justify-end">
+
+          {/* REFRESH BUTTON */}
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={isRefreshDisabled}
+            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+          >
+            <RefreshCw
+              size={15}
+              className={isRefreshing ? "animate-spin" : ""}
+            />
+
+            {isRefreshing ? "Refreshing..." : "Refresh"}
+          </button>
+
+        </div>
+
       </div>
-    </div>
+    </section>
   );
 }

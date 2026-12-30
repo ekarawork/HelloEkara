@@ -19,7 +19,12 @@ import { createPortal } from "react-dom";
 import {
   ClientPerformance,
 } from "@/src/types/admin/clientPerformance.types";
+import { Poppins } from "next/font/google";
 
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 /* =========================================================
    PROPS
 ========================================================= */
@@ -210,7 +215,8 @@ export default function DataEntryDailyActionMenu({
 
   const menu = (
     <div
-      className="
+     className={`
+        ${poppins.className}
         fixed
         z-[99999]
         w-[220px]
@@ -227,7 +233,7 @@ export default function DataEntryDailyActionMenu({
         fade-in
         zoom-in-95
         duration-150
-      "
+      `}
       style={{
         top: `${position.top}px`,
         left: `${position.left}px`,

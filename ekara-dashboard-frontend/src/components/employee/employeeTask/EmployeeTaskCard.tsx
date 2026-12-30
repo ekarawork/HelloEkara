@@ -1,6 +1,8 @@
 
 "use client";
 
+import { Poppins } from "next/font/google";
+
 import {
   CalendarDays,
   Clock3,
@@ -19,6 +21,15 @@ import type {
 } from "@/src/types/employee/employeeTask.types";
 
 import EmployeeTaskActionMenu from "./EmployeeTaskActionMenu";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 /* =========================================================
    PROPS
@@ -43,31 +54,37 @@ const STATUS_CONFIG: Record<
   {
     label: string;
     className: string;
+    dot: string;
   }
 > = {
   PENDING: {
     label: "Pending",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/20",
+    className: "bg-amber-50 text-amber-700",
+    dot: "bg-amber-500",
   },
 
   IN_PROGRESS: {
     label: "In Progress",
-    className: "bg-indigo-50 text-indigo-700 ring-indigo-600/20",
+    className: "bg-violet-50 text-violet-700",
+    dot: "bg-violet-500",
   },
 
   COMPLETED: {
     label: "Completed",
-    className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    className: "bg-emerald-50 text-emerald-700",
+    dot: "bg-emerald-500",
   },
 
   OVERDUE: {
     label: "Overdue",
-    className: "bg-red-50 text-red-700 ring-red-600/20",
+    className: "bg-rose-50 text-rose-700",
+    dot: "bg-rose-500",
   },
 
   CANCELLED: {
     label: "Cancelled",
-    className: "bg-gray-100 text-gray-600 ring-gray-500/20",
+    className: "bg-slate-100 text-slate-600",
+    dot: "bg-slate-400",
   },
 };
 
@@ -89,7 +106,7 @@ const PRIORITY_CONFIG: Record<
 
   MEDIUM: {
     label: "Medium",
-    className: "bg-blue-50 text-blue-700",
+    className: "bg-amber-50 text-amber-700",
   },
 
   HIGH: {
@@ -99,7 +116,7 @@ const PRIORITY_CONFIG: Record<
 
   URGENT: {
     label: "Urgent",
-    className: "bg-red-50 text-red-700",
+    className: "bg-rose-50 text-rose-700",
   },
 };
 
@@ -110,17 +127,17 @@ const PRIORITY_CONFIG: Record<
 const OVERDUE_REVIEW_CONFIG = {
   PENDING: {
     label: "Awaiting Admin Review",
-    className: "bg-amber-50 text-amber-700 ring-amber-600/20",
+    className: "bg-amber-50 text-amber-700",
   },
 
   VALID: {
     label: "Reason Approved",
-    className: "bg-emerald-50 text-emerald-700 ring-emerald-600/20",
+    className: "bg-emerald-50 text-emerald-700",
   },
 
   INVALID: {
     label: "Reason Rejected",
-    className: "bg-red-50 text-red-700 ring-red-600/20",
+    className: "bg-rose-50 text-rose-700",
   },
 };
 
@@ -159,32 +176,28 @@ export default function EmployeeTaskCard({
   onDelete,
   onSubmitOverdueReason,
 }: EmployeeTaskCardProps) {
-
   const status =
-    STATUS_CONFIG[task.status] ??
-    STATUS_CONFIG.PENDING;
+    STATUS_CONFIG[task.status] ?? STATUS_CONFIG.PENDING;
 
   const priority =
-    PRIORITY_CONFIG[task.priority] ??
-    PRIORITY_CONFIG.MEDIUM;
+    PRIORITY_CONFIG[task.priority] ?? PRIORITY_CONFIG.MEDIUM;
 
   const isCompleted = task.status === "COMPLETED";
   const isCancelled = task.status === "CANCELLED";
-  const canComplete = !isCompleted && !isCancelled;
   const isOverdue = task.status === "OVERDUE";
 
-const overdueReviewStatus = task.overdue_review_status;
+  const canComplete = !isCompleted && !isCancelled;
 
-const overdueReview =
-  overdueReviewStatus
+  const overdueReviewStatus = task.overdue_review_status;
+
+  const overdueReview = overdueReviewStatus
     ? OVERDUE_REVIEW_CONFIG[overdueReviewStatus]
     : null;
 
-const canSubmitOverdueReason =
-  isOverdue &&
-  !task.overdue_reason &&
-  !overdueReviewStatus;
-
+  const canSubmitOverdueReason =
+    isOverdue &&
+    !task.overdue_reason &&
+    !overdueReviewStatus;
 
   /* =======================================================
      RENDER
@@ -192,207 +205,291 @@ const canSubmitOverdueReason =
 
   return (
     <div
-      className={`group rounded-lg border bg-white p-3.5 shadow-sm transition-all duration-200 hover:border-[#2E3192]/20 hover:shadow-md sm:p-4 ${
-        isCompleted
-          ? "border-emerald-100"
-          : "border-slate-200"
-      }`}
+      className={`
+        ${poppins.className}
+        group relative flex h-full min-w-0 flex-col
+        overflow-visible rounded-xl border bg-white
+        shadow-[0_2px_8px_rgba(15,23,42,0.05)]
+        transition-all duration-200
+        hover:-translate-y-0.5 hover:border-slate-300
+        hover:shadow-[0_8px_20px_rgba(15,23,42,0.08)]
+        ${
+          isCompleted
+            ? "border-emerald-200"
+            : isOverdue
+              ? "border-rose-200"
+              : "border-slate-200"
+        }
+      `}
     >
+      {/* TOP ACCENT */}
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div
+        className={`
+          h-[3px] w-full shrink-0
+          ${
+            task.status === "PENDING"
+              ? "bg-amber-400"
+              : task.status === "IN_PROGRESS"
+                ? "bg-violet-500"
+                : task.status === "COMPLETED"
+                  ? "bg-emerald-500"
+                  : task.status === "OVERDUE"
+                    ? "bg-rose-500"
+                    : "bg-slate-400"
+          }
+        `}
+      />
 
-        {/* ========================= TASK DETAILS ========================= */}
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
 
-        <div className="flex min-w-0 flex-1 gap-2.5">
+        {/* TOP ROW */}
 
-          {/* Complete Button */}
+        <div className="flex items-start justify-between gap-2">
 
-          <button
-            type="button"
-            onClick={() => onComplete(task)}
-            disabled={!canComplete}
-            aria-label={
-              isCompleted
-                ? "Task completed"
-                : "Mark task as completed"
-            }
-            title={
-              isCompleted
-                ? "Completed"
-                : "Mark as completed"
-            }
-            className="mt-0.5 shrink-0 text-slate-400 transition hover:text-emerald-600 disabled:cursor-not-allowed disabled:text-emerald-600"
-          >
-            {isCompleted ? (
-              <CheckCircle2
-                size={19}
-                className="text-emerald-600"
-              />
-            ) : (
-              <Circle
-                size={19}
-                className="transition hover:fill-emerald-50"
-              />
-            )}
-          </button>
+          {/* CATEGORY */}
 
-          {/* Content */}
+          <div className="flex min-w-0 items-center gap-1.5">
+            <Tag
+              size={12}
+              className="shrink-0 text-slate-400"
+            />
 
-          <div className="min-w-0 flex-1">
+            <span className="truncate text-[10px] font-medium text-slate-400">
+              {task.category || "Personal Task"}
+            </span>
+          </div>
 
-            {/* Title */}
+          {/* COMPLETE + ACTION MENU */}
 
-            <h3
-              className={`break-words text-xs font-semibold sm:text-sm ${
+          <div className="flex shrink-0 items-center gap-2">
+
+            <button
+              type="button"
+              onClick={() => onComplete(task)}
+              disabled={!canComplete}
+              aria-label={
                 isCompleted
-                  ? "text-slate-400 line-through"
-                  : "text-slate-800"
-              }`}
+                  ? "Task completed"
+                  : "Mark task as completed"
+              }
+              title={
+                isCompleted
+                  ? "Completed"
+                  : "Mark as completed"
+              }
+              className="
+                rounded-full text-slate-300
+                transition hover:text-emerald-600
+                disabled:cursor-not-allowed
+                disabled:text-emerald-600
+              "
             >
-              {task.title}
-            </h3>
-
-            {/* Description */}
-
-            {task.description && (
-              <p className="mt-1 line-clamp-2 text-[10px] leading-5 text-slate-400 sm:text-[11px]">
-                {task.description}
-              </p>
-            )}
-
-            {/* Badges */}
-
-            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-
-              {/* Status */}
-
-              <span
-                className={`inline-flex items-center rounded-full px-2 py-1 text-[9px] font-semibold ring-1 ring-inset sm:text-[10px] ${status.className}`}
-              >
-                {status.label}
-              </span>
-
-              {/* Priority */}
-
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9px] font-semibold sm:text-[10px] ${priority.className}`}
-              >
-                <Flag size={11} />
-                {priority.label}
-              </span>
-
-              {/* Category */}
-
-              {task.category && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-[9px] font-medium text-slate-600 sm:text-[10px]">
-                  <Tag size={11} />
-                  {task.category}
-                </span>
-              )}
-
-{/* Overdue Review Status */}
-
-{isOverdue && overdueReview && (
-  <span
-    className={`inline-flex items-center rounded-full px-2 py-1 text-[9px] font-semibold ring-1 ring-inset sm:text-[10px] ${overdueReview.className}`}
-  >
-    {overdueReview.label}
-  </span>
-)}
-
-            </div>
-
-            {/* Dates */}
-
-            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[9px] text-slate-400 sm:text-[10px]">
-
-              <div className="flex items-center gap-1.5">
-                <CalendarDays
-                  size={12}
-                  className="shrink-0 text-slate-400"
+              {isCompleted ? (
+                <CheckCircle2
+                  size={19}
+                  className="text-emerald-600"
                 />
+              ) : (
+                <Circle
+                  size={19}
+                  strokeWidth={1.8}
+                />
+              )}
+            </button>
 
-                <span>
-                  Task Date: {formatDate(task.task_date)}
-                </span>
-              </div>
-
-              <div
-                className={`flex items-center gap-1.5 ${
-                  task.status === "OVERDUE"
-                    ? "font-medium text-red-600"
-                    : ""
-                }`}
-              >
-                {task.status === "OVERDUE" ? (
-                  <AlertCircle size={12} />
-                ) : (
-                  <Clock3 size={12} />
-                )}
-
-                <span>
-                  Due: {formatDate(task.due_date)}
-                </span>
-              </div>
-
-            </div>
-{/* Overdue Reason Details */}
-
-{isOverdue && task.overdue_reason && (
-  <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
-
-    <div>
-      <p className="text-[10px] font-bold text-slate-700">
-        Your Submitted Reason
-      </p>
-
-      <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-600 sm:text-[11px]">
-        {task.overdue_reason}
-      </p>
-    </div>
-
-    {task.overdue_admin_remark && (
-      <div className="border-t border-slate-200 pt-2">
-        <p className="text-[10px] font-bold text-slate-700">
-          Admin Remark
-        </p>
-
-        <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-5 text-slate-600 sm:text-[11px]">
-          {task.overdue_admin_remark}
-        </p>
-      </div>
-    )}
-
-  </div>
-)}
+            <EmployeeTaskActionMenu
+              task={task}
+              onStart={onStart}
+              onView={onView}
+              onEdit={onEdit}
+              onDelete={onDelete}
+            />
           </div>
         </div>
 
-        {/* ========================= ACTION MENU ========================= */}
+        {/* TITLE */}
 
-        <div className="relative flex shrink-0 items-center justify-end border-t border-slate-100 pt-2.5 sm:border-0 sm:pt-0">
+        <h3
+          className={`
+            mt-2 line-clamp-2 min-h-[40px]
+            break-words text-[13px] font-semibold
+            leading-5 tracking-[-0.2px]
+            ${
+              isCompleted
+                ? "text-slate-400 line-through"
+                : "text-slate-800"
+            }
+          `}
+        >
+          {task.title}
+        </h3>
 
-{canSubmitOverdueReason && (
-  <button
-    type="button"
-    onClick={() => onSubmitOverdueReason(task)}
-    className="mr-2 inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#2E3192]/[0.07] px-3 text-[10px] font-semibold text-[#2E3192] transition hover:bg-[#2E3192] hover:text-white sm:text-[11px]"
-  >
-    <MessageSquareText size={13} />
-    Submit Reason
-  </button>
-)}
+        {/* DESCRIPTION */}
 
-          <EmployeeTaskActionMenu
-  task={task}
-  onStart={onStart}
-  onView={onView}
-  onEdit={onEdit}
-  onDelete={onDelete}
-/>
-
+        <div className="mt-1 min-h-[42px]">
+          {task.description ? (
+            <p className="line-clamp-2 break-words text-[10px] leading-[19px] text-slate-500">
+              {task.description}
+            </p>
+          ) : (
+            <p className="text-[10px] italic text-slate-300">
+              No description added
+            </p>
+          )}
         </div>
 
+        {/* BADGES */}
+
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
+
+          {/* PRIORITY */}
+
+          <span
+            className={`
+              inline-flex items-center gap-1
+              rounded-full px-2 py-1
+              text-[9px] font-semibold
+              ${priority.className}
+            `}
+          >
+            <Flag size={10} />
+            {priority.label}
+          </span>
+
+          {/* STATUS */}
+
+          <span
+            className={`
+              inline-flex items-center gap-1
+              rounded-full px-2 py-1
+              text-[9px] font-semibold
+              ${status.className}
+            `}
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
+            />
+            {status.label}
+          </span>
+        </div>
+
+        {/* OVERDUE REVIEW */}
+
+        {isOverdue && overdueReview && (
+          <div className="mt-2">
+            <span
+              className={`
+                inline-flex rounded-md px-2 py-1
+                text-[9px] font-medium
+                ${overdueReview.className}
+              `}
+            >
+              {overdueReview.label}
+            </span>
+          </div>
+        )}
+
+        {/* OVERDUE REASON */}
+
+        {isOverdue && task.overdue_reason && (
+          <div className="mt-3 space-y-2 rounded-lg border border-slate-200 bg-slate-50 p-2.5">
+
+            <div>
+              <p className="text-[10px] font-semibold text-slate-700">
+                Your Submitted Reason
+              </p>
+
+              <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-[18px] text-slate-500">
+                {task.overdue_reason}
+              </p>
+            </div>
+
+            {task.overdue_admin_remark && (
+              <div className="border-t border-slate-200 pt-2">
+                <p className="text-[10px] font-semibold text-slate-700">
+                  Admin Remark
+                </p>
+
+                <p className="mt-1 whitespace-pre-wrap break-words text-[10px] leading-[18px] text-slate-500">
+                  {task.overdue_admin_remark}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* SUBMIT REASON */}
+
+        {canSubmitOverdueReason && (
+          <button
+            type="button"
+            onClick={() => onSubmitOverdueReason(task)}
+            className="
+              mt-3 inline-flex w-fit items-center gap-1.5
+              rounded-lg border border-[#2E3192]/15
+              bg-[#2E3192]/[0.05] px-2.5 py-2
+              text-[10px] font-semibold text-[#2E3192]
+              transition hover:bg-[#2E3192]
+              hover:text-white
+            "
+          >
+            <MessageSquareText size={12} />
+            Submit Reason
+          </button>
+        )}
+
+        {/* SPACING */}
+
+        <div className="flex-1" />
+
+        {/* FOOTER */}
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-slate-100 pt-3">
+
+          {/* TASK DATE */}
+
+          <div className="flex min-w-0 items-center gap-1.5 text-[9px] text-slate-400">
+            <CalendarDays
+              size={12}
+              className="shrink-0"
+            />
+
+            <span className="truncate">
+              {formatDate(task.task_date)}
+            </span>
+          </div>
+
+          {/* DUE DATE */}
+
+          <div
+            className={`
+              flex min-w-0 items-center gap-1.5
+              text-[9px] font-medium
+              ${
+                isOverdue
+                  ? "text-rose-600"
+                  : "text-slate-500"
+              }
+            `}
+          >
+            {isOverdue ? (
+              <AlertCircle
+                size={12}
+                className="shrink-0"
+              />
+            ) : (
+              <Clock3
+                size={12}
+                className="shrink-0"
+              />
+            )}
+
+            <span className="truncate">
+              Due {formatDate(task.due_date)}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

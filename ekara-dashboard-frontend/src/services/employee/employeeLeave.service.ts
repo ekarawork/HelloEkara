@@ -48,7 +48,10 @@ const getEmployeeLeaves = async (
     );
   }
 
-  return response.data;
+  return {
+    rows: response.data.rows,
+    pagination: response.data.pagination,
+  };
 };
 
 /* =========================================================

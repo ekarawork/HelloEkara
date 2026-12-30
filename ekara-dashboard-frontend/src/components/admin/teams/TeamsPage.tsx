@@ -7,12 +7,23 @@ import {
   useState,
 } from "react";
 
+import { Poppins } from "next/font/google";
+
 import {
   RotateCcw,
   Trash2,
+  X,
+  UsersRound,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Search,
+  CalendarDays,
+  AlertTriangle,
 } from "lucide-react";
 
 import useTeams from "@/src/hooks/admin/useTeams";
+
 import TeamsHeader from "./TeamsHeader";
 import TeamsTable from "./TeamsTable";
 import TeamForm from "./TeamForm";
@@ -27,7 +38,15 @@ import type {
   UpdateTeamPayload,
 } from "@/src/types/admin/team.types";
 
-/* ========================= Types ========================= */
+/* ========================= FONT ========================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* ========================= TYPES ========================= */
 
 type TeamFormPayload = CreateTeamPayload | UpdateTeamPayload;
 
@@ -40,23 +59,22 @@ type TeamListResult = {
   totalPages?: number;
 };
 
-/* ========================= Component ========================= */
+/* ========================= COMPONENT ========================= */
 
 export default function TeamsPage() {
-const {
-  isLoading,
-  getTeams,
-  createTeam,
-  updateTeam,
-  updateTeamStatus,
-  deleteTeam,
+  const {
+    isLoading,
+    getTeams,
+    createTeam,
+    updateTeam,
+    updateTeamStatus,
+    deleteTeam,
+    getTrashTeams,
+    restoreTeam,
+    forceDeleteTeam,
+  } = useTeams();
 
-  getTrashTeams,
-  restoreTeam,
-  forceDeleteTeam,
-} = useTeams();
-
-  /* ========================= States ========================= */
+  /* ========================= STATES ========================= */
 
   const [teams, setTeams] = useState<Team[]>([]);
 
@@ -76,21 +94,21 @@ const {
   const [teamToDelete, setTeamToDelete] = useState<Team | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
-  /* ========================= Trash ========================= */
+  /* ========================= TRASH STATES ========================= */
 
-const [trashTeams, setTrashTeams] = useState<Team[]>([]);
-const [isTrashOpen, setIsTrashOpen] = useState(false);
-const [isTrashLoading, setIsTrashLoading] = useState(false);
+  const [trashTeams, setTrashTeams] = useState<Team[]>([]);
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
+  const [isTrashLoading, setIsTrashLoading] = useState(false);
 
-/* ========================= Trash Pagination ========================= */
+  /* ========================= TRASH PAGINATION ========================= */
 
-const [trashCurrentPage, setTrashCurrentPage] = useState(1);
-const [trashPageSize] = useState(10);
+  const [trashCurrentPage, setTrashCurrentPage] = useState(1);
+  const [trashPageSize] = useState(10);
 
-const [trashTotalPages, setTrashTotalPages] = useState(1);
-const [trashTotalCount, setTrashTotalCount] = useState(0);
+  const [trashTotalPages, setTrashTotalPages] = useState(1);
+  const [trashTotalCount, setTrashTotalCount] = useState(0);
 
-  /* ========================= Fetch Teams ========================= */
+  /* ========================= FETCH TEAMS ========================= */
 
   const fetchTeams = useCallback(async () => {
     const query: TeamListQuery = {
@@ -115,161 +133,166 @@ const [trashTotalCount, setTrashTotalCount] = useState(0);
     setTotalPages(result.totalPages ?? 1);
   }, [getTeams, page, limit, search, filter]);
 
-  /* ========================= Load Trash Teams ========================= */
+  /* ========================= LOAD TRASH TEAMS ========================= */
 
-const loadTrashTeams = useCallback(
-  async (page: number) => {
-    setIsTrashLoading(true);
+  const loadTrashTeams = useCallback(
+    async (page: number) => {
+      setIsTrashLoading(true);
 
-    try {
-      const data = await getTrashTeams({
-        page,
-        limit: trashPageSize,
-      });
+      try {
+        const data = await getTrashTeams({
+          page,
+          limit: trashPageSize,
+        });
 
-      if (data) {
-        const result = data as TeamListResult;
+        if (data) {
+          const result = data as TeamListResult;
 
-        setTrashTeams(result.rows ?? result.teams ?? []);
-        setTrashTotalPages(result.totalPages ?? 1);
-        setTrashTotalCount(result.count ?? 0);
+          setTrashTeams(result.rows ?? result.teams ?? []);
+          setTrashTotalPages(result.totalPages ?? 1);
+          setTrashTotalCount(result.count ?? 0);
+        }
+      } finally {
+        setIsTrashLoading(false);
       }
-    } finally {
-      setIsTrashLoading(false);
-    }
-  },
-  [getTrashTeams, trashPageSize]
-);
+    },
+    [getTrashTeams, trashPageSize]
+  );
 
-/* ========================= View Trash ========================= */
+  /* ========================= VIEW TRASH ========================= */
 
-const handleViewTrash = useCallback(() => {
-  setTrashCurrentPage(1);
-  setIsTrashOpen(true);
-}, []);
+  const handleViewTrash = useCallback(() => {
+    setTrashCurrentPage(1);
+    setIsTrashOpen(true);
+  }, []);
 
-/* ========================= Trash Load Effect ========================= */
+  /* ========================= TRASH LOAD EFFECT ========================= */
 
-useEffect(() => {
-  if (!isTrashOpen) {
-    return;
-  }
-
-  loadTrashTeams(trashCurrentPage);
-}, [
-  isTrashOpen,
-  trashCurrentPage,
-  loadTrashTeams,
-]);
-
-/* ========================= Restore Team ========================= */
-
-const handleRestoreTeam = useCallback(
-  async (team: Team) => {
-    if (!team.uuid) {
+  useEffect(() => {
+    if (!isTrashOpen) {
       return;
     }
 
-    const restoredTeam = await restoreTeam(team.uuid);
-
-    if (!restoredTeam) {
-      return;
-    }
-
-    await fetchTeams();
-
-    if (
-      trashTeams.length === 1 &&
-      trashCurrentPage > 1
-    ) {
-      setTrashCurrentPage((previous) => previous - 1);
-      return;
-    }
-
-    await loadTrashTeams(trashCurrentPage);
-  },
-  [
-    restoreTeam,
-    fetchTeams,
-    trashTeams.length,
+    loadTrashTeams(trashCurrentPage);
+  }, [
+    isTrashOpen,
     trashCurrentPage,
     loadTrashTeams,
-  ]
-);
+  ]);
 
-/* ========================= Permanent Delete Team ========================= */
+  /* ========================= RESTORE TEAM ========================= */
 
-const handleForceDeleteTeam = useCallback(
-  async (team: Team) => {
-    if (!team.uuid) {
-      return;
-    }
-    const deleted = await forceDeleteTeam(team.uuid);
-    if (!deleted) {
-      return;
-    }
-    if (
-      trashTeams.length === 1 &&
-      trashCurrentPage > 1
-    ) {
-      setTrashCurrentPage((previous) => previous - 1);
-      return;
-    }
-    await loadTrashTeams(trashCurrentPage);
-  },
-  [
-    forceDeleteTeam,
-    trashTeams.length,
-    trashCurrentPage,
-    loadTrashTeams,
-  ]
-);
+  const handleRestoreTeam = useCallback(
+    async (team: Team) => {
+      if (!team.uuid) {
+        return;
+      }
 
-  /* ========================= Load Teams ========================= */
+      const restoredTeam = await restoreTeam(team.uuid);
+
+      if (!restoredTeam) {
+        return;
+      }
+
+      await fetchTeams();
+
+      if (
+        trashTeams.length === 1 &&
+        trashCurrentPage > 1
+      ) {
+        setTrashCurrentPage((previous) => previous - 1);
+        return;
+      }
+
+      await loadTrashTeams(trashCurrentPage);
+    },
+    [
+      restoreTeam,
+      fetchTeams,
+      trashTeams.length,
+      trashCurrentPage,
+      loadTrashTeams,
+    ]
+  );
+
+  /* ========================= PERMANENT DELETE TEAM ========================= */
+
+  const handleForceDeleteTeam = useCallback(
+    async (team: Team) => {
+      if (!team.uuid) {
+        return;
+      }
+
+      const deleted = await forceDeleteTeam(team.uuid);
+
+      if (!deleted) {
+        return;
+      }
+
+      if (
+        trashTeams.length === 1 &&
+        trashCurrentPage > 1
+      ) {
+        setTrashCurrentPage((previous) => previous - 1);
+        return;
+      }
+
+      await loadTrashTeams(trashCurrentPage);
+    },
+    [
+      forceDeleteTeam,
+      trashTeams.length,
+      trashCurrentPage,
+      loadTrashTeams,
+    ]
+  );
+
+  /* ========================= LOAD TEAMS ========================= */
 
   useEffect(() => {
     fetchTeams();
   }, [fetchTeams]);
 
-  /* ========================= Search ========================= */
+  /* ========================= SEARCH ========================= */
 
   const handleSearch = (value: string) => {
     setSearch(value);
     setPage(1);
   };
 
-  /* ========================= Filter ========================= */
+  /* ========================= FILTER ========================= */
 
   const handleFilterChange = (value: string) => {
     setFilter(value);
     setPage(1);
   };
 
-  /* ========================= Add Team ========================= */
+  /* ========================= ADD TEAM ========================= */
 
   const handleAddTeam = () => {
     setSelectedTeam(null);
     setIsFormOpen(true);
   };
 
-  /* ========================= Edit Team ========================= */
+  /* ========================= EDIT TEAM ========================= */
 
   const handleEditTeam = (team: Team) => {
     setSelectedTeam(team);
     setIsFormOpen(true);
   };
 
-  /* ========================= Close Form ========================= */
+  /* ========================= CLOSE FORM ========================= */
 
   const handleCloseForm = () => {
     setIsFormOpen(false);
     setSelectedTeam(null);
   };
 
-  /* ========================= Submit Team Form ========================= */
+  /* ========================= SUBMIT TEAM FORM ========================= */
 
   const handleSubmitTeam = async (payload: TeamFormPayload) => {
     let result: Team | null = null;
+
     if (selectedTeam) {
       result = await updateTeam(
         selectedTeam.uuid,
@@ -278,53 +301,63 @@ const handleForceDeleteTeam = useCallback(
     } else {
       result = await createTeam(payload as CreateTeamPayload);
     }
+
     if (result) {
       handleCloseForm();
       await fetchTeams();
     }
   };
 
-  /* ========================= Update Team Status ========================= */
+  /* ========================= UPDATE TEAM STATUS ========================= */
 
   const handleStatusChange = async (
     team: Team,
     status: TeamStatus
   ) => {
-    const updatedTeam = await updateTeamStatus(team.uuid, { status });
+    const updatedTeam = await updateTeamStatus(
+      team.uuid,
+      { status }
+    );
+
     if (updatedTeam) {
       await fetchTeams();
     }
   };
 
-  /* ========================= Open Delete Modal ========================= */
+  /* ========================= OPEN DELETE MODAL ========================= */
 
   const handleDeleteTeam = (team: Team) => {
     setTeamToDelete(team);
     setIsDeleteModalOpen(true);
   };
 
-  /* ========================= Close Delete Modal ========================= */
+  /* ========================= CLOSE DELETE MODAL ========================= */
 
   const handleCloseDeleteModal = () => {
     if (isDeleting) {
       return;
     }
+
     setIsDeleteModalOpen(false);
     setTeamToDelete(null);
   };
 
-  /* ========================= Confirm Delete ========================= */
+  /* ========================= CONFIRM DELETE ========================= */
 
   const handleConfirmDelete = async () => {
     if (!teamToDelete || isDeleting) {
       return;
     }
+
     setIsDeleting(true);
+
     try {
       const success = await deleteTeam(teamToDelete.uuid);
+
       if (success) {
         setIsDeleteModalOpen(false);
         setTeamToDelete(null);
+
         if (teams.length === 1 && page > 1) {
           setPage((previous) => previous - 1);
         } else {
@@ -336,7 +369,7 @@ const handleForceDeleteTeam = useCallback(
     }
   };
 
-  /* ========================= Pagination ========================= */
+  /* ========================= MAIN PAGINATION ========================= */
 
   const handlePreviousPage = () => {
     setPage((previous) => Math.max(1, previous - 1));
@@ -346,11 +379,19 @@ const handleForceDeleteTeam = useCallback(
     setPage((previous) => Math.min(totalPages, previous + 1));
   };
 
-  /* ========================= Render ========================= */
+  /* ========================= DISPLAY COUNTS ========================= */
+
+  const startCount =
+    totalCount === 0 ? 0 : (page - 1) * limit + 1;
+
+  const endCount = Math.min(page * limit, totalCount);
+
+  /* ========================= RENDER ========================= */
 
   return (
-    <section className="w-full space-y-6">
-      {/* ========================= Header ========================= */}
+    <section className={`${poppins.className} w-full space-y-4`}>
+
+      {/* ========================= HEADER ========================= */}
 
       <TeamsHeader
         search={search}
@@ -361,7 +402,7 @@ const handleForceDeleteTeam = useCallback(
         onViewTrash={handleViewTrash}
       />
 
-      {/* ========================= Team Content ========================= */}
+      {/* ========================= TEAM CONTENT ========================= */}
 
       {isLoading && teams.length === 0 ? (
         <TeamsSkeleton />
@@ -375,56 +416,65 @@ const handleForceDeleteTeam = useCallback(
         />
       )}
 
-      {/* ========================= Pagination ========================= */}
+      {/* ========================= MAIN PAGINATION ========================= */}
 
       {teams.length > 0 && (
-        <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="rounded-2xl border border-[#E7E5ED] bg-white px-4 py-3 shadow-[0_3px_14px_rgba(15,23,42,0.03)] sm:px-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 
-          <p className="text-sm text-slate-500">
-            Showing{" "}
-            <span className="font-semibold text-slate-700">
-              {(page - 1) * limit + 1}
-            </span>
-            {" "}to{" "}
-            <span className="font-semibold text-slate-700">
-              {Math.min(page * limit, totalCount)}
-            </span>
-            {" "}of{" "}
-            <span className="font-semibold text-slate-700">
-              {totalCount}
-            </span>
-            {" "}teams
-          </p>
+            {/* Showing Count */}
 
-          <div className="flex items-center gap-2">
+            <p className="text-[11px] font-medium text-[#777985]">
+              Showing{" "}
+              <span className="font-semibold text-[#2E3192]">
+                {startCount}
+              </span>
+              {" "}to{" "}
+              <span className="font-semibold text-[#2E3192]">
+                {endCount}
+              </span>
+              {" "}of{" "}
+              <span className="font-semibold text-[#2E3192]">
+                {totalCount}
+              </span>
+              {" "}teams
+            </p>
 
-            <button
-              type="button"
-              onClick={handlePreviousPage}
-              disabled={page <= 1 || isLoading}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Previous
-            </button>
+            {/* Pagination Controls */}
 
-            <span className="px-2 text-sm font-medium text-slate-600">
-              {page} / {totalPages}
-            </span>
+            <div className="flex items-center justify-between gap-2 sm:justify-end">
 
-            <button
-              type="button"
-              onClick={handleNextPage}
-              disabled={page >= totalPages || isLoading}
-              className="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Next
-            </button>
+              <button
+                type="button"
+                onClick={handlePreviousPage}
+                disabled={page <= 1 || isLoading}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7E5ED] bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:border-[#C9C9F0] hover:bg-[#F5F5FF] hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ChevronLeft size={14} />
+                Previous
+              </button>
 
+              <div className="flex h-9 min-w-[76px] items-center justify-center rounded-lg bg-[#F0F0FF] px-3 text-[11px] font-semibold text-[#2E3192]">
+                {page}
+                <span className="mx-1.5 text-[#9A99C5]">/</span>
+                {totalPages}
+              </div>
+
+              <button
+                type="button"
+                onClick={handleNextPage}
+                disabled={page >= totalPages || isLoading}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E7E5ED] bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:border-[#C9C9F0] hover:bg-[#F5F5FF] hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Next
+                <ChevronRight size={14} />
+              </button>
+            </div>
           </div>
         </div>
       )}
 
-      {/* ========================= Team Form ========================= */}
+      {/* ========================= TEAM FORM ========================= */}
 
       <TeamForm
         isOpen={isFormOpen}
@@ -434,7 +484,7 @@ const handleForceDeleteTeam = useCallback(
         isSubmitting={isLoading}
       />
 
-      {/* ========================= Team Delete Modal ========================= */}
+      {/* ========================= TEAM DELETE MODAL ========================= */}
 
       <TeamDeleteModal
         isOpen={isDeleteModalOpen}
@@ -444,192 +494,303 @@ const handleForceDeleteTeam = useCallback(
         isDeleting={isDeleting}
       />
 
-<div
-  className={`fixed inset-0 z-[100] ${
-    isTrashOpen ? "visible" : "invisible"
-  }`}
-  aria-hidden={!isTrashOpen}
->
-  {/* Backdrop */}
+      {/* ========================= DELETED TEAMS MODAL ========================= */}
 
-  <div
-    onClick={() => setIsTrashOpen(false)}
-    className={`absolute inset-0 bg-slate-900/40 transition-opacity ${
-      isTrashOpen ? "opacity-100" : "opacity-0"
-    }`}
-  />
+      <div
+        className={`fixed inset-0 z-[100] transition-all duration-300 ${
+          isTrashOpen
+            ? "visible"
+            : "invisible pointer-events-none"
+        }`}
+        aria-hidden={!isTrashOpen}
+      >
+        {/* Backdrop */}
 
-  {/* Modal */}
-
-  <div className="absolute inset-0 flex items-center justify-center p-4">
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="team-trash-title"
-      className={`w-full max-w-2xl rounded-2xl bg-white p-5 shadow-2xl transition-all sm:p-6 ${
-        isTrashOpen
-          ? "translate-y-0 scale-100 opacity-100"
-          : "translate-y-3 scale-95 opacity-0"
-      }`}
-    >
-      {/* Header */}
-
-      <div className="mb-5 flex items-start justify-between gap-3">
-        <div>
-          <h2
-            id="team-trash-title"
-            className="text-lg font-semibold text-slate-800"
-          >
-            Deleted Teams
-          </h2>
-
-          <p className="mt-1 text-sm text-slate-500">
-            Teams that have been moved to trash.
-          </p>
-        </div>
-
-        <button
-          type="button"
+        <div
           onClick={() => setIsTrashOpen(false)}
-          className="flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
-          aria-label="Close trash"
-        >
-          ×
-        </button>
-      </div>
+          className={`absolute inset-0 bg-slate-950/45 backdrop-blur-[2px] transition-opacity duration-300 ${
+            isTrashOpen ? "opacity-100" : "opacity-0"
+          }`}
+        />
 
-      {/* Loading */}
+        {/* Modal Wrapper */}
 
-      {isTrashLoading ? (
-        <div className="py-12 text-center">
-          <p className="text-sm text-slate-500">
-            Loading deleted teams...
-          </p>
-        </div>
-      ) : trashTeams.length === 0 ? (
-        /* Empty */
+        <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-3 sm:p-5">
 
-        <div className="py-12 text-center">
-          <Trash2
-            size={32}
-            className="mx-auto mb-3 text-slate-300"
-          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="team-trash-title"
+            className={`relative flex max-h-[calc(100dvh-24px)] w-full max-w-[650px] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_25px_70px_rgba(15,23,42,0.22)] transition-all duration-300 sm:max-h-[calc(100dvh-40px)] ${
+              isTrashOpen
+                ? "translate-y-0 scale-100 opacity-100"
+                : "translate-y-3 scale-[0.98] opacity-0"
+            }`}
+          >
 
-          <p className="text-sm font-medium text-slate-600">
-            Trash is empty
-          </p>
+            {/* Gradient Accent */}
 
-          <p className="mt-1 text-xs text-slate-400">
-            No soft-deleted teams found.
-          </p>
-        </div>
-      ) : (
-        /* Deleted Teams */
+            <div className="absolute left-0 right-0 top-0 h-1 bg-gradient-to-r from-[#2E3192] via-[#6260D9] to-[#9B8AFB]" />
 
-        <div className="max-h-[55vh] space-y-2 overflow-y-auto">
-          {trashTeams.map((team) => (
-            <div
-              key={team.uuid}
-              className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 bg-slate-50/50 px-3.5 py-3"
-            >
-              {/* Team Information */}
+            {/* ========================= TRASH HEADER ========================= */}
 
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-slate-800">
-                  {team.name}
-                </p>
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 px-5 py-4 sm:px-6">
 
-                <p className="mt-0.5 truncate text-xs text-slate-400">
-                  {team.description || "No description"}
-                </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#F0F0FF] text-[#2E3192]">
+                  <Trash2 size={19} strokeWidth={1.8} />
+                </div>
+
+                <div className="min-w-0">
+                  <h2
+                    id="team-trash-title"
+                    className="text-sm font-bold text-slate-900"
+                  >
+                    Deleted Teams
+                  </h2>
+
+                  <p className="mt-0.5 text-[10px] text-slate-400">
+                    Restore deleted teams or permanently remove them.
+                  </p>
+                </div>
               </div>
 
-              {/* Actions */}
+              <button
+                type="button"
+                onClick={() => setIsTrashOpen(false)}
+                aria-label="Close trash"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X size={17} />
+              </button>
+            </div>
 
-              <div className="flex shrink-0 items-center gap-1.5">
-                {/* Restore */}
+            {/* ========================= TRASH SUMMARY ========================= */}
 
-                <button
-                  type="button"
-                  onClick={() => handleRestoreTeam(team)}
-                  title="Restore team"
-                  aria-label={`Restore ${team.name}`}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-[#B9BAFF] hover:bg-[#F8F8FF] hover:text-[#2E3192]"
-                >
-                  <RotateCcw
-                    size={15}
-                    strokeWidth={1.8}
-                  />
-                </button>
+            <div className="shrink-0 px-5 pt-4 sm:px-6">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E7E5ED] bg-[#F8F8FF] px-4 py-3">
 
-                {/* Permanent Delete */}
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+                    <UsersRound size={15} />
+                  </div>
 
-                <button
-                  type="button"
-                  onClick={() => handleForceDeleteTeam(team)}
-                  title="Permanently delete"
-                  aria-label={`Permanently delete ${team.name}`}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-red-100 bg-white text-red-400 transition hover:bg-red-50 hover:text-red-600"
-                >
-                  <Trash2
-                    size={15}
-                    strokeWidth={1.8}
-                  />
-                </button>
+                  <div>
+                    <p className="text-[10px] font-semibold text-slate-700">
+                      Deleted Teams
+                    </p>
+
+                    <p className="mt-0.5 text-[9px] text-slate-400">
+                      Teams currently in trash
+                    </p>
+                  </div>
+                </div>
+
+                <span className="rounded-lg bg-white px-3 py-1.5 text-[11px] font-bold text-[#2E3192] shadow-sm">
+                  {trashTotalCount}
+                </span>
               </div>
             </div>
-          ))}
-        </div>
-      )}
 
-      {/* Footer */}
+            {/* ========================= TRASH CONTENT ========================= */}
 
-      <div className="mt-5 flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-slate-500">
-          {trashTotalCount} deleted teams
-        </p>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 sm:px-6">
 
-        <div className="flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setTrashCurrentPage((previous) =>
-                Math.max(1, previous - 1)
-              )
-            }
-            disabled={
-              trashCurrentPage <= 1 ||
-              isTrashLoading
-            }
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Previous
-          </button>
+              {isTrashLoading ? (
+                /* Loading Skeleton */
 
-          <span className="text-xs font-medium text-slate-600">
-            {trashCurrentPage} / {trashTotalPages}
-          </span>
+                <div className="space-y-3">
+                  {[1, 2, 3, 4].map((item) => (
+                    <div
+                      key={item}
+                      className="flex animate-pulse items-center gap-3 rounded-xl border border-slate-100 p-3"
+                    >
+                      <div className="h-11 w-11 rounded-xl bg-slate-100" />
 
-          <button
-            type="button"
-            onClick={() =>
-              setTrashCurrentPage((previous) =>
-                Math.min(trashTotalPages, previous + 1)
-              )
-            }
-            disabled={
-              trashCurrentPage >= trashTotalPages ||
-              isTrashLoading
-            }
-            className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            Next
-          </button>
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <div className="h-3 w-36 rounded bg-slate-100" />
+                        <div className="h-2.5 w-52 max-w-full rounded bg-slate-100" />
+                      </div>
+
+                      <div className="flex gap-2">
+                        <div className="h-8 w-8 rounded-lg bg-slate-100" />
+                        <div className="h-8 w-8 rounded-lg bg-slate-100" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : trashTeams.length === 0 ? (
+                /* Empty State */
+
+                <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/50 px-5 py-12 text-center">
+
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#F0F0FF] text-[#2E3192]">
+                    <Trash2 size={24} strokeWidth={1.7} />
+                  </div>
+
+                  <p className="mt-4 text-sm font-semibold text-slate-700">
+                    Trash is empty
+                  </p>
+
+                  <p className="mt-1 text-[10px] text-slate-400">
+                    No deleted teams found. Deleted teams will appear here.
+                  </p>
+                </div>
+              ) : (
+                /* Deleted Team Cards */
+
+                <div className="space-y-2.5">
+                  {trashTeams.map((team) => (
+                    <div
+                      key={team.uuid}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-[#E7E5ED] bg-white p-3 transition-all hover:border-[#D2D1F3] hover:bg-[#FCFCFF] sm:px-4"
+                    >
+                      {/* Team Information */}
+
+                      <div className="flex min-w-0 items-center gap-3">
+
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#F0F0FF] text-xs font-bold text-[#2E3192]">
+                          {team.name
+                            .trim()
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((word) => word[0])
+                            .join("")
+                            .toUpperCase()}
+                        </div>
+
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-slate-800">
+                            {team.name}
+                          </p>
+
+                          <p className="mt-1 truncate text-[10px] text-slate-400">
+                            {team.description || "No description added"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Actions */}
+
+                      <div className="flex shrink-0 items-center gap-1.5">
+
+                        {/* Restore */}
+
+                        <button
+                          type="button"
+                          onClick={() => handleRestoreTeam(team)}
+                          title="Restore team"
+                          aria-label={`Restore ${team.name}`}
+                          disabled={isTrashLoading}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#DCDCF0] bg-white text-[#2E3192] transition hover:border-[#B9BAFF] hover:bg-[#F0F0FF] disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <RotateCcw
+                            size={15}
+                            strokeWidth={1.8}
+                          />
+                        </button>
+
+                        {/* Permanent Delete */}
+
+                        <button
+                          type="button"
+                          onClick={() => handleForceDeleteTeam(team)}
+                          title="Permanently delete"
+                          aria-label={`Permanently delete ${team.name}`}
+                          disabled={isTrashLoading}
+                          className="flex h-9 w-9 items-center justify-center rounded-lg border border-red-100 bg-white text-red-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          <Trash2
+                            size={15}
+                            strokeWidth={1.8}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* ========================= TRASH FOOTER ========================= */}
+
+            <div className="shrink-0 border-t border-slate-100 bg-white px-5 py-3 sm:px-6">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+
+                {/* Count */}
+
+                <p className="text-[10px] font-medium text-slate-500">
+                  Showing{" "}
+                  <span className="font-semibold text-[#2E3192]">
+                    {trashTeams.length > 0
+                      ? (trashCurrentPage - 1) * trashPageSize + 1
+                      : 0}
+                  </span>
+                  {" "}to{" "}
+                  <span className="font-semibold text-[#2E3192]">
+                    {Math.min(
+                      trashCurrentPage * trashPageSize,
+                      trashTotalCount
+                    )}
+                  </span>
+                  {" "}of{" "}
+                  <span className="font-semibold text-[#2E3192]">
+                    {trashTotalCount}
+                  </span>
+                  {" "}deleted teams
+                </p>
+
+                {/* Trash Pagination */}
+
+                <div className="flex items-center justify-between gap-2 sm:justify-end">
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTrashCurrentPage((previous) =>
+                        Math.max(1, previous - 1)
+                      )
+                    }
+                    disabled={
+                      trashCurrentPage <= 1 ||
+                      isTrashLoading
+                    }
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <ChevronLeft size={13} />
+                    Previous
+                  </button>
+
+                  <span className="flex h-8 min-w-[65px] items-center justify-center rounded-lg bg-[#F0F0FF] px-2 text-[10px] font-semibold text-[#2E3192]">
+                    {trashCurrentPage}
+                    <span className="mx-1 text-[#9A99C5]">/</span>
+                    {trashTotalPages}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setTrashCurrentPage((previous) =>
+                        Math.min(trashTotalPages, previous + 1)
+                      )
+                    }
+                    disabled={
+                      trashCurrentPage >= trashTotalPages ||
+                      isTrashLoading
+                    }
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-3 text-[10px] font-semibold text-slate-600 transition hover:bg-slate-50 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    Next
+                    <ChevronRight size={13} />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </div>
         </div>
       </div>
-    </div>
-  </div>
-</div>
     </section>
   );
 }

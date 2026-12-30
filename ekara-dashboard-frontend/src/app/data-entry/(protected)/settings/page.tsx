@@ -60,7 +60,7 @@ export default function SettingsPage() {
 
         {/* MAIN PAGE - SAME SIDEBAR SPACING */}
 
-        <div className="w-full min-w-0 lg:pl-[72px]">
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
           <main
             className="

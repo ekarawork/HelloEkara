@@ -17,17 +17,19 @@ export default function TeamStatusBadge({
       className={`
         inline-flex
         items-center
-        gap-2
+        gap-1.5
+        whitespace-nowrap
         rounded-full
         px-3
         py-1
-        text-xs
-        font-medium
-        whitespace-nowrap
+        text-[10px]
+        font-semibold
+        uppercase
+        tracking-wide
         ${
           isActive
-            ? "bg-emerald-50 text-emerald-700"
-            : "bg-zinc-100 text-zinc-600"
+            ? "bg-[#E7F5ED] text-[#16804A]"
+            : "bg-[#FCE8EB] text-[#C43D50]"
         }
         ${className}
       `}
@@ -36,11 +38,12 @@ export default function TeamStatusBadge({
         className={`
           h-1.5
           w-1.5
+          shrink-0
           rounded-full
           ${
             isActive
-              ? "bg-emerald-500"
-              : "bg-zinc-400"
+              ? "bg-[#16A05A]"
+              : "bg-[#DC5265]"
           }
         `}
       />

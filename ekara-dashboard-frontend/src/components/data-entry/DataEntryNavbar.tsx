@@ -305,11 +305,11 @@ export default function DataEntryNavbar() {
     <>
       {/* DESKTOP SIDEBAR */}
 
-      <aside
-        className={`${poppins.className} group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
-      >
-        <SidebarContent />
-      </aside>
+<aside
+  className={`${poppins.className} peer group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
+>
+  <SidebarContent />
+</aside>
 
       {/* MOBILE AND TABLET HEADER */}
 

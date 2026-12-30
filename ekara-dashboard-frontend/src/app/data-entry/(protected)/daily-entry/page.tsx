@@ -277,6 +277,16 @@ const [isDeletingPerformance, setIsDeletingPerformance] =
     []
   );
 
+  /* =======================================================
+   RESET FILTERS
+======================================================= */
+
+const handleRefreshFilters = useCallback(() => {
+  setSearch("");
+  setServiceName("");
+  setCurrentPage(1);
+}, []);
+
   /* =========================================================
      REFRESH
   ========================================================= */
@@ -718,9 +728,10 @@ const handleConfirmDelete = useCallback(async () => {
       <div
   className={`${poppins.className} relative min-h-screen w-full min-w-0 max-w-full overflow-x-clip bg-[#F8FAFF]`}
 >
-  <DataEntryNavbar />
+<DataEntryNavbar />
 
-  <main className="w-full min-w-0 max-w-full lg:pl-[72px]">
+<div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
+  <main className="w-full min-w-0 max-w-full">
           <div className="mx-auto w-full max-w-[1700px] px-3 py-5 sm:px-5 sm:py-6 lg:px-7 lg:py-7 xl:px-9">
 
             {/* =================================================
@@ -731,12 +742,11 @@ const handleConfirmDelete = useCallback(async () => {
               search={search}
               service={serviceName}
               services={serviceFilterOptions}
-              isRefreshing={isRefreshing}
               onSearch={handleSearch}
               onServiceChange={handleServiceChange}
-              onRefresh={handleRefresh}
-              onAddPerformance={handleAddPerformance}
               onTrashPerformances={handleViewTrash}
+              onAddPerformance={handleAddPerformance}
+              onRefresh={handleRefreshFilters}
             />
 
             {/* =================================================
@@ -766,7 +776,8 @@ const handleConfirmDelete = useCallback(async () => {
               </>
             )}
           </div>
-        </main>
+         </main>
+</div>
 
         {/* =====================================================
             ADD / EDIT FORM MODAL

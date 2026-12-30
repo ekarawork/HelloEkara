@@ -12,12 +12,17 @@ import {
   Users,
   X,
 } from "lucide-react";
-
+import { Poppins } from "next/font/google";
 import useWelcome from "@/src/hooks/common/useWelcome";
 
 import {
   WelcomeData,
 } from "@/src/types/common/welcome.types";
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+});
 
 /* =========================================================
    PROPS
@@ -279,7 +284,7 @@ if (
   return (
     <AnimatePresence>
       <motion.div
-        className="fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-sm"
+className={`fixed inset-0 z-[9999] flex items-center justify-center overflow-y-auto bg-slate-950/40 p-4 backdrop-blur-sm ${poppins.className}`}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}

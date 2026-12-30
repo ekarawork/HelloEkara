@@ -410,6 +410,62 @@ export default function AdminNavbar() {
   );
 
   /* =======================================================
+   HEADER ACTIONS
+======================================================= */
+
+const HeaderActions = ({
+  mobile = false,
+}: {
+  mobile?: boolean;
+}) => (
+  <div className="flex shrink-0 items-center gap-2">
+
+    {/* NOTIFICATIONS */}
+
+    <NotificationBell />
+
+    {/* EXPORT */}
+
+    <button
+      type="button"
+      onClick={handleExport}
+      disabled={isExporting}
+      aria-label="Export"
+      title={isExporting ? "Exporting..." : "Export"}
+      className={`
+        flex shrink-0 items-center justify-center
+        rounded-lg border border-slate-200
+        bg-white text-slate-700
+        transition hover:bg-slate-50
+        disabled:cursor-not-allowed disabled:opacity-60
+        ${mobile ? "h-8 w-8" : "h-9 w-9"}
+      `}
+    >
+      {isExporting ? (
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
+      ) : (
+        <Download size={15} strokeWidth={1.8} />
+      )}
+    </button>
+
+    {/* PROFILE */}
+
+    <div
+      title={userName}
+      className={`
+        flex shrink-0 items-center justify-center
+        rounded-xl bg-indigo-50
+        font-bold text-[#2E3192]
+        ${mobile ? "h-8 w-8 text-xs" : "h-9 w-9 text-sm"}
+      `}
+    >
+      {userName.charAt(0).toUpperCase()}
+    </div>
+
+  </div>
+);
+
+  /* =======================================================
      RENDER
   ======================================================= */
 
@@ -418,66 +474,102 @@ export default function AdminNavbar() {
       {/* DESKTOP COLLAPSIBLE SIDEBAR */}
 
       <aside
-        className={`${poppins.className} group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
+className={`${poppins.className} peer group/sidebar fixed inset-y-0 left-0 z-40 hidden w-[72px] overflow-hidden border-r border-slate-200/80 bg-white shadow-[4px_0_24px_rgba(15,23,42,0.04)] transition-[width] duration-300 ease-in-out hover:w-[260px] lg:block`}
       >
         <SidebarContent />
       </aside>
 
+{/* =================================================
+    DESKTOP TOP HEADER
+================================================= */}
+
+<header
+  className={`
+    ${poppins.className}
+    sticky top-0 z-30
+    hidden h-[76px]
+    items-center justify-between
+    border-b border-slate-200
+    bg-white px-5 shadow-sm
+    transition-[margin] duration-300 ease-in-out
+    lg:ml-[72px] lg:flex
+    peer-hover:ml-[260px]
+    xl:px-7
+  `}
+>
+  {/* WELCOME + CURRENT PAGE */}
+
+  <div className="min-w-0">
+    <p className="truncate text-xs font-medium text-slate-400">
+      Welcome back, {userName}
+    </p>
+
+    <h1 className="mt-0.5 truncate text-xl font-bold tracking-tight text-slate-900">
+      {currentPage}
+    </h1>
+  </div>
+
+  {/* HEADER ACTIONS */}
+
+  <HeaderActions />
+</header>
+
       {/* MOBILE AND TABLET HEADER */}
 
-      <header
-        className={`${poppins.className} sticky top-0 z-40 flex h-[64px] items-center justify-between border-b border-slate-200 bg-white px-3 shadow-sm sm:px-6 lg:hidden`}
-      >
-        <div className="flex min-w-0 items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() =>
-              setIsMobileMenuOpen(true)
-            }
-            aria-label="Open navigation menu"
-            aria-expanded={isMobileMenuOpen}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 active:scale-95"
-          >
-            <Menu size={19} />
-          </button>
+{/* =================================================
+    MOBILE AND TABLET HEADER
+================================================= */}
 
-          <div className="min-w-0">
-            <p className="truncate text-[10px] font-medium text-slate-400">
-              Welcome back, {userName}
-            </p>
+<header
+  className={`
+    ${poppins.className}
+    sticky top-0 z-40
+    flex h-[64px]
+    items-center justify-between
+    border-b border-slate-200
+    bg-white px-3 shadow-sm
+    sm:px-6 lg:hidden
+  `}
+>
+  <div className="flex min-w-0 items-center gap-2.5">
 
-            <h1 className="truncate text-base font-bold tracking-tight text-slate-900">
-              {currentPage}
-            </h1>
-          </div>
-        </div>
+    {/* MENU BUTTON */}
 
-        <div className="flex shrink-0 items-center gap-2">
-          <NotificationBell />
+    <button
+      type="button"
+      onClick={() => setIsMobileMenuOpen(true)}
+      aria-label="Open navigation menu"
+      aria-expanded={isMobileMenuOpen}
+      className="
+        flex h-9 w-9 shrink-0
+        items-center justify-center
+        rounded-xl border border-slate-200
+        bg-white text-slate-700
+        transition hover:bg-slate-50
+        active:scale-95
+      "
+    >
+      <Menu size={19} />
+    </button>
 
-          <button
-            type="button"
-            onClick={handleExport}
-            disabled={isExporting}
-            aria-label="Export"
-            title={isExporting ? "Exporting..." : "Export"}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isExporting ? (
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-slate-700" />
-            ) : (
-              <Download size={15} strokeWidth={1.8} />
-            )}
-          </button>
+    {/* WELCOME + CURRENT PAGE */}
 
-          <div
-            title={userName}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-xs font-bold text-[#2E3192]"
-          >
-            {userName.charAt(0).toUpperCase()}
-          </div>
-        </div>
-      </header>
+    <div className="min-w-0">
+      <p className="truncate text-[10px] font-medium text-slate-400">
+        Welcome back, {userName}
+      </p>
+
+      <h1 className="truncate text-base font-bold tracking-tight text-slate-900">
+        {currentPage}
+      </h1>
+    </div>
+
+  </div>
+
+  {/* HEADER ACTIONS */}
+
+  <HeaderActions mobile />
+</header>
 
       {/* MOBILE / TABLET SIDEBAR OVERLAY */}
 

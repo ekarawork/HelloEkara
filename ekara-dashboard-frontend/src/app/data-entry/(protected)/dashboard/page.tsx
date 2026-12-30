@@ -134,13 +134,17 @@ export default function DataEntryDashboardPage() {
 
   return (
     <ProtectedRoute allowedRoles={["DATA_ENTRY"]}>
-      <div className={`${poppins.className} min-h-screen bg-[#F8FAFF] lg:pl-[72px]`}>
+      <div className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}>
 
         {/* NAVBAR */}
 
-        <DataEntryNavbar />
+<DataEntryNavbar />
 
-        {/* HEADER */}
+{/* MAIN CONTENT WRAPPER */}
+
+<div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
+
+{/* HEADER */}
 
         <header
   className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-4 py-5 sm:px-5 lg:px-6 lg:py-6"
@@ -327,7 +331,7 @@ export default function DataEntryDashboardPage() {
           )}
 
         </main>
-
+          </div>
       </div>
     </ProtectedRoute>
   );

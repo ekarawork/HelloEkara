@@ -1,10 +1,36 @@
+
 "use client";
 
-import { Plus, Search, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Poppins } from "next/font/google";
+
+import {
+  Plus,
+  Search,
+  Trash2,
+  ChevronDown,
+  Check,
+  ClipboardList,
+  RefreshCw,
+} from "lucide-react";
 
 import {
   ClientPerformanceServiceName,
 } from "@/src/types/admin/clientPerformance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface ClientPerformanceSearchProps {
   search: string;
@@ -14,10 +40,15 @@ interface ClientPerformanceSearchProps {
   onAddPerformance?: () => void;
   onSearch?: (value: string) => void;
   onServiceChange?: (
-  value: ClientPerformanceServiceName | ""
-) => void;
+    value: ClientPerformanceServiceName | ""
+  ) => void;
   onTrashPerformances?: () => void;
+  onReset?: () => void;
 }
+
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function ClientPerformanceSearch({
   search,
@@ -27,56 +58,154 @@ export default function ClientPerformanceSearch({
   onSearch,
   onServiceChange,
   onTrashPerformances,
+  onReset,
 }: ClientPerformanceSearchProps) {
+  const [isServiceOpen, setIsServiceOpen] = useState(false);
+
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  /* =======================================================
+     SERVICE OPTIONS
+  ======================================================= */
+
+  const serviceOptions = [
+    {
+      label: "All Services",
+      value: "",
+    },
+    ...services.map((serviceName) => ({
+      label: serviceName,
+      value: serviceName,
+    })),
+  ];
+
+  const selectedService =
+    serviceOptions.find(
+      (option) => option.value === service
+    )?.label || "All Services";
+
+  /* =======================================================
+     CLOSE DROPDOWN
+  ======================================================= */
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(event.target as Node)
+      ) {
+        setIsServiceOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsServiceOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
+  /* =======================================================
+     SERVICE SELECT
+  ======================================================= */
+
+  const handleServiceSelect = (
+    value: ClientPerformanceServiceName | ""
+  ) => {
+    onServiceChange?.(value);
+    setIsServiceOpen(false);
+  };
+
+  /* =======================================================
+     RENDER
+  ======================================================= */
+
   return (
-    <section className="w-full">
-      {/* HEADER */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        {/* Heading */}
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Client Performance
-          </h1>
+    <section className={`${poppins.className} w-full`}>
+      <div className="relative z-20 overflow-visible rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_20px_rgba(15,23,42,0.035)] transition-all duration-300 hover:border-indigo-100 hover:shadow-[0_10px_30px_rgba(46,49,146,0.05)] sm:p-5 lg:p-6">
 
-          <p className="mt-1.5 text-sm text-slate-500 sm:text-[15px]">
-            Enter and correct daily reporting records. Each record can be edited up to 2 times.
-          </p>
+        {/* BACKGROUND DECORATION */}
+
+        <div className="pointer-events-none absolute -right-12 -top-16 h-40 w-40 rounded-full bg-indigo-50/70 blur-3xl" />
+
+        {/* TOP ACCENT */}
+
+        <div className="absolute left-0 top-0 h-[3px] w-full bg-gradient-to-r from-[#2E3192] via-indigo-400 to-blue-300" />
+
+        {/* HEADER */}
+
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+          {/* TITLE */}
+
+          <div className="flex min-w-0 items-center gap-3">
+
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+              <ClipboardList size={21} strokeWidth={1.8} />
+            </div>
+
+            <div className="min-w-0">
+              <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl lg:text-2xl">
+                Client Performance
+              </h1>
+
+              <p className="mt-1 text-[10px] leading-5 text-slate-500 sm:text-xs">
+                Enter and correct daily reporting records. Each record can be edited up to 2 times.
+              </p>
+            </div>
+
+          </div>
+
+          {/* ACTION BUTTONS */}
+
+          <div className="flex items-center gap-2">
+
+            {/* TRASH */}
+
+            <button
+              type="button"
+              onClick={onTrashPerformances}
+              title="Deleted performances"
+              aria-label="Deleted performances"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-500 hover:shadow-md active:scale-95"
+            >
+              <Trash2 size={17} strokeWidth={1.8} />
+            </button>
+
+            {/* ADD PERFORMANCE */}
+
+            <button
+              type="button"
+              onClick={onAddPerformance}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#2E3192] to-[#4145ad] px-3.5 text-xs font-semibold text-white shadow-[0_4px_12px_rgba(46,49,146,0.18)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_7px_18px_rgba(46,49,146,0.25)] active:scale-95 sm:px-4 sm:text-sm"
+            >
+              <Plus size={17} strokeWidth={2.2} />
+              <span>Add Daily Data</span>
+            </button>
+
+          </div>
         </div>
 
-        {/* PERFORMANCE ACTIONS */}
-        <div className="flex items-center gap-2">
-          {/* Trash */}
-          <button
-            type="button"
-            onClick={onTrashPerformances}
-            title="Deleted performances"
-            aria-label="Deleted performances"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-500 active:scale-[0.98]"
-          >
-            <Trash2 size={17} strokeWidth={1.8} />
-          </button>
+        {/* SEARCH + FILTERS */}
 
-          {/* Add Performance */}
-          <button
-            type="button"
-            onClick={onAddPerformance}
-            className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-[#2E3192] px-4 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-[#27297f] hover:shadow-md active:scale-[0.98]"
-          >
-            <Plus size={17} strokeWidth={2} />
-            <span>Add daily data</span>
-          </button>
-        </div>
-      </div>
+        <div className="relative mt-6 grid grid-cols-1 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]">
 
-      {/* SEARCH + FILTERS */}
-      <div className="mt-7 flex flex-col gap-3">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          {/* SEARCH CLIENT */}
-          <div className="relative w-full sm:max-w-[295px]">
+          {/* SEARCH */}
+
+          <div className="group/search relative min-w-0">
+
             <Search
               size={17}
               strokeWidth={1.8}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors duration-200 group-focus-within/search:text-[#2E3192]"
             />
 
             <input
@@ -87,51 +216,138 @@ export default function ClientPerformanceSearch({
               }}
               placeholder="Search clients..."
               autoComplete="off"
-              className="h-11 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm text-slate-700 outline-none transition-all placeholder:text-slate-400 focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+              aria-label="Search clients"
+              className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50/50 pl-10 pr-4 text-xs font-medium text-slate-700 outline-none transition-all duration-200 placeholder:text-slate-400 hover:border-slate-300 focus:border-[#2E3192] focus:bg-white focus:ring-[3px] focus:ring-[#2E3192]/10 sm:text-sm"
             />
+
           </div>
 
-          {/* SERVICE FILTER */}
-          <div className="relative min-w-0 flex-1">
-            <select
-              value={service}
-              onChange={(event) => {
-                onServiceChange?.(
-                  event.target.value as ClientPerformanceServiceName | ""
-                );
-              }}
-              className="h-11 w-full appearance-none rounded-lg border border-slate-200 bg-white px-4 pr-10 text-sm font-medium text-slate-700 outline-none transition-all focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-            >
-              {/* All Services */}
-              <option value="">
-                All Services
-              </option>
+          {/* SERVICE DROPDOWN */}
 
-              {/* Services */}
-              {services.map((serviceName) => (
-                <option
-                  key={serviceName}
-                  value={serviceName}
-                >
-                  {serviceName}
-                </option>
-              ))}
-            </select>
+          <div
+            ref={dropdownRef}
+            className="relative min-w-0"
+          >
 
-            {/* Dropdown Icon */}
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-slate-500"
+            {/* DROPDOWN TRIGGER */}
+
+            <button
+              type="button"
+              onClick={() =>
+                setIsServiceOpen((prev) => !prev)
+              }
+              aria-label="Filter by service"
+              aria-haspopup="listbox"
+              aria-expanded={isServiceOpen}
+              className={`
+                flex h-11 w-full items-center justify-between gap-3
+                rounded-xl border bg-slate-50/50 px-4
+                text-left text-xs font-semibold outline-none
+                transition-all duration-200 sm:text-sm
+                ${
+                  isServiceOpen
+                    ? "border-[#2E3192] bg-white ring-[3px] ring-[#2E3192]/10"
+                    : "border-slate-200 hover:border-slate-300"
+                }
+              `}
             >
-              <path d="m6 9 6 6 6-6" />
-            </svg>
+
+              <span className="truncate text-slate-600">
+                {selectedService}
+              </span>
+
+              <ChevronDown
+                size={17}
+                strokeWidth={1.8}
+                className={`
+                  shrink-0 text-slate-400 transition-transform duration-200
+                  ${isServiceOpen ? "rotate-180 text-[#2E3192]" : ""}
+                `}
+              />
+
+            </button>
+
+            {/* DROPDOWN OPTIONS */}
+
+            {isServiceOpen && (
+              <div
+                role="listbox"
+                aria-label="Service options"
+                className="absolute left-0 top-[calc(100%+10px)] z-[100] max-h-[320px] w-full min-w-[220px] overflow-y-auto rounded-2xl border border-slate-200/90 bg-white p-2.5 shadow-[0_18px_55px_rgba(15,23,42,0.16)] ring-1 ring-black/[0.02] animate-in fade-in slide-in-from-top-2 duration-200"
+              >
+
+                {serviceOptions.map((option) => {
+                  const isSelected =
+                    option.value === service;
+
+                  return (
+                    <button
+                      key={option.value || "all-services"}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() =>
+                        handleServiceSelect(
+                          option.value as ClientPerformanceServiceName | ""
+                        )
+                      }
+                      className={`
+                        flex min-h-[48px] w-full items-center gap-3
+                        rounded-xl px-4 text-left text-xs font-semibold
+                        transition-all duration-150
+                        sm:min-h-[52px] sm:text-sm
+                        ${
+                          isSelected
+                            ? "bg-indigo-50/80 text-[#2E3192]"
+                            : "text-slate-700 hover:bg-slate-50 hover:text-[#2E3192]"
+                        }
+                      `}
+                    >
+
+                      {/* SELECTED CHECK */}
+
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                        {isSelected && (
+                          <Check
+                            size={18}
+                            strokeWidth={2.8}
+                            className="text-[#2E3192]"
+                          />
+                        )}
+                      </span>
+
+                      {/* OPTION LABEL */}
+
+                      <span className="min-w-0 flex-1 truncate">
+                        {option.label}
+                      </span>
+
+                    </button>
+                  );
+                })}
+
+              </div>
+            )}
+
           </div>
+
+          {/* RESET FILTERS / REFRESH */}
+
+          <button
+            type="button"
+            onClick={onReset}
+            title="Reset search and service filters"
+            aria-label="Reset search and service filters"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50/50 text-slate-500 shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192] hover:shadow-md active:scale-95"
+          >
+            <RefreshCw
+              size={17}
+              strokeWidth={1.8}
+            />
+          </button>
+
         </div>
+
       </div>
     </section>
   );

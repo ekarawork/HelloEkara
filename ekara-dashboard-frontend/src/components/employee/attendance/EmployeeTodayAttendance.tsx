@@ -1,6 +1,8 @@
 
 "use client";
 
+import { Poppins } from "next/font/google";
+
 import {
   CalendarCheck,
   Clock3,
@@ -13,29 +15,51 @@ import type {
   TodayEmployeeAttendanceData,
 } from "@/src/types/employee/attendance.types";
 
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   PROPS
+========================================================= */
+
 interface EmployeeTodayAttendanceProps {
   attendance?: TodayEmployeeAttendanceData | null;
 }
 
+/* =========================================================
+   STATUS CONFIG
+========================================================= */
+
 const statusConfig = {
   NOT_STARTED: {
     label: "Not Checked In",
-    className: "bg-slate-100 text-slate-600",
+    className: "bg-slate-50 text-slate-600 border-slate-200",
     dotClass: "bg-slate-400",
   },
 
   WORKING: {
     label: "Currently Working",
-    className: "bg-emerald-50 text-emerald-700",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
     dotClass: "bg-emerald-500",
   },
 
   COMPLETED: {
     label: "Session Completed",
-    className: "bg-blue-50 text-blue-700",
+    className: "bg-blue-50 text-blue-700 border-blue-200",
     dotClass: "bg-blue-500",
   },
 };
+
+/* =========================================================
+   FORMAT TIME
+========================================================= */
 
 const formatTime = (
   date: string | null | undefined
@@ -56,6 +80,10 @@ const formatTime = (
   });
 };
 
+/* =========================================================
+   FORMAT WORKING TIME
+========================================================= */
+
 const formatWorkingTime = (
   totalSeconds: number
 ): string => {
@@ -72,6 +100,10 @@ const formatWorkingTime = (
   ].join(":");
 };
 
+/* =========================================================
+   COMPONENT
+========================================================= */
+
 export default function EmployeeTodayAttendance({
   attendance,
 }: EmployeeTodayAttendanceProps) {
@@ -86,12 +118,14 @@ export default function EmployeeTodayAttendance({
       value: formatTime(attendance?.first_check_in_at),
       icon: LogIn,
       iconClass: "bg-emerald-50 text-emerald-600",
+      valueClass: "text-slate-800",
     },
     {
       label: "Latest Check Out",
       value: formatTime(attendance?.last_check_out_at),
       icon: LogOut,
       iconClass: "bg-blue-50 text-blue-600",
+      valueClass: "text-slate-800",
     },
     {
       label: "Total Working Time",
@@ -100,36 +134,50 @@ export default function EmployeeTodayAttendance({
       ),
       icon: Timer,
       iconClass: "bg-indigo-50 text-[#2E3192]",
+      valueClass: "text-[#2E3192]",
     },
   ];
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <section
+      className={`${poppins.className} w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]`}
+    >
 
-      {/* HEADER */}
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
 
-      <div className="flex flex-col justify-between gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:px-5">
+      <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
 
-        <div className="flex items-center gap-3">
+        {/* TITLE */}
 
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#2E3192]/10 text-[#2E3192]">
-            <CalendarCheck size={19} strokeWidth={1.8} />
+        <div className="flex min-w-0 items-center gap-3">
+
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192]">
+            <CalendarCheck
+              size={20}
+              strokeWidth={1.8}
+            />
           </div>
 
-          <div>
-            <h2 className="text-sm font-bold text-slate-800 sm:text-base">
+          <div className="min-w-0">
+
+            <h2 className="text-sm font-bold tracking-tight text-slate-900 sm:text-base">
               Today's Attendance
             </h2>
 
-            <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+            <p className="mt-0.5 text-[10px] font-medium text-slate-500 sm:text-[11px]">
               Your attendance summary for today
             </p>
+
           </div>
 
         </div>
 
+        {/* STATUS BADGE */}
+
         <div
-          className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-[10px] font-semibold ${currentStatus.className}`}
+          className={`inline-flex w-fit shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-[10px] font-semibold ${currentStatus.className}`}
         >
 
           <span
@@ -144,7 +192,9 @@ export default function EmployeeTodayAttendance({
 
       </div>
 
-      {/* ATTENDANCE DETAILS */}
+      {/* =====================================================
+          ATTENDANCE DETAILS
+      ===================================================== */}
 
       <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3 sm:p-5">
 
@@ -155,24 +205,33 @@ export default function EmployeeTodayAttendance({
           return (
             <div
               key={item.label}
-              className="rounded-xl border border-slate-100 bg-slate-50/70 p-3.5 transition-all duration-200 hover:border-[#2E3192]/20 hover:bg-white hover:shadow-sm"
+              className="group rounded-xl border border-slate-200/80 bg-white p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2E3192]/25 hover:shadow-[0_5px_16px_rgba(46,49,146,0.06)] sm:p-4"
             >
 
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-3">
+
+                {/* ICON */}
 
                 <div
-                  className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${item.iconClass}`}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${item.iconClass}`}
                 >
-                  <Icon size={17} strokeWidth={1.8} />
+                  <Icon
+                    size={18}
+                    strokeWidth={1.8}
+                  />
                 </div>
 
-                <div className="min-w-0">
+                {/* DETAILS */}
 
-                  <p className="text-[10px] font-medium text-slate-400">
+                <div className="min-w-0 flex-1">
+
+                  <p className="text-[10px] font-medium leading-4 text-slate-500 sm:text-[11px]">
                     {item.label}
                   </p>
 
-                  <p className="mt-1 truncate text-sm font-bold tabular-nums text-slate-800">
+                  <p
+                    className={`mt-1 truncate text-sm font-bold tabular-nums tracking-tight sm:text-base ${item.valueClass}`}
+                  >
                     {item.value}
                   </p>
 
@@ -187,21 +246,24 @@ export default function EmployeeTodayAttendance({
 
       </div>
 
-      {/* INFORMATION */}
+      {/* =====================================================
+          INFORMATION
+      ===================================================== */}
 
       <div className="px-4 pb-4 sm:px-5 sm:pb-5">
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#2E3192]/10 bg-[#2E3192]/[0.04] px-3.5 py-3">
+        <div className="flex items-start gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 px-3.5 py-3.5">
 
-          <Clock3
-            size={15}
-            className="mt-0.5 shrink-0 text-[#2E3192]"
-            strokeWidth={1.8}
-          />
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-[#2E3192] shadow-sm">
+            <Clock3
+              size={16}
+              strokeWidth={1.8}
+            />
+          </div>
 
-          <div>
+          <div className="min-w-0">
 
-            <p className="text-[10px] font-semibold text-slate-700">
+            <p className="text-[10px] font-semibold text-slate-800 sm:text-[11px]">
               Daily Attendance Tracking
             </p>
 

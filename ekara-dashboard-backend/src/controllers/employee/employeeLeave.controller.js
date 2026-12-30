@@ -82,7 +82,6 @@ const createEmployeeLeave = asyncHandler(async (req, res) => {
 /* =========================================================
    EMPLOYEE - GET MY LEAVES
 ========================================================= */
-
 const getEmployeeLeaves = asyncHandler(async (req, res) => {
     const { error, value } =
         getEmployeeLeavesSchema.validate(
@@ -112,10 +111,12 @@ const getEmployeeLeaves = asyncHandler(async (req, res) => {
         res,
         "Employee leave requests fetched successfully.",
         {
-            rows: employeeLeaves,
+            rows: employeeLeaves.rows,
+            pagination: employeeLeaves.pagination,
         }
     );
 });
+
 
 /* =========================================================
    EMPLOYEE - GET MY LEAVE DETAILS

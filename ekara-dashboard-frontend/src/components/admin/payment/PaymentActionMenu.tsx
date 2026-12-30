@@ -15,11 +15,21 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
-
+import { Poppins } from "next/font/google";
 import type {
   Payment,
   PaymentStatus,
 } from "@/src/types/admin/payment.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
 
 interface PaymentActionMenuProps {
   payment: Payment;
@@ -283,8 +293,9 @@ export default function PaymentActionMenu({
   ========================================================= */
 
   const menu = (
-    <div
-      className="
+      <div
+      className={`
+        ${poppins.className}
         fixed
         z-[99999]
         w-[210px]
@@ -295,7 +306,7 @@ export default function PaymentActionMenu({
         bg-white
         p-1.5
         shadow-[0_15px_40px_rgba(15,23,42,0.12)]
-      "
+      `}
       style={{
         top: `${position.top}px`,
         left: `${position.left}px`,

@@ -122,7 +122,7 @@ export default function NotificationBell() {
   return (
     <div
       ref={containerRef}
-      className="relative"
+      className="relative z-[60]"
     >
       {/* NOTIFICATION BUTTON */}
 

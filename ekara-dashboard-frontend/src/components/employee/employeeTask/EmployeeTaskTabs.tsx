@@ -1,6 +1,7 @@
 
 "use client";
 
+import { Poppins } from "next/font/google";
 import {
   Clock,
   RefreshCw,
@@ -9,9 +10,13 @@ import {
   XCircle,
 } from "lucide-react";
 
+import type { ElementType } from "react";
 import type { EmployeeTaskStatus } from "@/src/types/employee/employeeTask.types";
 
-/* ========================= Types ========================= */
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
 
 interface EmployeeTaskTabsProps {
   activeTab: EmployeeTaskStatus;
@@ -19,41 +24,61 @@ interface EmployeeTaskTabsProps {
   counts?: Record<EmployeeTaskStatus, number>;
 }
 
-/* ========================= Tab Configuration ========================= */
-
 const TASK_TABS: {
   value: EmployeeTaskStatus;
   label: string;
-  icon: React.ElementType;
+  icon: ElementType;
+  active: string;
+  inactive: string;
+  badgeActive: string;
+  badgeInactive: string;
 }[] = [
   {
     value: "PENDING",
     label: "Pending",
     icon: Clock,
+    active: "bg-amber-500 text-white border-amber-500",
+    inactive: "bg-amber-50/70 text-amber-700 border-amber-100 hover:bg-amber-100",
+    badgeActive: "bg-white/20 text-white",
+    badgeInactive: "bg-amber-100 text-amber-700",
   },
   {
     value: "IN_PROGRESS",
     label: "In Progress",
     icon: RefreshCw,
+    active: "bg-violet-600 text-white border-violet-600",
+    inactive: "bg-violet-50/70 text-violet-700 border-violet-100 hover:bg-violet-100",
+    badgeActive: "bg-white/20 text-white",
+    badgeInactive: "bg-violet-100 text-violet-700",
   },
   {
     value: "COMPLETED",
     label: "Completed",
     icon: CheckCircle2,
+    active: "bg-emerald-500 text-white border-emerald-500",
+    inactive: "bg-emerald-50/70 text-emerald-700 border-emerald-100 hover:bg-emerald-100",
+    badgeActive: "bg-white/20 text-white",
+    badgeInactive: "bg-emerald-100 text-emerald-700",
   },
   {
     value: "OVERDUE",
     label: "Overdue",
     icon: AlertCircle,
+    active: "bg-rose-500 text-white border-rose-500",
+    inactive: "bg-rose-50/70 text-rose-700 border-rose-100 hover:bg-rose-100",
+    badgeActive: "bg-white/20 text-white",
+    badgeInactive: "bg-rose-100 text-rose-700",
   },
   {
     value: "CANCELLED",
     label: "Cancelled",
     icon: XCircle,
+    active: "bg-slate-600 text-white border-slate-600",
+    inactive: "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200",
+    badgeActive: "bg-white/20 text-white",
+    badgeInactive: "bg-slate-200 text-slate-600",
   },
 ];
-
-/* ========================= Component ========================= */
 
 export default function EmployeeTaskTabs({
   activeTab,
@@ -61,9 +86,8 @@ export default function EmployeeTaskTabs({
   counts,
 }: EmployeeTaskTabsProps) {
   return (
-    <div className="w-full border-b border-slate-200">
-      <div className="flex w-full items-center gap-1 overflow-x-auto scrollbar-hide">
-
+    <div className={`${poppins.className} w-full`}>
+      <div className="flex w-full items-center gap-2 overflow-x-auto pb-2 scrollbar-hide">
         {TASK_TABS.map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.value;
@@ -74,27 +98,26 @@ export default function EmployeeTaskTabs({
               key={tab.value}
               type="button"
               onClick={() => onTabChange(tab.value)}
-              aria-current={isActive ? "page" : undefined}
+              aria-pressed={isActive}
               className={`
-                relative inline-flex shrink-0 items-center gap-2
-                px-3 py-3 text-xs font-semibold
-                transition-all duration-200
-                sm:px-4
+                group inline-flex min-w-fit shrink-0 items-center gap-2.5
+                rounded-lg border px-4 py-3
+                text-xs font-semibold
+                shadow-sm transition-all duration-200
+                hover:-translate-y-0.5 hover:shadow-md
+                focus:outline-none focus-visible:ring-2
+                focus-visible:ring-offset-2 focus-visible:ring-slate-300
                 ${
                   isActive
-                    ? "text-[#2E3192]"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                    ? `${tab.active} shadow-md`
+                    : `${tab.inactive} shadow-none`
                 }
               `}
             >
               <Icon
                 size={15}
-                strokeWidth={isActive ? 2.3 : 1.8}
-                className={
-                  isActive
-                    ? "text-[#2E3192]"
-                    : "text-slate-400"
-                }
+                strokeWidth={2.2}
+                className="shrink-0"
               />
 
               <span className="whitespace-nowrap">
@@ -103,26 +126,16 @@ export default function EmployeeTaskTabs({
 
               <span
                 className={`
-                  min-w-[22px] rounded-md px-1.5 py-0.5
-                  text-center text-[10px] font-bold
-                  tabular-nums transition-colors
-                  ${
-                    isActive
-                      ? "bg-[#2E3192]/10 text-[#2E3192]"
-                      : "bg-slate-100 text-slate-500"
-                  }
+                  min-w-[23px] rounded-md px-1.5 py-1
+                  text-center text-[10px] font-bold tabular-nums
+                  ${isActive ? tab.badgeActive : tab.badgeInactive}
                 `}
               >
                 {count}
               </span>
-
-              {isActive && (
-                <span className="absolute bottom-0 left-0 h-[2px] w-full rounded-t-full bg-[#2E3192]" />
-              )}
             </button>
           );
         })}
-
       </div>
     </div>
   );

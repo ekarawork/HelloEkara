@@ -3,6 +3,14 @@ import type {
   EmployeeTaskStatus,
 } from "@/src/types/admin/employeeTask.types";
 
+import {
+  Clock3,
+  RefreshCw,
+  CheckCircle2,
+  AlertCircle,
+  XCircle,
+} from "lucide-react";
+
 /* ========================= Props ========================= */
 
 interface EmployeeTaskStatusBadgeProps {
@@ -16,38 +24,44 @@ const statusConfig: Record<
   EmployeeTaskStatus,
   {
     label: string;
-    dotClass: string;
-    textClass: string;
+    iconClass: string;
+    badgeClass: string;
+    Icon: typeof Clock3;
   }
 > = {
   PENDING: {
     label: "Pending",
-    dotClass: "bg-amber-500",
-    textClass: "text-amber-600",
+    iconClass: "text-amber-600",
+    badgeClass: "border-amber-200 bg-amber-50 text-amber-700",
+    Icon: Clock3,
   },
 
   IN_PROGRESS: {
     label: "In Progress",
-    dotClass: "bg-blue-500",
-    textClass: "text-blue-600",
+    iconClass: "text-violet-600",
+    badgeClass: "border-violet-200 bg-violet-50 text-violet-700",
+    Icon: RefreshCw,
   },
 
   COMPLETED: {
     label: "Completed",
-    dotClass: "bg-green-500",
-    textClass: "text-green-600",
+    iconClass: "text-emerald-600",
+    badgeClass: "border-emerald-200 bg-emerald-50 text-emerald-700",
+    Icon: CheckCircle2,
   },
 
   OVERDUE: {
     label: "Overdue",
-    dotClass: "bg-red-500",
-    textClass: "text-red-600",
+    iconClass: "text-rose-600",
+    badgeClass: "border-rose-200 bg-rose-50 text-rose-700",
+    Icon: AlertCircle,
   },
 
   CANCELLED: {
     label: "Cancelled",
-    dotClass: "bg-slate-400",
-    textClass: "text-slate-500",
+    iconClass: "text-slate-500",
+    badgeClass: "border-slate-200 bg-slate-100 text-slate-600",
+    Icon: XCircle,
   },
 };
 
@@ -58,21 +72,20 @@ const EmployeeTaskStatusBadge = ({
   className = "",
 }: EmployeeTaskStatusBadgeProps) => {
   const config = statusConfig[status];
+  const Icon = config.Icon;
 
   return (
-    <div
-      className={`inline-flex items-center gap-2 whitespace-nowrap ${className}`}
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-semibold leading-none ${config.badgeClass} ${className}`}
     >
-      <span
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${config.dotClass}`}
+      <Icon
+        size={11}
+        strokeWidth={2.2}
+        className={config.iconClass}
       />
 
-      <span
-        className={`text-xs font-medium ${config.textClass}`}
-      >
-        {config.label}
-      </span>
-    </div>
+      {config.label}
+    </span>
   );
 };
 

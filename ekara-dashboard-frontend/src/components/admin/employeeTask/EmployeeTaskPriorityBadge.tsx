@@ -3,6 +3,13 @@ import type {
   EmployeeTaskPriority,
 } from "@/src/types/admin/employeeTask.types";
 
+import {
+  ArrowDown,
+  Minus,
+  ArrowUp,
+  Zap,
+} from "lucide-react";
+
 /* ========================= Props ========================= */
 
 interface EmployeeTaskPriorityBadgeProps {
@@ -16,32 +23,37 @@ const priorityConfig: Record<
   EmployeeTaskPriority,
   {
     label: string;
-    dotClass: string;
-    textClass: string;
+    badgeClass: string;
+    iconClass: string;
+    Icon: typeof ArrowDown;
   }
 > = {
   LOW: {
     label: "Low",
-    dotClass: "bg-slate-400",
-    textClass: "text-slate-500",
+    badgeClass: "border-slate-200 bg-slate-50 text-slate-600",
+    iconClass: "text-slate-500",
+    Icon: ArrowDown,
   },
 
   MEDIUM: {
     label: "Medium",
-    dotClass: "bg-blue-500",
-    textClass: "text-blue-600",
+    badgeClass: "border-blue-200 bg-blue-50 text-blue-700",
+    iconClass: "text-blue-600",
+    Icon: Minus,
   },
 
   HIGH: {
     label: "High",
-    dotClass: "bg-orange-500",
-    textClass: "text-orange-600",
+    badgeClass: "border-orange-200 bg-orange-50 text-orange-700",
+    iconClass: "text-orange-600",
+    Icon: ArrowUp,
   },
 
   URGENT: {
     label: "Urgent",
-    dotClass: "bg-red-500",
-    textClass: "text-red-600",
+    badgeClass: "border-red-200 bg-red-50 text-red-700",
+    iconClass: "text-red-600",
+    Icon: Zap,
   },
 };
 
@@ -52,21 +64,20 @@ const EmployeeTaskPriorityBadge = ({
   className = "",
 }: EmployeeTaskPriorityBadgeProps) => {
   const config = priorityConfig[priority];
+  const Icon = config.Icon;
 
   return (
-    <div
-      className={`inline-flex items-center gap-2 whitespace-nowrap ${className}`}
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-[9px] font-semibold leading-none ${config.badgeClass} ${className}`}
     >
-      <span
-        className={`h-1.5 w-1.5 shrink-0 rounded-full ${config.dotClass}`}
+      <Icon
+        size={11}
+        strokeWidth={2.3}
+        className={config.iconClass}
       />
 
-      <span
-        className={`text-xs font-medium ${config.textClass}`}
-      >
-        {config.label}
-      </span>
-    </div>
+      {config.label}
+    </span>
   );
 };
 

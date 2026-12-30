@@ -1,5 +1,7 @@
 "use client";
 
+import type { ReactNode } from "react";
+
 import {
   CalendarDays,
   CheckCircle2,
@@ -8,7 +10,13 @@ import {
   FolderKanban,
   UserRound,
   X,
+  Database,
+  FileText,
+  BriefcaseBusiness,
+  ChartNoAxesCombined,
 } from "lucide-react";
+
+import { Poppins } from "next/font/google";
 
 import type {
   Task,
@@ -16,7 +24,21 @@ import type {
   TaskStatus,
 } from "@/src/types/employee/task.types";
 
-/* ========================= Types ========================= */
+import EmployeeTaskOverdueReason from "@/src/components/employee/task/EmployeeTaskOverdueReason";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   TYPES
+========================================================= */
 
 export interface EmployeeTaskDetailsModalData {
   id: number | string;
@@ -42,7 +64,8 @@ export interface EmployeeTaskDetailsModalData {
   dueDate?: string | null;
 
   estimatedHours?: string | number | null;
-    // Individual employee assignment
+
+  // Individual employee assignment
   status: TaskStatus;
   progress?: number | null;
   completedAt?: string | null;
@@ -55,27 +78,44 @@ export interface EmployeeTaskDetailsModalData {
   updatedAt?: string | null;
 }
 
-/* ========================= Props ========================= */
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface EmployeeTaskDetailsModalProps {
   open: boolean;
   task?: EmployeeTaskDetailsModalData | Task | null;
   isLoading?: boolean;
 
+  isSubmittingOverdueReason?: boolean;
+
+  onSubmitOverdueReason?: (
+    taskUuid: string,
+    reason: string
+  ) => Promise<boolean>;
+
   onClose: () => void;
 }
 
-/* ========================= Component ========================= */
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function EmployeeTaskDetailsModal({
   open,
   task,
   isLoading = false,
+  isSubmittingOverdueReason = false,
+  onSubmitOverdueReason,
   onClose,
 }: EmployeeTaskDetailsModalProps) {
+
   if (!open || !task) {
     return null;
   }
+
+  const originalTask =
+    "task_code" in task ? task : null;
 
   const normalizedTask = normalizeTask(task);
 
@@ -87,7 +127,9 @@ export default function EmployeeTaskDetailsModal({
     normalizedTask.parentProgress
   );
 
-  /* ========================= Close ========================= */
+  /* =======================================================
+     CLOSE
+  ======================================================== */
 
   const handleClose = () => {
     if (isLoading) {
@@ -97,140 +139,303 @@ export default function EmployeeTaskDetailsModal({
     onClose();
   };
 
-  /* ========================= Render ========================= */
+  /* =======================================================
+     RENDER
+  ======================================================== */
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+      className={`
+        ${poppins.className}
+        fixed
+        inset-0
+        z-50
+        flex
+        items-center
+        justify-center
+        bg-slate-950/50
+        p-3
+        backdrop-blur-[3px]
+        sm:p-5
+      `}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) {
           handleClose();
         }
       }}
     >
+
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="
+          flex
+          max-h-[94vh]
+          w-full
+          max-w-3xl
+          flex-col
+          overflow-hidden
+          rounded-2xl
+          border border-slate-200
+          bg-white
+          shadow-2xl
+        "
         onMouseDown={(event) => {
           event.stopPropagation();
         }}
       >
-        {/* ========================= Header ========================= */}
 
-        <div className="flex items-start justify-between border-b border-slate-200 px-6 py-4">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
-              <FolderKanban className="h-5 w-5" />
+        {/* =====================================================
+            HEADER
+        ===================================================== */}
+
+        <div
+          className="
+            relative
+            shrink-0
+            overflow-hidden
+            border-b border-indigo-100
+            bg-gradient-to-br
+            from-indigo-50
+            via-white
+            to-blue-50/70
+            px-4 py-4
+            sm:px-6 sm:py-5
+          "
+        >
+
+          <div className="pointer-events-none absolute -right-10 -top-14 h-36 w-36 rounded-full bg-indigo-100/60 blur-3xl" />
+
+          <div className="pointer-events-none absolute -bottom-12 left-1/3 h-28 w-28 rounded-full bg-blue-100/50 blur-3xl" />
+
+          <div className="relative flex min-w-0 items-center justify-between gap-3">
+
+            <div className="flex min-w-0 items-center gap-3">
+
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-white text-[#2E3192] shadow-sm sm:h-14 sm:w-14">
+                <FolderKanban size={22} />
+              </div>
+
+              <div className="min-w-0">
+
+                <div className="flex items-center gap-2">
+
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#2E3192] sm:text-[10px]">
+                    Employee Workspace
+                  </p>
+
+                  <span className="h-1 w-1 rounded-full bg-indigo-300" />
+
+                  <p className="text-[9px] font-medium text-slate-400 sm:text-[10px]">
+                    Task Details
+                  </p>
+
+                </div>
+
+                <h2 className="mt-1 truncate text-sm font-bold text-slate-900 sm:text-base">
+                  {normalizedTask.title}
+                </h2>
+
+                {normalizedTask.taskCode && (
+                  <p className="mt-0.5 text-[9px] font-medium text-slate-400">
+                    {normalizedTask.taskCode}
+                  </p>
+                )}
+
+              </div>
+
             </div>
 
-            <div className="min-w-0">
-              <p className="mb-0.5 text-[10px] font-medium uppercase tracking-wide text-blue-500">
-                Task Details
-              </p>
+            <button
+              type="button"
+              onClick={handleClose}
+              disabled={isLoading}
+              className="
+                flex
+                h-9
+                w-9
+                shrink-0
+                items-center
+                justify-center
+                rounded-xl
+                border border-slate-200
+                bg-white/80
+                text-slate-400
+                shadow-sm
+                transition
+                hover:border-red-100
+                hover:bg-red-50
+                hover:text-red-500
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
+              aria-label="Close task details"
+              title="Close"
+            >
+              <X size={17} />
+            </button>
 
-              <h2 className="truncate text-base font-semibold text-slate-900">
-                {normalizedTask.title}
-              </h2>
-
-              {normalizedTask.taskCode && (
-                <p className="mt-0.5 text-[9px] font-medium text-slate-400">
-                  {normalizedTask.taskCode}
-                </p>
-              )}
-            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleClose}
-            disabled={isLoading}
-            className="ml-4 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-            aria-label="Close task details"
-            title="Close"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
-        {/* ========================= Content ========================= */}
+        {/* =====================================================
+            CONTENT
+        ===================================================== */}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
+
           <div className="space-y-5">
-            {/* ========================= Status / Priority ========================= */}
 
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] font-medium text-slate-400">
-                My Status:
-              </span>
+            {/* =================================================
+                STATUS AND PRIORITY
+            ================================================= */}
 
-              <StatusBadge
-                status={normalizedTask.status}
-              />
+            <section>
 
-              {normalizedTask.parentStatus && (
-                <>
+              <div className="mb-3 flex items-center gap-2">
+
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+                  <Flag size={15} />
+                </div>
+
+                <h3 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
+                  Task Status
+                </h3>
+
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+
+                <div className="flex flex-wrap items-center gap-1.5">
+
                   <span className="text-[10px] font-medium text-slate-400">
-                    Overall:
+                    My Status
                   </span>
 
                   <StatusBadge
-                    status={normalizedTask.parentStatus}
+                    status={normalizedTask.status}
                   />
-                </>
-              )}
 
-              <PriorityBadge
-                priority={normalizedTask.priority}
-              />
-
-              {normalizedTask.dueDate && (
-                <span className="flex items-center gap-1.5 rounded-md bg-slate-100 px-2.5 py-1.5 text-[10px] font-medium text-slate-600">
-                  <CalendarDays className="h-3 w-3" />
-                  Due {formatDate(normalizedTask.dueDate)}
-                </span>
-              )}
-            </div>
-
-            {/* ========================= Description ========================= */}
-
-            <section className="rounded-xl border border-slate-200 bg-slate-50/50 p-4">
-              <div className="mb-2 flex items-center gap-2">
-                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
-                  <FolderKanban className="h-3.5 w-3.5" />
                 </div>
 
-                <h3 className="text-xs font-semibold text-slate-700">
-                  Description
-                </h3>
+                {normalizedTask.parentStatus && (
+
+                  <div className="flex flex-wrap items-center gap-1.5 border-l border-slate-100 pl-2">
+
+                    <span className="text-[10px] font-medium text-slate-400">
+                      Overall
+                    </span>
+
+                    <StatusBadge
+                      status={normalizedTask.parentStatus}
+                    />
+
+                  </div>
+
+                )}
+
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+
+                  <PriorityBadge
+                    priority={normalizedTask.priority}
+                  />
+
+                  {normalizedTask.dueDate && (
+
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-[9px] font-semibold text-slate-600">
+                      <CalendarDays size={12} />
+                      Due {formatDate(normalizedTask.dueDate)}
+                    </span>
+
+                  )}
+
+                </div>
+
               </div>
 
-              {normalizedTask.description ? (
-                <p className="whitespace-pre-wrap text-xs leading-5 text-slate-600">
-                  {normalizedTask.description}
-                </p>
-              ) : (
-                <p className="text-xs italic text-slate-400">
-                  No description added.
-                </p>
-              )}
             </section>
 
-            {/* ========================= Assignment ========================= */}
+            {/* =================================================
+                OVERDUE REASON
+            ================================================= */}
+
+            {normalizedTask.status === "OVERDUE" &&
+              originalTask &&
+              onSubmitOverdueReason && (
+
+                <section className="w-full min-w-0">
+
+                  <EmployeeTaskOverdueReason
+                    task={originalTask}
+                    isSubmitting={isSubmittingOverdueReason}
+                    onSubmit={onSubmitOverdueReason}
+                  />
+
+                </section>
+
+              )}
+
+            {/* =================================================
+                DESCRIPTION
+            ================================================= */}
 
             <section>
+
               <SectionTitle
-                icon={<UserRound className="h-4 w-4" />}
-                title="Assignment"
+                icon={<FileText size={16} />}
+                title="Description"
               />
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {/* ========================= Employee ========================= */}
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:p-4">
 
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
-                  <p className="mb-2 text-[9px] font-medium uppercase tracking-wide text-slate-400">
-                    Assigned Employee
+                {normalizedTask.description ? (
+
+                  <p className="whitespace-pre-wrap break-words text-xs leading-6 text-slate-600">
+                    {normalizedTask.description}
                   </p>
 
-                  <div className="flex items-center gap-3">
+                ) : (
+
+                  <div className="flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-4">
+
+                    <FileText
+                      size={16}
+                      className="text-slate-400"
+                    />
+
+                    <p className="text-[11px] italic text-slate-400">
+                      No description added.
+                    </p>
+
+                  </div>
+
+                )}
+
+              </div>
+
+            </section>
+
+            {/* =================================================
+                ASSIGNMENT
+            ================================================= */}
+
+            <section>
+
+              <SectionTitle
+                icon={<UserRound size={16} />}
+                title="Assignment Information"
+              />
+
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+
+                {/* EMPLOYEE */}
+
+                <ProfileCard
+                  icon={<UserRound size={17} />}
+                  label="Assigned Employee"
+                >
+
+                  <div className="flex min-w-0 items-center gap-3">
+
                     <EmployeeAvatar
                       name={normalizedTask.employeeName}
                       initials={normalizedTask.employeeInitials}
@@ -240,59 +445,78 @@ export default function EmployeeTaskDetailsModal({
                       }
                     />
 
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-slate-700">
+                    <div className="min-w-0 flex-1">
+
+                      <p className="break-words text-xs font-semibold text-slate-800">
                         {normalizedTask.employeeName ||
                           "Unassigned"}
                       </p>
 
                       {normalizedTask.employeeDesignation && (
-                        <p className="mt-0.5 truncate text-[10px] text-slate-400">
+
+                        <p className="mt-1 break-words text-[10px] text-slate-400">
                           {normalizedTask.employeeDesignation}
                         </p>
+
                       )}
+
                     </div>
+
                   </div>
-                </div>
 
-                {/* ========================= Client ========================= */}
+                </ProfileCard>
 
-                <div className="rounded-xl border border-slate-200 bg-white p-3">
-                  <p className="mb-2 text-[9px] font-medium uppercase tracking-wide text-slate-400">
-                    Client
-                  </p>
+                {/* CLIENT */}
 
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-500">
-                      <FolderKanban className="h-4 w-4" />
+                <ProfileCard
+                  icon={<BriefcaseBusiness size={17} />}
+                  label="Client"
+                >
+
+                  <div className="flex min-w-0 items-center gap-3">
+
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192]">
+                      <FolderKanban size={18} />
                     </div>
 
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-slate-700">
+                    <div className="min-w-0 flex-1">
+
+                      <p className="break-words text-xs font-semibold text-slate-800">
                         {normalizedTask.clientName ||
                           "No client assigned"}
                       </p>
 
                       {normalizedTask.clientId && (
-                        <p className="mt-0.5 text-[9px] text-slate-400">
+
+                        <p className="mt-1 text-[10px] text-slate-400">
                           Client #{normalizedTask.clientId}
                         </p>
+
                       )}
+
                     </div>
+
                   </div>
-                </div>
+
+                </ProfileCard>
+
               </div>
+
             </section>
 
-            {/* ========================= Schedule ========================= */}
+            {/* =================================================
+                SCHEDULE
+            ================================================= */}
 
             <section>
+
               <SectionTitle
-                icon={<CalendarDays className="h-4 w-4" />}
-                title="Schedule"
+                icon={<CalendarDays size={16} />}
+                title="Schedule Information"
               />
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+
                 <InfoCard
                   label="Start Date"
                   value={
@@ -300,7 +524,8 @@ export default function EmployeeTaskDetailsModal({
                       ? formatDate(normalizedTask.startDate)
                       : "Not set"
                   }
-                  icon={<CalendarDays className="h-4 w-4" />}
+                  icon={<CalendarDays size={17} />}
+                  color="blue"
                 />
 
                 <InfoCard
@@ -310,7 +535,8 @@ export default function EmployeeTaskDetailsModal({
                       ? formatDate(normalizedTask.dueDate)
                       : "Not set"
                   }
-                  icon={<CalendarDays className="h-4 w-4" />}
+                  icon={<Flag size={17} />}
+                  color="amber"
                 />
 
                 <InfoCard
@@ -318,97 +544,98 @@ export default function EmployeeTaskDetailsModal({
                   value={formatEstimatedHours(
                     normalizedTask.estimatedHours
                   )}
-                  icon={<Clock3 className="h-4 w-4" />}
+                  icon={<Clock3 size={17} />}
+                  color="violet"
                 />
+
               </div>
-            </section>
-
-            {/* ========================= Progress ========================= */}
-
-            <section className="rounded-xl border border-slate-200 bg-white p-4">
-              <div className="mb-3 flex items-center justify-between">
-                <div>
-                  <h3 className="text-xs font-semibold text-slate-700">
-                    My Assignment Progress
-                  </h3>
-
-                  <p className="mt-0.5 text-[10px] text-slate-400">
-                    Your individual task completion
-                  </p>
-                </div>
-
-                <span className="text-sm font-semibold text-blue-600">
-                  {progress}%
-                </span>
-              </div>
-
-              <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-blue-500 transition-all duration-300"
-                  style={{
-                    width: `${progress}%`,
-                  }}
-                />
-              </div>
-
-              <div className="mt-2 flex justify-between text-[9px] text-slate-400">
-                <span>Started</span>
-
-                <span>{progress}% complete</span>
-
-                <span>Completed</span>
-              </div>
-              {normalizedTask.completedAt && (
-  <div className="mt-3 flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2">
-    <span className="text-[10px] font-medium text-emerald-700">
-      Assignment Completed On
-    </span>
-
-    <span className="text-[10px] font-semibold text-emerald-700">
-      {formatDateTime(normalizedTask.completedAt)}
-    </span>
-  </div>
-)}
-                            {normalizedTask.parentProgress !== undefined && (
-                <div className="mt-5 border-t border-slate-100 pt-4">
-                  <div className="mb-2 flex items-center justify-between">
-                    <div>
-                      <h3 className="text-xs font-semibold text-slate-700">
-                        Overall Task Progress
-                      </h3>
-
-                      <p className="mt-0.5 text-[10px] text-slate-400">
-                        Combined progress of all assigned employees
-                      </p>
-                    </div>
-
-                    <span className="text-sm font-semibold text-indigo-600">
-                      {overallProgress}%
-                    </span>
-                  </div>
-
-                  <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-indigo-500 transition-all duration-300"
-                      style={{
-                        width: `${overallProgress}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
 
             </section>
 
-            {/* ========================= Task Information ========================= */}
+            {/* =================================================
+                PROGRESS
+            ================================================= */}
 
             <section>
+
               <SectionTitle
-                icon={<Flag className="h-4 w-4" />}
+                icon={<ChartNoAxesCombined size={16} />}
+                title="Progress Overview"
+              />
+
+              <div className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:p-4">
+
+                {/* INDIVIDUAL PROGRESS */}
+
+                <ProgressCard
+                  title="My Assignment Progress"
+                  description="Your individual task completion"
+                  progress={progress}
+                  color="blue"
+                />
+
+                {/* COMPLETION DATE */}
+
+                {normalizedTask.completedAt && (
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-3">
+
+                    <div className="flex items-center gap-2">
+
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-sm">
+                        <CheckCircle2 size={16} />
+                      </div>
+
+                      <p className="text-[10px] font-semibold text-emerald-700">
+                        Assignment Completed On
+                      </p>
+
+                    </div>
+
+                    <p className="text-[10px] font-semibold text-emerald-700">
+                      {formatDateTime(
+                        normalizedTask.completedAt
+                      )}
+                    </p>
+
+                  </div>
+
+                )}
+
+                {/* OVERALL PROGRESS */}
+
+                {normalizedTask.parentProgress !== undefined && (
+
+                  <div className="border-t border-slate-100 pt-4">
+
+                    <ProgressCard
+                      title="Overall Task Progress"
+                      description="Combined progress of all assigned employees"
+                      progress={overallProgress}
+                      color="indigo"
+                    />
+
+                  </div>
+
+                )}
+
+              </div>
+
+            </section>
+
+            {/* =================================================
+                TASK INFORMATION
+            ================================================= */}
+
+            <section>
+
+              <SectionTitle
+                icon={<Database size={16} />}
                 title="Task Information"
               />
 
-              <div className="grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-4">
+              <div className="grid min-w-0 grid-cols-2 gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:grid-cols-4 sm:p-4">
+
                 <SimpleInfo
                   label="Task ID"
                   value={`#${normalizedTask.id}`}
@@ -434,134 +661,336 @@ export default function EmployeeTaskDetailsModal({
                 />
 
                 {normalizedTask.parentStatus && (
+
                   <SimpleInfo
                     label="Overall Status"
                     value={formatStatus(
                       normalizedTask.parentStatus
                     )}
                   />
+
                 )}
 
                 {normalizedTask.parentProgress !== undefined && (
+
                   <SimpleInfo
                     label="Overall Progress"
                     value={`${overallProgress}%`}
                   />
+
                 )}
 
                 {normalizedTask.createdAt && (
+
                   <SimpleInfo
                     label="Created"
                     value={formatDateTime(
                       normalizedTask.createdAt
                     )}
                   />
+
                 )}
 
                 {normalizedTask.updatedAt && (
+
                   <SimpleInfo
                     label="Updated"
                     value={formatDateTime(
                       normalizedTask.updatedAt
                     )}
                   />
+
                 )}
+
               </div>
+
             </section>
 
-            {/* ========================= Completion Notice ========================= */}
+            {/* =================================================
+                COMPLETION NOTICE
+            ================================================= */}
 
             {normalizedTask.status === "COMPLETED" && (
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-                  <CheckCircle2 className="h-4 w-4" />
+
+              <div className="flex items-start gap-3 rounded-2xl border border-emerald-100 bg-gradient-to-r from-emerald-50 to-white p-4">
+
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-emerald-600 shadow-sm">
+                  <CheckCircle2 size={19} />
                 </div>
 
-                <div>
-                  <p className="text-xs font-semibold text-emerald-700">
+                <div className="min-w-0">
+
+                  <h4 className="text-xs font-bold text-emerald-700">
                     Your Assignment Completed
+                  </h4>
+
+                  <p className="mt-1 text-[10px] leading-5 text-emerald-600">
+                    Your individual assignment has been
+                    completed successfully.
                   </p>
 
-                  <p className="mt-0.5 text-[10px] text-emerald-600">
-                    Your individual assignment has been completed successfully.
-                  </p>
                 </div>
+
               </div>
+
             )}
+
           </div>
+
         </div>
 
-        {/* ========================= Footer ========================= */}
+        {/* =====================================================
+            FOOTER
+        ===================================================== */}
 
-        <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/70 px-6 py-3">
-          <p className="text-[10px] text-slate-400">
-            {normalizedTask.taskCode ||
-              `Task #${normalizedTask.id}`}
-          </p>
+        <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-4 py-3 sm:px-6">
+
+          <div className="min-w-0">
+
+            <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+              Task Reference
+            </p>
+
+            <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-600">
+              {normalizedTask.taskCode ||
+                `Task #${normalizedTask.id}`}
+            </p>
+
+          </div>
 
           <button
             type="button"
             onClick={handleClose}
             disabled={isLoading}
-            className="rounded-lg bg-slate-800 px-4 py-2 text-xs font-medium text-white transition hover:bg-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+            className="
+              inline-flex
+              shrink-0
+              items-center
+              justify-center
+              gap-2
+              rounded-xl
+              bg-[#2E3192]
+              px-5
+              py-2.5
+              text-[11px]
+              font-semibold
+              text-white
+              shadow-sm
+              transition-all
+              hover:bg-[#242779]
+              hover:shadow-md
+              disabled:cursor-not-allowed
+              disabled:opacity-50
+            "
           >
+            <X size={14} />
             Close
           </button>
+
         </div>
+
       </div>
+
     </div>
   );
 }
 
-/* ========================= Section Title ========================= */
+/* =========================================================
+   SECTION TITLE
+========================================================= */
 
 function SectionTitle({
   icon,
   title,
 }: {
-  icon: React.ReactNode;
+  icon: ReactNode;
   title: string;
 }) {
-  return (
-    <div className="mb-3 flex items-center gap-2">
-      <span className="text-blue-500">{icon}</span>
 
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+  return (
+    <div className="mb-3 flex min-w-0 items-center gap-2">
+
+      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+        {icon}
+      </div>
+
+      <h3 className="min-w-0 break-words text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
         {title}
       </h3>
+
     </div>
   );
 }
 
-/* ========================= Info Card ========================= */
+/* =========================================================
+   PROFILE CARD
+========================================================= */
+
+function ProfileCard({
+  icon,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) {
+
+  return (
+    <div className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 transition-all duration-200 hover:border-indigo-100 hover:shadow-[0_5px_16px_rgba(46,49,146,0.06)] sm:p-4">
+
+      <div className="mb-3 flex items-center gap-2">
+
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+          {icon}
+        </div>
+
+        <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+          {label}
+        </p>
+
+      </div>
+
+      {children}
+
+    </div>
+  );
+}
+
+/* =========================================================
+   INFO CARD
+========================================================= */
 
 function InfoCard({
   label,
   value,
   icon,
+  color,
 }: {
   label: string;
   value: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
+  color: "blue" | "amber" | "violet";
 }) {
-  return (
-    <div className="rounded-xl border border-slate-200 bg-white p-3">
-      <div className="mb-2 flex items-center gap-2 text-slate-400">
-        {icon}
 
-        <span className="text-[9px] font-medium uppercase tracking-wide">
+  const colors = {
+    blue: {
+      icon: "bg-blue-50 text-blue-600",
+      accent: "bg-blue-100 group-hover:bg-blue-500",
+    },
+    amber: {
+      icon: "bg-amber-50 text-amber-600",
+      accent: "bg-amber-100 group-hover:bg-amber-500",
+    },
+    violet: {
+      icon: "bg-violet-50 text-violet-600",
+      accent: "bg-violet-100 group-hover:bg-violet-500",
+    },
+  }[color];
+
+  return (
+    <div className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-100 hover:shadow-[0_5px_16px_rgba(46,49,146,0.06)]">
+
+      <div className="flex min-w-0 items-center gap-2">
+
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${colors.icon}`}>
+          {icon}
+        </div>
+
+        <p className="min-w-0 break-words text-[9px] font-medium text-slate-400">
           {label}
-        </span>
+        </p>
+
       </div>
 
-      <p className="text-xs font-semibold text-slate-700">
+      <p className="mt-3 break-words text-xs font-bold text-slate-800">
         {value}
       </p>
+
+      <div className={`mt-2 h-0.5 w-7 rounded-full transition-all duration-200 group-hover:w-12 ${colors.accent}`} />
+
     </div>
   );
 }
 
-/* ========================= Simple Info ========================= */
+/* =========================================================
+   PROGRESS CARD
+========================================================= */
+
+function ProgressCard({
+  title,
+  description,
+  progress,
+  color,
+}: {
+  title: string;
+  description: string;
+  progress: number;
+  color: "blue" | "indigo";
+}) {
+
+  const styles = {
+    blue: {
+      text: "text-blue-600",
+      bar: "bg-blue-500",
+    },
+    indigo: {
+      text: "text-[#2E3192]",
+      bar: "bg-[#2E3192]",
+    },
+  }[color];
+
+  return (
+    <div>
+
+      <div className="mb-3 flex items-center justify-between gap-3">
+
+        <div className="min-w-0">
+
+          <h4 className="text-xs font-semibold text-slate-800">
+            {title}
+          </h4>
+
+          <p className="mt-1 text-[10px] text-slate-400">
+            {description}
+          </p>
+
+        </div>
+
+        <span className={`shrink-0 text-base font-bold ${styles.text}`}>
+          {progress}%
+        </span>
+
+      </div>
+
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+
+        <div
+          className={`h-full rounded-full transition-all duration-500 ${styles.bar}`}
+          style={{
+            width: `${progress}%`,
+          }}
+        />
+
+      </div>
+
+      <div className="mt-2 flex justify-between text-[9px] text-slate-400">
+
+        <span>Started</span>
+
+        <span>{progress}% complete</span>
+
+        <span>Completed</span>
+
+      </div>
+
+    </div>
+  );
+}
+
+/* =========================================================
+   SIMPLE INFO
+========================================================= */
 
 function SimpleInfo({
   label,
@@ -570,20 +999,25 @@ function SimpleInfo({
   label: string;
   value: string;
 }) {
+
   return (
-    <div>
+    <div className="min-w-0 rounded-xl bg-slate-50/70 px-2.5 py-3 transition-colors hover:bg-indigo-50/50">
+
       <p className="text-[9px] font-medium uppercase tracking-wide text-slate-400">
         {label}
       </p>
 
-      <p className="mt-1 truncate text-[11px] font-medium text-slate-700">
+      <p className="mt-1 break-words text-[10px] font-semibold leading-5 text-slate-700">
         {value}
       </p>
+
     </div>
   );
 }
 
-/* ========================= Employee Avatar ========================= */
+/* =========================================================
+   EMPLOYEE AVATAR
+========================================================= */
 
 function EmployeeAvatar({
   name,
@@ -594,53 +1028,77 @@ function EmployeeAvatar({
   initials?: string | null;
   avatar?: string | null;
 }) {
+
   const employeeName = name || "Unassigned";
 
   const fallbackInitials =
     initials || getInitials(employeeName);
 
   if (avatar) {
+
     return (
       <img
         src={avatar}
         alt={employeeName}
-        className="h-9 w-9 shrink-0 rounded-full object-cover"
+        className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-cover shadow-sm"
       />
     );
+
   }
 
   return (
-    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-blue-100 text-[10px] font-semibold text-blue-600">
+    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[11px] font-bold text-[#2E3192]">
       {fallbackInitials}
     </div>
   );
 }
 
-/* ========================= Status Badge ========================= */
+/* =========================================================
+   STATUS BADGE
+========================================================= */
 
 function StatusBadge({
   status,
 }: {
   status: TaskStatus;
 }) {
+
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[10px] font-semibold ${getStatusClass(
-        status
-      )}`}
+      className={`
+        inline-flex
+        items-center
+        gap-1.5
+        rounded-lg
+        px-2.5
+        py-1.5
+        text-[9px]
+        font-semibold
+        ${getStatusClass(status)}
+      `}
     >
+
       <span
-        className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(
-          status
-        )}`}
+        className={`
+          h-1.5
+          w-1.5
+          rounded-full
+          ${getStatusDotClass(status)}
+        `}
       />
 
       {formatStatus(status)}
+
     </span>
   );
 }
 
+/* =========================================================
+   STATUS HELPERS
+========================================================= */
+
 function formatStatus(status: TaskStatus): string {
+
   const labels: Record<TaskStatus, string> = {
     TODO: "To Do",
     IN_PROGRESS: "In Progress",
@@ -653,6 +1111,7 @@ function formatStatus(status: TaskStatus): string {
 }
 
 function getStatusClass(status: TaskStatus): string {
+
   const classes: Record<TaskStatus, string> = {
     TODO: "bg-slate-100 text-slate-600",
     IN_PROGRESS: "bg-blue-50 text-blue-600",
@@ -665,6 +1124,7 @@ function getStatusClass(status: TaskStatus): string {
 }
 
 function getStatusDotClass(status: TaskStatus): string {
+
   const classes: Record<TaskStatus, string> = {
     TODO: "bg-slate-500",
     IN_PROGRESS: "bg-blue-500",
@@ -676,30 +1136,42 @@ function getStatusDotClass(status: TaskStatus): string {
   return classes[status];
 }
 
-/* ========================= Priority Badge ========================= */
+/* =========================================================
+   PRIORITY BADGE
+========================================================= */
 
 function PriorityBadge({
   priority,
 }: {
   priority: TaskPriority;
 }) {
+
   return (
     <span
-      className={`rounded-md px-2.5 py-1.5 text-[10px] font-medium ${getPriorityClass(
-        priority
-      )}`}
+      className={`
+        rounded-lg
+        px-2.5
+        py-1.5
+        text-[9px]
+        font-semibold
+        ${getPriorityClass(priority)}
+      `}
     >
       {getPriorityLabel(priority)}
     </span>
   );
 }
 
-/* ========================= Normalize Task ========================= */
+/* =========================================================
+   NORMALIZE TASK
+========================================================= */
 
 function normalizeTask(
   task: EmployeeTaskDetailsModalData | Task
 ): EmployeeTaskDetailsModalData {
+
   if ("task_code" in task) {
+
     const assignment = task.assignments?.[0];
 
     const employee = assignment?.employee;
@@ -728,21 +1200,26 @@ function normalizeTask(
 
       employeeId: employee?.id ?? null,
       employeeName,
+
       employeeDesignation:
         employee?.designation ?? null,
+
       employeeInitials: employee?.name
         ? getInitials(employeeName)
         : null,
+
       employeeAvatar:
         employee?.profile_image ?? null,
+
       employeeProfileImage:
         employee?.profile_image ?? null,
 
       priority: task.priority,
-  // Individual employee assignment
-status: assignment?.status ?? "TODO",
-progress: assignment?.progress ?? 0,
-completedAt: assignment?.completed_at ?? null,
+
+      // Individual employee assignment
+      status: assignment?.status ?? "TODO",
+      progress: assignment?.progress ?? 0,
+      completedAt: assignment?.completed_at ?? null,
 
       // Parent task aggregate
       parentStatus: task.status,
@@ -775,9 +1252,12 @@ completedAt: assignment?.completed_at ?? null,
   };
 }
 
-/* ========================= Helpers ========================= */
+/* =========================================================
+   GENERAL HELPERS
+========================================================= */
 
 function getInitials(name: string): string {
+
   return (
     name
       .trim()
@@ -793,6 +1273,7 @@ function getInitials(name: string): string {
 function clampProgress(
   value?: number | null
 ): number {
+
   const numericValue = Number(value ?? 0);
 
   if (Number.isNaN(numericValue)) {
@@ -805,6 +1286,7 @@ function clampProgress(
 function getPriorityLabel(
   priority: TaskPriority
 ): string {
+
   const labels: Record<TaskPriority, string> = {
     LOW: "Low",
     MEDIUM: "Medium",
@@ -818,6 +1300,7 @@ function getPriorityLabel(
 function getPriorityClass(
   priority: TaskPriority
 ): string {
+
   const classes: Record<TaskPriority, string> = {
     LOW: "bg-emerald-50 text-emerald-600",
     MEDIUM: "bg-blue-50 text-blue-600",
@@ -829,6 +1312,7 @@ function getPriorityClass(
 }
 
 function formatDate(value: string): string {
+
   const date = new Date(`${value}T00:00:00`);
 
   if (Number.isNaN(date.getTime())) {
@@ -843,6 +1327,7 @@ function formatDate(value: string): string {
 }
 
 function formatDateTime(value: string): string {
+
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
@@ -859,6 +1344,7 @@ function formatDateTime(value: string): string {
 function formatEstimatedHours(
   value?: string | number | null
 ): string {
+
   if (
     value === null ||
     value === undefined ||

@@ -1,7 +1,11 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
 
 import {
   Activity,
@@ -12,7 +16,11 @@ import {
   TrendingUp,
   UserRound,
   X,
+  RefreshCw,
 } from "lucide-react";
+
+import { motion, type Variants } from "framer-motion";
+import { Poppins } from "next/font/google";
 
 /* =========================================================
    ADMIN COMPONENTS
@@ -41,6 +49,66 @@ import type {
   EmployeeMonthlyPerformanceData,
   EmployeePerformanceComparisonData,
 } from "@/src/types/admin/employeePerformance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
+/* =========================================================
+   ANIMATION VARIANTS
+========================================================= */
+
+const containerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+  },
+
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.12,
+      delayChildren: 0.08,
+    },
+  },
+};
+
+const itemVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: "easeOut",
+    },
+  },
+};
+
+const headerVariants: Variants = {
+  hidden: {
+    opacity: 0,
+    y: -12,
+  },
+
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.5,
+      ease: "easeOut",
+    },
+  },
+};
 
 /* =========================================================
    SHARED CARD STYLE
@@ -88,7 +156,7 @@ const EmployeeSummaryCard = ({
           </p>
         </div>
 
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A] transition-transform duration-300 group-hover:scale-105">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-[#2E3192] transition-transform duration-300 group-hover:scale-105">
           <Icon size={21} strokeWidth={1.8} />
         </div>
       </div>
@@ -149,7 +217,6 @@ export default function EmployeePerformancePage() {
      FILTER STATES
   ======================================================= */
 
-  // Draft filters - values currently selected in filter component.
   const [month, setMonth] = useState<number>(
     initialDate.getMonth() + 1
   );
@@ -158,7 +225,6 @@ export default function EmployeePerformancePage() {
     initialDate.getFullYear()
   );
 
-  // Applied filters - values used for API requests.
   const [appliedMonth, setAppliedMonth] = useState<number>(
     initialDate.getMonth() + 1
   );
@@ -218,7 +284,22 @@ export default function EmployeePerformancePage() {
   ======================================================= */
 
   useEffect(() => {
-    loadEmployeePerformance(appliedMonth, appliedYear);
+    void loadEmployeePerformance(appliedMonth, appliedYear);
+  }, [
+    loadEmployeePerformance,
+    appliedMonth,
+    appliedYear,
+  ]);
+
+  /* =======================================================
+     REFRESH
+  ======================================================= */
+
+  const handleRefresh = useCallback(async () => {
+    await loadEmployeePerformance(
+      appliedMonth,
+      appliedYear
+    );
   }, [
     loadEmployeePerformance,
     appliedMonth,
@@ -324,20 +405,20 @@ export default function EmployeePerformancePage() {
   );
 
   /* =======================================================
-   SELECTED EMPLOYEE INFORMATION
-======================================================= */
+     SELECTED EMPLOYEE INFORMATION
+  ======================================================= */
 
-const selectedEmployee = performanceData?.employees.find(
-  (employee) => employee.employeeId === selectedEmployeeId
-);
+  const selectedEmployee = performanceData?.employees.find(
+    (employee) => employee.employeeId === selectedEmployeeId
+  );
 
-const selectedEmployeeName =
-  selectedEmployee?.employeeName?.trim() ||
-  `Employee #${selectedEmployeeId}`;
+  const selectedEmployeeName =
+    selectedEmployee?.employeeName?.trim() ||
+    `Employee #${selectedEmployeeId}`;
 
-const selectedEmployeeEmail =
-  selectedEmployee?.employeeEmail?.trim() ||
-  "Email not available";
+  const selectedEmployeeEmail =
+    selectedEmployee?.employeeEmail?.trim() ||
+    "Email not available";
 
   /* =======================================================
      SELECTED EMPLOYEE MONTHLY SUMMARY
@@ -403,7 +484,7 @@ const selectedEmployeeEmail =
     <ProtectedRoute
       allowedRoles={["SUPER_ADMIN", "ADMIN"]}
     >
-      <div className="min-h-screen bg-slate-50">
+      <div className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}>
 
         {/* =================================================
             NAVBAR
@@ -412,177 +493,286 @@ const selectedEmployeeEmail =
         <AdminNavbar />
 
         {/* =================================================
-            MAIN CONTENT
+            MAIN CONTENT WRAPPER
         ================================================= */}
 
-        <main className="mx-auto w-full max-w-[1600px] space-y-6 px-4 py-6 sm:px-5 lg:px-6">
+        <div className="w-full min-w-0 transition-[padding] duration-300 ease-in-out lg:pl-[72px] lg:peer-hover:pl-[260px]">
 
-          {/* ===============================================
+          {/* =================================================
               PAGE HEADER
-          =============================================== */}
+          ================================================= */}
 
-          <section className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A]">
-                <Activity
-                  size={22}
-                  strokeWidth={1.8}
-                />
-              </div>
+          <motion.header
+            variants={headerVariants}
+            initial="hidden"
+            animate="visible"
+            className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white px-3 py-4 sm:px-4 lg:px-5 lg:py-5"
+          >
+            {/* Decorative Background */}
 
-              <div>
-                <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-                  Employee Performance
-                </h1>
+            <div className="pointer-events-none absolute -right-12 -top-16 h-44 w-44 rounded-full bg-indigo-50/70 blur-2xl" />
 
-                <p className="mt-1 text-sm text-slate-500">
-                  Monitor and analyze employee task performance
-                </p>
-              </div>
-            </div>
+            <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
 
-            <div className="flex w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 shadow-[0_4px_20px_rgba(15,23,42,0.04)]">
-              <CalendarDays
-                size={17}
-                className="text-[#1E3A8A]"
-              />
+              {/* TITLE */}
 
-              <span>{formattedMonth}</span>
-            </div>
-          </section>
-
-          {/* ===============================================
-              FILTERS
-          =============================================== */}
-
-          <EmployeePerformanceFilters
-            month={month}
-            year={year}
-            onMonthChange={setMonth}
-            onYearChange={setYear}
-            onApply={handleApplyFilters}
-            onReset={handleResetFilters}
-            isLoading={isLoading}
-          />
-
-          {/* ===============================================
-              TEAM PERFORMANCE OVERVIEW
-          =============================================== */}
-
-          <EmployeePerformanceOverview
-            data={performanceData}
-            isLoading={isLoading}
-          />
-
-          {/* ===============================================
-              EMPLOYEE PERFORMANCE TABLE
-          =============================================== */}
-
-          <EmployeePerformanceTable
-            employees={performanceData?.employees ?? []}
-            isLoading={isLoading}
-            onViewDetails={handleViewEmployeeDetails}
-          />
-
-          {/* ===============================================
-              SELECTED EMPLOYEE DETAILS
-          =============================================== */}
-
-          {selectedEmployeeId !== null && (
-            <section
-              id="employee-performance-details"
-              className="scroll-mt-24 space-y-6"
-            >
-
-
-{/* =========================================
-    SECTION HEADER
-========================================= */}
-
-<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-  <div className="flex items-center gap-3">
-    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-[#1E3A8A]">
-      <UserRound
-        size={21}
-        strokeWidth={1.8}
-      />
-    </div>
-
-    <div className="min-w-0">
-      <h2 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
-        {selectedEmployeeName}
-      </h2>
-
-      <p className="mt-0.5 text-sm text-slate-500">
-        {selectedEmployeeEmail}
-      </p>
-    </div>
-  </div>
-
-  <button
-    type="button"
-    onClick={clearSelectedEmployee}
-    className="inline-flex w-fit items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900"
-  >
-    <X size={16} />
-    Close Details
-  </button>
-</div>
-
-
-              {/* =========================================
-                  EMPLOYEE MONTHLY SUMMARY
-              ========================================= */}
-
-              <div className="space-y-4">
-                <div>
-                  <h3 className="text-base font-bold tracking-tight text-slate-900">
-                    Monthly Performance Summary
-                  </h3>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    {selectedEmployeeData
-                      ? new Date(
-                          selectedEmployeeData.year,
-                          selectedEmployeeData.month - 1
-                        ).toLocaleDateString("en-IN", {
-                          month: "long",
-                          year: "numeric",
-                        })
-                      : formattedMonth}
-                  </p>
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
+                  <Activity
+                    size={21}
+                    strokeWidth={1.8}
+                  />
                 </div>
 
-                {selectedSummary && selectedRates ? (
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {selectedSummaryCards.map((card) => (
-                      <EmployeeSummaryCard
-                        key={card.title}
-                        {...card}
-                      />
-                    ))}
-                  </div>
-                ) : (
-                  <EmployeeSummarySkeleton />
-                )}
+                <div className="min-w-0">
+                  <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                    Employee Performance
+                  </h1>
+
+                  <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
+                    Monitor and analyze employee task performance.
+                  </p>
+                </div>
               </div>
 
-              {/* =========================================
-                  EMPLOYEE COMPARISON
-              ========================================= */}
+              {/* RIGHT ACTIONS */}
 
-              <EmployeePerformanceComparison
-  data={selectedEmployeeComparison}
-  isLoading={
-    isLoading &&
-    selectedEmployeeComparison === null
-  }
-  employeeName={selectedEmployeeName}
-  employeeEmail={selectedEmployeeEmail}
-/>
-            </section>
-          )}
-        </main>
+              <div className="flex flex-wrap items-center gap-2">
+
+                {/* SELECTED MONTH */}
+
+                <div className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-600 shadow-sm sm:text-sm">
+                  <CalendarDays
+                    size={16}
+                    className="text-[#2E3192]"
+                  />
+
+                  <span>{formattedMonth}</span>
+                </div>
+
+                {/* REFRESH BUTTON */}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    void handleRefresh();
+                  }}
+                  disabled={isLoading}
+                  className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
+                >
+                  <RefreshCw
+                    size={15}
+                    strokeWidth={2}
+                    className={isLoading ? "animate-spin" : ""}
+                  />
+
+                  <span>
+                    {isLoading ? "Refreshing..." : "Refresh"}
+                  </span>
+                </button>
+              </div>
+            </div>
+          </motion.header>
+
+          {/* =================================================
+              PAGE CONTENT
+          ================================================= */}
+
+          <main className="w-full min-w-0 px-3 pb-6 pt-4 sm:px-4 sm:pt-5 lg:px-5 lg:pt-5">
+
+            <motion.div
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+              className="w-full min-w-0 space-y-2 lg:space-y-3"
+            >
+
+              {/* ===============================================
+                  FILTERS
+              =============================================== */}
+
+              <motion.div
+                variants={itemVariants}
+                className="min-w-0"
+              >
+                <EmployeePerformanceFilters
+                  month={month}
+                  year={year}
+                  onMonthChange={setMonth}
+                  onYearChange={setYear}
+                  onApply={handleApplyFilters}
+                  onReset={handleResetFilters}
+                  isLoading={isLoading}
+                />
+              </motion.div>
+
+              {/* ===============================================
+                  TEAM PERFORMANCE OVERVIEW
+              =============================================== */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <EmployeePerformanceOverview
+                  data={performanceData}
+                  isLoading={isLoading}
+                />
+              </motion.div>
+
+              {/* ===============================================
+                  EMPLOYEE PERFORMANCE TABLE
+              =============================================== */}
+
+              <motion.div
+                variants={itemVariants}
+                whileHover={{ y: -2 }}
+                transition={{
+                  duration: 0.25,
+                  ease: "easeOut",
+                }}
+                className="min-w-0"
+              >
+                <EmployeePerformanceTable
+                  employees={performanceData?.employees ?? []}
+                  isLoading={isLoading}
+                  onViewDetails={handleViewEmployeeDetails}
+                />
+              </motion.div>
+
+              {/* ===============================================
+                  SELECTED EMPLOYEE DETAILS
+              =============================================== */}
+
+              {selectedEmployeeId !== null && (
+                <motion.section
+                  id="employee-performance-details"
+                  variants={itemVariants}
+                  initial="hidden"
+                  animate="visible"
+                  className="min-w-0 scroll-mt-24 space-y-3 lg:space-y-4"
+                >
+
+                  {/* =========================================
+                      SECTION HEADER
+                  ========================================= */}
+
+                  <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_4px_20px_rgba(15,23,42,0.04)] sm:p-5">
+
+                    <div className="pointer-events-none absolute -right-12 -top-16 h-36 w-36 rounded-full bg-indigo-50/70 blur-2xl" />
+
+                    <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192]">
+                          <UserRound
+                            size={21}
+                            strokeWidth={1.8}
+                          />
+                        </div>
+
+                        <div className="min-w-0">
+                          <h2 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
+                            {selectedEmployeeName}
+                          </h2>
+
+                          <p className="mt-0.5 truncate text-xs text-slate-500 sm:text-sm">
+                            {selectedEmployeeEmail}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={clearSelectedEmployee}
+                        className="inline-flex w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-600 shadow-sm transition-all duration-200 hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 active:scale-95 sm:text-sm"
+                      >
+                        <X size={16} />
+                        Close Details
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* =========================================
+                      EMPLOYEE MONTHLY SUMMARY
+                  ========================================= */}
+
+                  <div className="space-y-3">
+
+                    <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+                      <div>
+                        <h3 className="text-base font-bold tracking-tight text-slate-900">
+                          Monthly Performance Summary
+                        </h3>
+
+                        <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+                          {selectedEmployeeData
+                            ? new Date(
+                                selectedEmployeeData.year,
+                                selectedEmployeeData.month - 1
+                              ).toLocaleDateString("en-IN", {
+                                month: "long",
+                                year: "numeric",
+                              })
+                            : formattedMonth}
+                        </p>
+                      </div>
+                    </div>
+
+                    {selectedSummary && selectedRates ? (
+                      <motion.div
+                        variants={containerVariants}
+                        initial="hidden"
+                        animate="visible"
+                        className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4"
+                      >
+                        {selectedSummaryCards.map((card) => (
+                          <motion.div
+                            key={card.title}
+                            variants={itemVariants}
+                            className="min-w-0"
+                          >
+                            <EmployeeSummaryCard
+                              {...card}
+                            />
+                          </motion.div>
+                        ))}
+                      </motion.div>
+                    ) : (
+                      <EmployeeSummarySkeleton />
+                    )}
+                  </div>
+
+                  {/* =========================================
+                      EMPLOYEE COMPARISON
+                  ========================================= */}
+
+                  <motion.div
+                    variants={itemVariants}
+                    className="min-w-0"
+                  >
+                    <EmployeePerformanceComparison
+                      data={selectedEmployeeComparison}
+                      isLoading={
+                        isLoading &&
+                        selectedEmployeeComparison === null
+                      }
+                      employeeName={selectedEmployeeName}
+                      employeeEmail={selectedEmployeeEmail}
+                    />
+                  </motion.div>
+
+                </motion.section>
+              )}
+
+            </motion.div>
+          </main>
+        </div>
       </div>
     </ProtectedRoute>
   );

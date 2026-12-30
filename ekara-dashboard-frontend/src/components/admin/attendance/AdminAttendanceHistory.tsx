@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Poppins } from "next/font/google";
 
 import {
   History,
@@ -13,12 +14,32 @@ import {
   Eye,
   CalendarX,
   RotateCcw,
+  Filter,
+  X,
+  LoaderCircle,
+  FileClock,
+  Check,
+  ChevronDown,
+  LogIn,
+  LogOut,
 } from "lucide-react";
+
 import type {
   AdminAttendanceStatus,
   AdminAttendanceLeave,
   AdminAttendanceHistoryRecord,
 } from "@/src/types/admin/attendance.types";
+
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  display: "swap",
+});
+
 /* =========================================================
    TYPES
 ========================================================= */
@@ -75,40 +96,54 @@ const STATUS_CONFIG: Record<
 > = {
   WORKING: {
     label: "Working",
-    className: "bg-blue-50 text-blue-700",
+    className: "bg-blue-50 text-blue-700 border-blue-200",
     dot: "bg-blue-500",
   },
 
   COMPLETED: {
-    label: "Completed",
-    className: "bg-emerald-50 text-emerald-700",
+    label: "Present",
+    className: "bg-emerald-50 text-emerald-700 border-emerald-200",
     dot: "bg-emerald-500",
   },
 
   ABSENT: {
     label: "Absent",
-    className: "bg-red-50 text-red-700",
-    dot: "bg-red-500",
+    className: "bg-rose-50 text-rose-700 border-rose-200",
+    dot: "bg-rose-500",
   },
 
   LEAVE: {
     label: "Full Day Leave",
-    className: "bg-purple-50 text-purple-700",
-    dot: "bg-purple-500",
+    className: "bg-violet-50 text-violet-700 border-violet-200",
+    dot: "bg-violet-500",
   },
 
   HALF_DAY_LEAVE: {
     label: "Half Day Leave",
-    className: "bg-amber-50 text-amber-700",
+    className: "bg-amber-50 text-amber-700 border-amber-200",
     dot: "bg-amber-500",
   },
 
   PARTIAL_LEAVE: {
     label: "Hourly Leave",
-    className: "bg-cyan-50 text-cyan-700",
-    dot: "bg-cyan-500",
+    className: "bg-orange-50 text-orange-700 border-orange-200",
+    dot: "bg-orange-500",
   },
 };
+
+/* =========================================================
+   STATUS OPTIONS
+========================================================= */
+
+const STATUS_OPTIONS = [
+  { value: "ALL", label: "All Attendance Status" },
+  { value: "WORKING", label: "Working" },
+  { value: "COMPLETED", label: "Present" },
+  { value: "ABSENT", label: "Absent" },
+  { value: "LEAVE", label: "Full Day Leave" },
+  { value: "HALF_DAY_LEAVE", label: "Half Day Leave" },
+  { value: "PARTIAL_LEAVE", label: "Hourly Leave" },
+];
 
 /* =========================================================
    HELPERS
@@ -157,7 +192,9 @@ function formatDuration(seconds = 0) {
 }
 
 function getInitials(firstName = "", lastName = "") {
-  return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || "E";
+  const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`;
+
+  return initials.toUpperCase() || "E";
 }
 
 function formatLeaveType(value?: string) {
@@ -194,12 +231,27 @@ function formatLeaveDuration(leave?: AdminAttendanceLeave | null) {
   return "—";
 }
 
+/* =========================================================
+   LOADING ROW
+========================================================= */
+
 function LoadingRow() {
   return (
     <tr className="animate-pulse">
-      {Array.from({ length: 7 }).map((_, index) => (
-        <td key={index} className="px-5 py-5">
-          <div className="h-4 w-full max-w-28 rounded bg-gray-100" />
+      <td className="px-5 py-5">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-slate-100" />
+
+          <div className="space-y-2">
+            <div className="h-3 w-28 rounded bg-slate-100" />
+            <div className="h-2.5 w-16 rounded bg-slate-100" />
+          </div>
+        </div>
+      </td>
+
+      {Array.from({ length: 6 }).map((_, index) => (
+        <td key={index} className="px-4 py-5">
+          <div className="h-8 w-24 rounded-lg bg-slate-100" />
         </td>
       ))}
     </tr>
@@ -217,11 +269,52 @@ export default function AdminAttendanceHistory({
 }: AdminAttendanceHistoryProps) {
   const [search, setSearch] = useState("");
 
-const [statusFilter, setStatusFilter] = useState<
-  AdminAttendanceStatus | "ALL"
->("ALL");
+  const [statusFilter, setStatusFilter] = useState<
+    AdminAttendanceStatus | "ALL"
+  >("ALL");
 
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [statusDropdownOpen, setStatusDropdownOpen] = useState(false);
+
+  const statusDropdownRef = useRef<HTMLDivElement>(null);
+
+  /* =========================================================
+     SELECTED STATUS LABEL
+  ========================================================= */
+
+  const selectedStatusLabel =
+    STATUS_OPTIONS.find((option) => option.value === statusFilter)?.label ??
+    "All Attendance Status";
+
+  /* =========================================================
+     OUTSIDE CLICK + ESCAPE
+  ========================================================= */
+
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        statusDropdownRef.current &&
+        !statusDropdownRef.current.contains(event.target as Node)
+      ) {
+        setStatusDropdownOpen(false);
+      }
+    };
+
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setStatusDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
 
   /* =========================================================
      FILTER RECORDS
@@ -273,23 +366,11 @@ const [statusFilter, setStatusFilter] = useState<
   }, [filteredRecords, safeCurrentPage]);
 
   useEffect(() => {
-    setCurrentPage((previous) =>
-      Math.min(previous, totalPages)
-    );
+    setCurrentPage((previous) => Math.min(previous, totalPages));
   }, [totalPages]);
 
   /* =========================================================
-     RESET FILTERS
-  ========================================================= */
-
-  const resetFilters = () => {
-    setSearch("");
-    setStatusFilter("ALL");
-    setCurrentPage(1);
-  };
-
-  /* =========================================================
-     SEARCH
+     HANDLERS
   ========================================================= */
 
   const handleSearch = (value: string) => {
@@ -297,158 +378,248 @@ const [statusFilter, setStatusFilter] = useState<
     setCurrentPage(1);
   };
 
-  /* =========================================================
-     STATUS FILTER
-  ========================================================= */
+  const handleStatusFilter = (value: string) => {
+    setStatusFilter(value as AdminAttendanceStatus | "ALL");
+    setCurrentPage(1);
+    setStatusDropdownOpen(false);
+  };
 
-const handleStatusChange = (value: string) => {
-  setStatusFilter(value as AdminAttendanceStatus | "ALL");
-  setCurrentPage(1);
-};
+  const resetFilters = () => {
+    setSearch("");
+    setStatusFilter("ALL");
+    setCurrentPage(1);
+    setStatusDropdownOpen(false);
+  };
 
   /* =========================================================
      RENDER
   ========================================================= */
 
   return (
-    <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm">
+    <section
+      className={`${poppins.className} w-full overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_4px_20px_rgba(15,23,42,0.035)]`}
+    >
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
 
-      {/* Header */}
-
-      <div className="flex flex-col justify-between gap-3 border-b border-gray-100 px-5 py-4 lg:flex-row lg:items-center">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E3192]/10 text-[#2E3192]">
-            <History size={20} />
+      <div className="relative flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 p-4 sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192] shadow-sm">
+            <History size={20} strokeWidth={2} />
           </div>
 
-          <div>
-            <h2 className="text-base font-bold text-gray-900">
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold tracking-tight text-slate-800 sm:text-base">
               Attendance History
             </h2>
 
-            <p className="mt-0.5 text-xs text-gray-500">
-              Review employee attendance and approved leave records
+            <p className="mt-1 text-[10px] text-slate-400 sm:text-xs">
+              Review employee attendance and approved leave records.
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="rounded-lg bg-[#2E3192]/5 px-3 py-2 text-xs font-semibold text-[#2E3192]">
-            {isLoading
-              ? "Loading..."
-              : `${filteredRecords.length} Records`}
+        <div className="inline-flex shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+          <FileClock size={14} className="text-[#2E3192]" />
+
+          <span className="text-[10px] font-semibold text-slate-600">
+            {isLoading ? "Loading..." : `${filteredRecords.length} Records`}
           </span>
         </div>
       </div>
 
-      {/* Filters */}
+      {/* =====================================================
+          FILTERS
+      ===================================================== */}
 
-      <div className="flex flex-col gap-3 border-b border-gray-100 bg-gray-50/40 p-4 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+      <div className="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50/40 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(220px,0.8fr)] sm:p-5">
+        {/* SEARCH */}
+
+        <div className="group relative">
           <Search
             size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-[#2E3192]"
           />
 
           <input
             type="text"
             value={search}
-            onChange={(event) =>
-              handleSearch(event.target.value)
-            }
+            onChange={(event) => handleSearch(event.target.value)}
             placeholder="Search employee name, email or code..."
             aria-label="Search attendance history"
-            className="h-10 w-full rounded-lg border border-gray-200 bg-white pl-9 pr-3 text-sm text-gray-700 outline-none transition focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
+            className="h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-10 text-[11px] font-medium text-slate-700 shadow-sm outline-none transition-all duration-200 placeholder:font-normal placeholder:text-slate-400 hover:border-slate-300 focus:border-[#2E3192] focus:ring-4 focus:ring-[#2E3192]/[0.07]"
           />
+
+          {search && (
+            <button
+              type="button"
+              onClick={() => handleSearch("")}
+              aria-label="Clear search"
+              className="absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X size={14} />
+            </button>
+          )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={statusFilter}
-            onChange={(event) =>
-              handleStatusChange(event.target.value)
-            }
-            aria-label="Filter attendance history by status"
-            className="h-10 min-w-[160px] rounded-lg border border-gray-200 bg-white px-3 text-sm text-gray-700 outline-none focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10"
-          >
-            <option value="ALL">All Status</option>
-            <option value="WORKING">Working</option>
-            <option value="COMPLETED">Completed</option>
-            <option value="ABSENT">Absent</option>
-            <option value="LEAVE">Full Day Leave</option>
-            <option value="HALF_DAY_LEAVE">Half Day Leave</option>
-            <option value="PARTIAL_LEAVE">Hourly Leave</option>
-          </select>
+        {/* STATUS FILTER */}
+
+        <div className="flex min-w-0 items-center gap-2">
+          <div ref={statusDropdownRef} className="relative min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setStatusDropdownOpen((previous) => !previous)}
+              aria-haspopup="listbox"
+              aria-expanded={statusDropdownOpen}
+              className={`flex h-11 w-full items-center justify-between gap-3 rounded-xl border-2 bg-white px-3.5 text-left shadow-sm outline-none transition-all duration-200 ${
+                statusDropdownOpen
+                  ? "border-[#2E3192] ring-4 ring-[#2E3192]/[0.07]"
+                  : "border-slate-200 hover:border-slate-300"
+              }`}
+            >
+              <span className="flex min-w-0 items-center gap-3">
+                <Filter
+                  size={16}
+                  className={`shrink-0 transition-colors ${
+                    statusDropdownOpen
+                      ? "text-[#2E3192]"
+                      : "text-slate-400"
+                  }`}
+                />
+
+                <span className="truncate text-[11px] font-medium text-slate-700 sm:text-xs">
+                  {selectedStatusLabel}
+                </span>
+              </span>
+
+              <ChevronDown
+                size={18}
+                className={`shrink-0 text-slate-500 transition-transform duration-300 ${
+                  statusDropdownOpen ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {statusDropdownOpen && (
+              <div
+                role="listbox"
+                aria-label="Attendance status"
+                className="absolute left-0 top-[calc(100%+10px)] z-50 w-full overflow-hidden rounded-[20px] border border-slate-200 bg-white p-2 shadow-[0_15px_45px_rgba(15,23,42,0.16)] animate-in fade-in slide-in-from-top-2 duration-200"
+              >
+                <div className="max-h-[320px] overflow-y-auto overscroll-contain">
+                  {STATUS_OPTIONS.map((option) => {
+                    const isSelected = statusFilter === option.value;
+
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        onClick={() => handleStatusFilter(option.value)}
+                        className={`flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left transition-all duration-150 ${
+                          isSelected
+                            ? "bg-indigo-50 text-[#2E3192]"
+                            : "text-slate-700 hover:bg-slate-50"
+                        }`}
+                      >
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+                          {isSelected && (
+                            <Check
+                              size={18}
+                              strokeWidth={3}
+                              className="text-[#2E3192]"
+                            />
+                          )}
+                        </span>
+
+                        <span
+                          className={`text-[11px] sm:text-xs ${
+                            isSelected ? "font-bold" : "font-medium"
+                          }`}
+                        >
+                          {option.label}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
           <button
             type="button"
             onClick={resetFilters}
-            className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-3 text-xs font-medium text-gray-600 transition hover:border-[#2E3192]/30 hover:bg-[#2E3192]/5 hover:text-[#2E3192]"
+            title="Reset filters"
+            aria-label="Reset filters"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95"
           >
-            <RotateCcw size={14} />
-            Reset
+            <RotateCcw size={15} />
           </button>
         </div>
       </div>
 
-      {/* Table */}
+      {/* =====================================================
+          TABLE
+      ===================================================== */}
 
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[1050px] text-left">
+      <div className="relative w-full overflow-x-auto">
+        {isLoading && (
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/75 backdrop-blur-[2px]">
+            <div className="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-lg">
+              <LoaderCircle
+                size={19}
+                className="animate-spin text-[#2E3192]"
+              />
+
+              <span className="text-[11px] font-semibold text-slate-600">
+                Loading attendance...
+              </span>
+            </div>
+          </div>
+        )}
+
+        <table className="w-full min-w-[1050px] border-collapse text-left">
           <thead>
-            <tr className="border-b border-gray-100 bg-gray-50/70">
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <tr className="bg-slate-50/80">
+              <th className="border-b border-slate-100 px-5 py-3.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 Employee
               </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <th className="border-b border-slate-100 px-4 py-3.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 Attendance Date
               </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <th className="border-b border-slate-100 px-4 py-3.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 Check In
               </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <th className="border-b border-slate-100 px-4 py-3.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 Check Out
               </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <th className="border-b border-slate-100 px-4 py-3.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 Working Hours
               </th>
 
-              <th className="px-5 py-3 text-xs font-semibold uppercase tracking-wide text-gray-500">
-                Status
+              <th className="border-b border-slate-100 px-4 py-3.5 text-[9px] font-bold uppercase tracking-wider text-slate-500">
+                Status / Leave
               </th>
 
-              <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500">
+              <th className="border-b border-slate-100 px-4 py-3.5 text-right text-[9px] font-bold uppercase tracking-wider text-slate-500">
                 Action
               </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-gray-100">
+          <tbody className="divide-y divide-slate-100">
             {isLoading ? (
               Array.from({ length: 5 }).map((_, index) => (
                 <LoadingRow key={index} />
               ))
-            ) : paginatedRecords.length === 0 ? (
-              <tr>
-                <td colSpan={7} className="px-5 py-14 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-gray-50 text-gray-400">
-                    <CalendarX size={23} />
-                  </div>
-
-                  <h3 className="mt-3 text-sm font-semibold text-gray-800">
-                    No attendance history found
-                  </h3>
-
-                  <p className="mt-1 text-xs text-gray-500">
-                    Try changing your search or status filter.
-                  </p>
-                </td>
-              </tr>
-            ) : (
+            ) : paginatedRecords.length > 0 ? (
               paginatedRecords.map((record) => {
                 const employee = record.employee;
                 const status = STATUS_CONFIG[record.status];
@@ -460,21 +631,21 @@ const handleStatusChange = (value: string) => {
                 ].includes(record.status);
 
                 const canViewDetails = Boolean(
-  onViewDetails &&
-  (
-    record.uuid ||
-    record.employee_uuid ||
-    record.employee?.uuid ||
-    record.employee?.id
-  )
-);
+                  onViewDetails &&
+                    (
+                      record.uuid ||
+                      record.employee_uuid ||
+                      record.employee?.uuid ||
+                      record.employee?.id
+                    )
+                );
 
                 return (
                   <tr
                     key={`${record.employee_uuid || record.employee?.id || record.id}-${record.attendance_date}`}
-                    className="transition-colors hover:bg-[#2E3192]/[0.025]"
+                    className="group transition-colors duration-200 hover:bg-indigo-50/[0.25]"
                   >
-                    {/* Employee */}
+                    {/* EMPLOYEE */}
 
                     <td className="px-5 py-4">
                       <div className="flex min-w-[200px] items-center gap-3">
@@ -482,10 +653,10 @@ const handleStatusChange = (value: string) => {
                           <img
                             src={employee.profile_image}
                             alt={`${employee.first_name} ${employee.last_name}`}
-                            className="h-9 w-9 shrink-0 rounded-full object-cover"
+                            className="h-10 w-10 shrink-0 rounded-xl border border-slate-100 object-cover shadow-sm"
                           />
                         ) : (
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2E3192]/10 text-xs font-bold text-[#2E3192]">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-xs font-bold text-[#2E3192]">
                             {getInitials(
                               employee?.first_name,
                               employee?.last_name
@@ -494,93 +665,106 @@ const handleStatusChange = (value: string) => {
                         )}
 
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-gray-800">
+                          <p className="truncate text-[11px] font-bold text-slate-700">
                             {employee
                               ? `${employee.first_name} ${employee.last_name}`
                               : "Employee"}
                           </p>
 
-                          <p className="mt-0.5 text-xs text-gray-400">
+                          <p className="mt-1 truncate text-[9px] font-medium text-slate-400">
                             {employee?.employee_code || "—"}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    {/* Date */}
+                    {/* DATE */}
 
-                    <td className="px-5 py-4">
-                      <div className="flex items-center gap-2 text-sm text-gray-700">
+                    <td className="px-4 py-4">
+                      <div className="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50/60 px-2.5 py-2">
                         <CalendarDays
-                          size={15}
-                          className="text-[#2E3192]"
+                          size={13}
+                          className="shrink-0 text-[#2E3192]"
                         />
 
-                        {formatDate(record.attendance_date)}
+                        <span className="whitespace-nowrap text-[10px] font-semibold text-slate-700">
+                          {formatDate(record.attendance_date)}
+                        </span>
                       </div>
                     </td>
 
-                    {/* Check In */}
+                    {/* CHECK IN */}
 
-                    <td className="px-5 py-4 text-sm text-gray-700">
+                    <td className="px-4 py-4">
                       {isLeave ? (
-                        "—"
+                        <span className="text-xs text-slate-400">—</span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock3
-                            size={14}
-                            className="text-emerald-600"
+                        <div className="inline-flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/60 px-2.5 py-2">
+                          <LogIn
+                            size={13}
+                            className="shrink-0 text-emerald-600"
                           />
 
-                          {formatTime(record.first_check_in_at)}
-                        </span>
+                          <span className="whitespace-nowrap text-[10px] font-semibold tabular-nums text-slate-700">
+                            {formatTime(record.first_check_in_at)}
+                          </span>
+                        </div>
                       )}
                     </td>
 
-                    {/* Check Out */}
+                    {/* CHECK OUT */}
 
-                    <td className="px-5 py-4 text-sm text-gray-700">
+                    <td className="px-4 py-4">
                       {isLeave ? (
-                        "—"
+                        <span className="text-xs text-slate-400">—</span>
                       ) : (
-                        <span className="inline-flex items-center gap-1.5">
-                          <Clock3
-                            size={14}
-                            className="text-rose-500"
+                        <div className="inline-flex items-center gap-2 rounded-lg border border-rose-100 bg-rose-50/60 px-2.5 py-2">
+                          <LogOut
+                            size={13}
+                            className="shrink-0 text-rose-500"
                           />
 
-                          {formatTime(record.last_check_out_at)}
-                        </span>
+                          <span className="whitespace-nowrap text-[10px] font-semibold tabular-nums text-slate-700">
+                            {formatTime(record.last_check_out_at)}
+                          </span>
+                        </div>
                       )}
                     </td>
 
-                    {/* Duration */}
+                    {/* WORKING HOURS / LEAVE DURATION */}
 
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-4">
                       {isLeave ? (
-                        <div>
-                          <span className="text-sm font-medium text-gray-700">
+                        <div className="min-w-[120px]">
+                          <span className="text-[10px] font-bold text-slate-700">
                             {formatLeaveDuration(record.leave)}
                           </span>
 
                           {record.leave?.leave_type && (
-                            <p className="mt-1 text-xs text-gray-400">
+                            <p className="mt-1 text-[9px] font-medium text-slate-400">
                               {formatLeaveType(record.leave.leave_type)}
                             </p>
                           )}
                         </div>
                       ) : (
-                        <span className="text-sm font-semibold tabular-nums text-gray-800">
-                          {formatDuration(record.total_working_seconds)}
-                        </span>
+                        <div className="inline-flex items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50/60 px-2.5 py-2">
+                          <Clock3
+                            size={13}
+                            className="shrink-0 text-[#2E3192]"
+                          />
+
+                          <span className="whitespace-nowrap text-[10px] font-bold tabular-nums text-slate-700">
+                            {formatDuration(record.total_working_seconds)}
+                          </span>
+                        </div>
                       )}
                     </td>
 
-                    {/* Status */}
+                    {/* STATUS */}
 
-                    <td className="px-5 py-4">
+                    <td className="px-4 py-4">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${status.className}`}
+                        className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[9px] font-bold ${status.className}`}
                       >
                         <span
                           className={`h-1.5 w-1.5 rounded-full ${status.dot}`}
@@ -590,9 +774,9 @@ const handleStatusChange = (value: string) => {
                       </span>
                     </td>
 
-                    {/* Action */}
+                    {/* ACTION */}
 
-                    <td className="px-5 py-4 text-right">
+                    <td className="px-4 py-4 text-right">
                       <button
                         type="button"
                         disabled={!canViewDetails}
@@ -605,72 +789,108 @@ const handleStatusChange = (value: string) => {
                             ? "Employee information is missing"
                             : "View details"
                         }
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#2E3192]/20 bg-[#2E3192]/5 px-3 py-2 text-xs font-semibold text-[#2E3192] transition hover:bg-[#2E3192] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl border border-indigo-100 bg-indigo-50/70 px-3 py-2 text-[10px] font-bold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-[#2E3192] hover:bg-[#2E3192] hover:text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-indigo-100 disabled:hover:bg-indigo-50/70 disabled:hover:text-[#2E3192]"
                       >
-                        <Eye size={14} />
+                        <Eye size={13} />
                         Details
                       </button>
                     </td>
                   </tr>
                 );
               })
+            ) : (
+              <tr>
+                <td colSpan={7} className="px-5 py-14 text-center">
+                  <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-slate-50 text-slate-400">
+                    <CalendarX size={24} strokeWidth={1.8} />
+                  </div>
+
+                  <h3 className="mt-4 text-xs font-bold text-slate-700 sm:text-sm">
+                    No Attendance History Found
+                  </h3>
+
+                  <p className="mx-auto mt-1.5 max-w-xs text-[10px] leading-relaxed text-slate-400 sm:text-xs">
+                    Try changing your search or status filter to find
+                    attendance records.
+                  </p>
+
+                  {(search || statusFilter !== "ALL") && (
+                    <button
+                      type="button"
+                      onClick={resetFilters}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-2 text-[10px] font-bold text-[#2E3192] transition hover:bg-indigo-100"
+                    >
+                      <RotateCcw size={12} />
+                      Reset Filters
+                    </button>
+                  )}
+                </td>
+              </tr>
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Footer / Pagination */}
+      {/* =====================================================
+          PAGINATION
+      ===================================================== */}
 
       {!isLoading && (
-        <div className="flex flex-col justify-between gap-3 border-t border-gray-100 bg-gray-50/40 px-5 py-3 sm:flex-row sm:items-center">
-          <p className="text-xs text-gray-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/30 px-4 py-3.5 sm:px-5">
+          <p className="text-[9px] text-slate-400 sm:text-[10px]">
             Showing{" "}
-            {filteredRecords.length === 0
-              ? 0
-              : (safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}
-            {" "}to{" "}
-            {Math.min(
-              safeCurrentPage * ITEMS_PER_PAGE,
-              filteredRecords.length
-            )}
-            {" "}of {filteredRecords.length} records
+            <span className="font-bold text-slate-700">
+              {filteredRecords.length === 0
+                ? 0
+                : (safeCurrentPage - 1) * ITEMS_PER_PAGE + 1}
+            </span>{" "}
+            to{" "}
+            <span className="font-bold text-slate-700">
+              {Math.min(
+                safeCurrentPage * ITEMS_PER_PAGE,
+                filteredRecords.length
+              )}
+            </span>{" "}
+            of{" "}
+            <span className="font-bold text-slate-700">
+              {filteredRecords.length}
+            </span>{" "}
+            records
           </p>
 
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={safeCurrentPage === 1}
               onClick={() =>
-                setCurrentPage((page) =>
-                  Math.max(1, page - 1)
-                )
+                setCurrentPage((page) => Math.max(1, page - 1))
               }
+              disabled={safeCurrentPage === 1}
               aria-label="Previous page"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-[#2E3192]/30 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-600"
             >
-              <ChevronLeft size={16} />
+              <ChevronLeft size={17} />
             </button>
 
-            <span className="min-w-[75px] text-center text-xs font-medium text-gray-600">
-              Page {safeCurrentPage} of {totalPages}
+            <span className="min-w-[75px] rounded-lg bg-white px-3 py-2 text-center text-[10px] font-bold tabular-nums text-slate-600">
+              {safeCurrentPage} / {totalPages}
             </span>
 
             <button
               type="button"
-              disabled={safeCurrentPage >= totalPages}
               onClick={() =>
                 setCurrentPage((page) =>
                   Math.min(totalPages, page + 1)
                 )
               }
+              disabled={safeCurrentPage >= totalPages}
               aria-label="Next page"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-gray-200 bg-white text-gray-600 transition hover:border-[#2E3192]/30 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-40"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-slate-200 disabled:hover:bg-white disabled:hover:text-slate-600"
             >
-              <ChevronRight size={16} />
+              <ChevronRight size={17} />
             </button>
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

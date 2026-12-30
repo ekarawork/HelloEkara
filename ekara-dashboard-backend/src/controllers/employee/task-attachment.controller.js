@@ -155,7 +155,13 @@ const createAttachment = asyncHandler(
         const attachment =
             await employeeTaskAttachmentService.createAttachment({
                 taskUuid: uuidValue.uuid,
+
+                // employees.id
                 employeeId,
+
+                // users.id
+                userId: req.user.id,
+
                 messageUuid: payload.message_uuid || null,
                 file,
             });
@@ -479,7 +485,8 @@ const deleteAttachment = asyncHandler(
         await employeeTaskAttachmentService.deleteAttachment(
             value.uuid,
             value.attachment_uuid,
-            employeeId
+            employeeId,
+            req.user.id
         );
 
         return ResponseHelper.success(

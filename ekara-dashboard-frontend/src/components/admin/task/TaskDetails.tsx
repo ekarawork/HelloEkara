@@ -1,7 +1,17 @@
+
 "use client";
+
+import type { ReactNode } from "react";
+import {
+  useMemo,
+  useState,
+} from "react";
+
+import { Poppins } from "next/font/google";
 
 import {
   CalendarDays,
+  CheckCircle2,
   Clock3,
   Flag,
   FolderKanban,
@@ -12,11 +22,12 @@ import {
   UserRound,
   UsersRound,
   X,
+  FileText,
+  Database,
+  ChartNoAxesCombined,
+  BriefcaseBusiness,
 } from "lucide-react";
-import {
-  useMemo,
-  useState,
-} from "react";
+
 import type {
   Task,
   TaskPriority,
@@ -24,9 +35,22 @@ import type {
   TaskAssignment,
   OverdueReasonReviewPayload,
 } from "@/src/types/admin/task.types";
+
 import OverdueReasonReview from "@/src/components/admin/task/OverdueReasonReview";
 
-/* ========================= Available Employee ========================= */
+/* =========================================================
+   FONT
+========================================================= */
+
+const poppins = Poppins({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+});
+
+/* =========================================================
+   AVAILABLE EMPLOYEE
+========================================================= */
 
 export interface TaskAvailableEmployee {
   id: number;
@@ -38,7 +62,9 @@ export interface TaskAvailableEmployee {
   status?: "ACTIVE" | "INACTIVE" | string | null;
 }
 
-/* ========================= Types ========================= */
+/* =========================================================
+   TYPES
+========================================================= */
 
 export interface TaskDetailsData {
   id: number;
@@ -50,25 +76,16 @@ export interface TaskDetailsData {
 
   clientName?: string | null;
 
-  /* ========================= Multiple Employees ========================= */
-
   employeeNames?: string[];
-
   employeeDesignations?: string[];
-
   employeeInitials?: string[];
-
-  employeeProfileImages?: (
-    string | null
-  )[];
-
-  employeeStatuses?: (
-    "ACTIVE" | "INACTIVE"
-  )[];
+  employeeProfileImages?: (string | null)[];
+  employeeStatuses?: ("ACTIVE" | "INACTIVE")[];
 
   status: TaskStatus;
   priority: TaskPriority;
   assignments?: TaskAssignment[];
+
   startDate?: string | null;
   dueDate?: string | null;
 
@@ -76,7 +93,9 @@ export interface TaskDetailsData {
   progress?: number | null;
 }
 
-/* ========================= Props ========================= */
+/* =========================================================
+   PROPS
+========================================================= */
 
 interface TaskDetailsProps {
   task?: TaskDetailsData | Task | null;
@@ -84,8 +103,6 @@ interface TaskDetailsProps {
   onEdit?: () => void;
 
   onDelete?: () => void | Promise<void>;
-
-  /* ========================= Assignment ========================= */
 
   availableEmployees?: TaskAvailableEmployee[];
 
@@ -95,7 +112,6 @@ interface TaskDetailsProps {
 
   isAssigningEmployee?: boolean;
   isDeleting?: boolean;
-    /* ========================= Overdue Reason Review ========================= */
 
   onReviewOverdueReason?: (
     assignmentId: number,
@@ -105,7 +121,9 @@ interface TaskDetailsProps {
   reviewingAssignmentId?: number | null;
 }
 
-/* ========================= Component ========================= */
+/* =========================================================
+   COMPONENT
+========================================================= */
 
 export default function TaskDetails({
   task,
@@ -120,643 +138,638 @@ export default function TaskDetails({
 }: TaskDetailsProps) {
 
   const [isAssignMenuOpen, setIsAssignMenuOpen] =
-  useState(false);
+    useState(false);
 
-const [employeeSearch, setEmployeeSearch] =
-  useState("");
+  const [employeeSearch, setEmployeeSearch] =
+    useState("");
 
+  /* =======================================================
+     ASSIGNED EMPLOYEE IDS
+  ======================================================== */
 
-const assignedEmployeeIds = useMemo(() => {
-  if (!task) {
-    return new Set<number>();
-  }
+  const assignedEmployeeIds = useMemo(() => {
+    if (!task || !("assignments" in task) || !task.assignments) {
+      return new Set<number>();
+    }
 
-  if (!("assignments" in task)) {
-    return new Set<number>();
-  }
-
-  if (!task.assignments) {
-    return new Set<number>();
-  }
-
-  return new Set<number>(
-    task.assignments
-      .map((assignment) =>
-        Number(assignment.employee_id)
-      )
-      .filter((id) => id > 0)
-  );
-}, [task]);
-
-const filteredEmployees = useMemo(() => {
-  const search =
-    employeeSearch.trim().toLowerCase();
-
-  return availableEmployees
-    .filter(
-      (employee) =>
-        employee.status !== "INACTIVE"
-    )
-    .filter(
-      (employee) =>
-        !assignedEmployeeIds.has(
-          Number(employee.id)
+    return new Set<number>(
+      task.assignments
+        .map((assignment) =>
+          Number(assignment.employee_id)
         )
-    )
-    .filter((employee) => {
-      if (!search) {
-        return true;
-      }
+        .filter((id) => id > 0)
+    );
+  }, [task]);
 
-      const name =
-        employee.name ||
-        [
-          employee.first_name,
-          employee.last_name,
+  /* =======================================================
+     FILTER EMPLOYEES
+  ======================================================== */
+
+  const filteredEmployees = useMemo(() => {
+    const search = employeeSearch.trim().toLowerCase();
+
+    return availableEmployees
+      .filter(
+        (employee) => employee.status !== "INACTIVE"
+      )
+      .filter(
+        (employee) =>
+          !assignedEmployeeIds.has(Number(employee.id))
+      )
+      .filter((employee) => {
+        if (!search) {
+          return true;
+        }
+
+        const name =
+          employee.name ||
+          [
+            employee.first_name,
+            employee.last_name,
+          ]
+            .filter(Boolean)
+            .join(" ");
+
+        return [
+          name,
+          employee.designation || "",
         ]
-          .filter(Boolean)
-          .join(" ");
+          .join(" ")
+          .toLowerCase()
+          .includes(search);
+      });
+  }, [
+    availableEmployees,
+    assignedEmployeeIds,
+    employeeSearch,
+  ]);
 
-      return [
-        name,
-        employee.designation || "",
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(search);
-    });
-}, [
-  availableEmployees,
-  assignedEmployeeIds,
-  employeeSearch,
-]);
-  /* ========================= Empty State ========================= */
+  /* =======================================================
+     EMPTY STATE
+  ======================================================== */
 
   if (!task) {
     return (
-      <aside className="flex h-full w-full flex-col items-center justify-center border-l border-slate-200 bg-white px-6 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-blue-50">
-          <FolderKanban className="h-5 w-5 text-blue-500" />
+      <aside
+        className={`${poppins.className} flex h-full w-full flex-col items-center justify-center border-l border-slate-200 bg-white px-6 text-center`}
+      >
+        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-indigo-100 bg-indigo-50 text-[#2E3192] shadow-sm">
+          <FolderKanban size={24} />
         </div>
 
-        <h3 className="text-sm font-semibold text-slate-800">
-          No task selected
+        <h3 className="text-sm font-bold text-slate-800">
+          No Task Selected
         </h3>
 
-        <p className="mt-1 max-w-[220px] text-xs leading-5 text-slate-500">
-          Select a task to view its details.
+        <p className="mt-1 max-w-[220px] text-[11px] leading-5 text-slate-400">
+          Select a task from the list to view its details and assignments.
         </p>
       </aside>
     );
   }
 
-  /* ========================= Normalize Task ========================= */
+  /* =======================================================
+     NORMALIZE TASK
+  ======================================================== */
 
   const details = normalizeTask(task);
 
-  const progress = normalizeProgress(
-    details.progress
+  const progress = normalizeProgress(details.progress);
+
+  const employeeNames = details.employeeNames || [];
+  const employeeDesignations = details.employeeDesignations || [];
+  const employeeInitials = details.employeeInitials || [];
+  const employeeProfileImages = details.employeeProfileImages || [];
+  const employeeStatuses = details.employeeStatuses || [];
+
+  const hasEmployees = employeeNames.length > 0;
+  const employeeCount = employeeNames.length;
+
+  const assignments =
+    "assignments" in task
+      ? task.assignments || []
+      : [];
+
+  const overdueAssignments = assignments.filter(
+    (assignment) => Boolean(assignment.overdue_reason)
   );
 
-  const employeeNames =
-    details.employeeNames || [];
-
-  const employeeDesignations =
-    details.employeeDesignations || [];
-
-  const employeeInitials =
-    details.employeeInitials || [];
-
-  const employeeProfileImages =
-    details.employeeProfileImages || [];
-
-  const employeeStatuses =
-    details.employeeStatuses || [];
-
-  const hasEmployees =
-    employeeNames.length > 0;
-
-  const employeeCount =
-    employeeNames.length;
+  /* =======================================================
+     RENDER
+  ======================================================== */
 
   return (
-<aside className="flex h-[600px] min-h-0 w-full flex-col border-l border-slate-200 bg-white lg:h-full">
-        {/* ========================= Header ========================= */}
-
-      <div className="flex h-[72px] shrink-0 items-center justify-between border-b border-slate-200 px-5">
-        <div className="min-w-0">
-          <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
-            Task Details
-          </p>
-
-          <h2 className="mt-0.5 truncate text-sm font-semibold text-slate-900">
-            {details.taskCode ||
-              `Task ${details.id}`}
-          </h2>
-        </div>
-
-       <div className="flex items-center gap-1">
-  {/* ========================= Edit ========================= */}
-{onEdit && (
-  <button
-    type="button"
-    onClick={onEdit}
-    disabled={isDeleting}
-    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition-all duration-200 hover:bg-[#2E3192]/10 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-50"
-    title="Edit task"
-    aria-label="Edit task"
-  >
-    <Pencil className="h-4 w-4" />
-  </button>
-)}
-
-  {/* ========================= Delete ========================= */}
-
-  {onDelete && (
-    <button
-      type="button"
-      onClick={onDelete}
-      disabled={isDeleting}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-500 transition hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
-      title="Delete task"
-      aria-label="Delete task"
+    <aside
+      className={`${poppins.className} flex h-[600px] min-h-0 w-full flex-col overflow-hidden border-l border-slate-200 bg-[#F8FAFF] lg:h-full`}
     >
-      <Trash2 className="h-4 w-4" />
-    </button>
-  )}
-</div>
+      {/* =====================================================
+          HEADER
+      ===================================================== */}
+
+      <div className="relative shrink-0 overflow-hidden border-b border-indigo-100 bg-gradient-to-br from-indigo-50 via-white to-blue-50/70 px-4 py-4 sm:px-5">
+        <div className="pointer-events-none absolute -right-10 -top-14 h-32 w-32 rounded-full bg-indigo-100/60 blur-3xl" />
+
+        <div className="pointer-events-none absolute -bottom-12 left-1/3 h-24 w-24 rounded-full bg-blue-100/50 blur-3xl" />
+
+        <div className="relative flex min-w-0 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-white text-[#2E3192] shadow-sm">
+              <FolderKanban size={19} />
+            </div>
+
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-[#2E3192]">
+                  Admin Workspace
+                </p>
+
+                <span className="h-1 w-1 rounded-full bg-indigo-300" />
+
+                <p className="text-[9px] font-medium text-slate-400">
+                  Task Details
+                </p>
+              </div>
+
+              <h2 className="mt-1 truncate text-sm font-bold text-slate-900">
+                {details.taskCode || `Task ${details.id}`}
+              </h2>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            {onEdit && (
+              <button
+                type="button"
+                onClick={onEdit}
+                disabled={isDeleting}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-indigo-100 bg-white/80 text-[#2E3192] shadow-sm transition hover:border-indigo-200 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+                title="Edit task"
+                aria-label="Edit task"
+              >
+                <Pencil size={14} />
+              </button>
+            )}
+
+            {onDelete && (
+              <button
+                type="button"
+                onClick={onDelete}
+                disabled={isDeleting}
+                className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 bg-white/80 text-slate-400 shadow-sm transition hover:border-red-100 hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50"
+                title="Delete task"
+                aria-label="Delete task"
+              >
+                <Trash2 size={14} />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
-      {/* ========================= Content ========================= */}
+      {/* =====================================================
+          CONTENT
+      ===================================================== */}
 
-<div className="task-scroll min-h-0 flex-1 overflow-y-auto">
-          {/* ========================= Task Information ========================= */}
+      <div className="task-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-4">
+        <div className="space-y-5">
 
-        <div className="border-b border-slate-100 px-5 py-5">
-          <div className="mb-3 flex items-start justify-between gap-3">
-            <h3 className="min-w-0 text-sm font-semibold leading-5 text-slate-900">
-              {details.title}
-            </h3>
+          {/* =================================================
+              TASK OVERVIEW
+          ================================================= */}
 
-            <PriorityBadge
-              priority={
-                details.priority
-              }
+          <section>
+            <div className="mb-3 flex items-center gap-2">
+              <SectionIcon icon={<FileText size={15} />} />
+
+              <h3 className="text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
+                Task Overview
+              </h3>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:p-4">
+              <div className="flex min-w-0 items-start justify-between gap-2">
+                <h4 className="min-w-0 break-words text-xs font-bold leading-5 text-slate-800">
+                  {details.title}
+                </h4>
+
+                <PriorityBadge priority={details.priority} />
+              </div>
+
+              {details.description ? (
+                <p className="mt-3 whitespace-pre-wrap break-words text-[11px] leading-6 text-slate-500">
+                  {details.description}
+                </p>
+              ) : (
+                <div className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 px-3 py-3">
+                  <FileText size={14} className="text-slate-400" />
+
+                  <p className="text-[10px] italic text-slate-400">
+                    No description added.
+                  </p>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* =================================================
+              STATUS AND PRIORITY
+          ================================================= */}
+
+          <section>
+            <SectionTitle
+              icon={<Flag size={15} />}
+              title="Task Status"
             />
-          </div>
 
-          {details.description && (
-            <p className="whitespace-pre-wrap text-xs leading-5 text-slate-500">
-              {details.description}
-            </p>
-          )}
-        </div>
+            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-[9px] font-medium text-slate-400">
+                  Status
+                </span>
 
-        {/* ========================= Employee Status & Progress ========================= */}
+                <StatusBadge status={details.status} />
+              </div>
 
-        <div className="border-b border-slate-100 px-5 py-4">
-          <div className="mb-3 flex items-center justify-between">
-            <SectionLabel label="Employee Status & Progress" />
+              <div className="ml-auto flex items-center gap-2">
+                <PriorityBadge priority={details.priority} />
 
-            <span className="text-[9px] font-medium text-slate-400">
-              {task && "assignments" in task
-                ? task.assignments?.length || 0
-                : 0}{" "}
-              Assignments
-            </span>
-          </div>
+                {details.dueDate && (
+                  <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1.5 text-[9px] font-semibold text-slate-600">
+                    <CalendarDays size={11} />
 
-          {"assignments" in task &&
-          task.assignments &&
-          task.assignments.length > 0 ? (
-            <div className="space-y-4">
-              {task.assignments.map((assignment) => {
-                const employee = assignment.employee;
-
-                const employeeName =
-                  employee?.name ||
-                  [
-                    employee?.first_name,
-                    employee?.last_name,
-                  ]
-                    .filter(Boolean)
-                    .join(" ") ||
-                  "Employee";
-
-                const employeeInitials =
-                  getInitials(employeeName);
-
-                const employeeProgress =
-                  normalizeProgress(assignment.progress);
-
-                return (
-                  <div
-                    key={assignment.id}
-                    className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"
-                  >
-                    {/* Employee Information */}
-
-                    <div className="flex items-center gap-2.5">
-                      {employee?.profile_image ? (
-                        <img
-                          src={employee.profile_image}
-                          alt={employeeName}
-                          className="h-9 w-9 shrink-0 rounded-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2E3192]/10 text-[10px] font-semibold text-[#2E3192]">
-                          {employeeInitials}
-                        </div>
-                      )}
-
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-xs font-semibold text-slate-800">
-                          {employeeName}
-                        </p>
-
-                        {employee?.designation && (
-                          <p className="mt-0.5 truncate text-[10px] text-slate-400">
-                            {employee.designation}
-                          </p>
-                        )}
-                      </div>
-
-                      <AssignmentStatusBadge
-                        status={assignment.status}
-                      />
-                    </div>
-
-                    {/* Individual Progress */}
-
-                    <div className="mt-3">
-                      <div className="mb-1.5 flex items-center justify-between">
-                        <span className="text-[10px] font-medium text-slate-500">
-                          Individual Progress
-                        </span>
-
-                        <span className="text-[10px] font-semibold text-[#2E3192]">
-                          {employeeProgress}%
-                        </span>
-                      </div>
-
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                        <div
-                          className="h-full rounded-full bg-[#2E3192] transition-all duration-300"
-                          style={{
-                            width: `${employeeProgress}%`,
-                          }}
-                        />
-                      </div>
-                    </div>
-
-                    {/* Completion Date */}
-
-                    {assignment.completed_at && (
-                      <p className="mt-2 text-[9px] text-emerald-600">
-                        Completed: {formatDate(assignment.completed_at)}
-                      </p>
-                    )}
-                  </div>
-                );
-              })}
+                    Due {formatDate(details.dueDate)}
+                  </span>
+                )}
+              </div>
             </div>
-          ) : (
-            <div className="rounded-xl border border-dashed border-slate-200 px-3 py-5 text-center">
-              <UsersRound className="mx-auto h-5 w-5 text-slate-300" />
+          </section>
 
-              <p className="mt-2 text-xs font-medium text-slate-600">
-                No employee assignments
-              </p>
+          {/* =================================================
+              EMPLOYEE STATUS AND PROGRESS
+          ================================================= */}
 
-              <p className="mt-1 text-[10px] text-slate-400">
-                Assign employees to track their individual progress.
-              </p>
-            </div>
-          )}
-        </div>
-
-        {/* ========================= Assignment ========================= */}
-
- {/* ========================= Assignment ========================= */}
-
-<div className="border-b border-slate-100 px-5 py-4">
-  <div className="relative">
-    {/* ========================= Assignment Header ========================= */}
-
-    <div className="flex items-center justify-between">
-      <div className="flex items-center gap-2">
-        <SectionLabel label="Assigned To" />
-
-        {hasEmployees && (
-          <span className="text-[9px] font-medium text-slate-400">
-            {employeeCount}{" "}
-            {employeeCount === 1
-              ? "employee"
-              : "employees"}
-          </span>
-        )}
-      </div>
-
-      {onAssignEmployee && (
-       <button
-  type="button"
-  onClick={() => {
-    setIsAssignMenuOpen(
-      (current) => !current
-    );
-
-    setEmployeeSearch("");
-  }}
-  disabled={isAssigningEmployee}
-  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-slate-400 transition-all duration-200 hover:bg-[#2E3192]/10 hover:text-[#2E3192] disabled:cursor-not-allowed disabled:opacity-50"
-  title="Add employee"
-  aria-label="Add employee"
->
-  {isAssignMenuOpen ? (
-    <X className="h-3.5 w-3.5" />
-  ) : (
-    <Plus className="h-3.5 w-3.5" />
-  )}
-</button>
-      )}
-    </div>
-
-    {/* ========================= Employee Picker ========================= */}
-
-    {isAssignMenuOpen &&
-      onAssignEmployee && (
-        <div className="absolute right-0 top-8 z-30 w-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
-          {/* ========================= Search ========================= */}
-
-          <div className="border-b border-slate-100 p-2">
-            <div className="flex h-8 items-center gap-2 rounded-lg bg-slate-50 px-2.5">
-              <Search className="h-3.5 w-3.5 shrink-0 text-slate-400" />
-
-              <input
-                type="text"
-                value={employeeSearch}
-                onChange={(event) =>
-                  setEmployeeSearch(
-                    event.target.value
-                  )
-                }
-                placeholder="Search employee..."
-                autoFocus
-                className="min-w-0 flex-1 bg-transparent text-[11px] text-slate-700 outline-none placeholder:text-slate-400"
+          <section>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <SectionTitle
+                icon={<UsersRound size={15} />}
+                title="Employee Progress"
               />
+
+              <span className="shrink-0 rounded-lg bg-indigo-50 px-2 py-1 text-[9px] font-semibold text-[#2E3192]">
+                {assignments.length} Assignments
+              </span>
             </div>
-          </div>
 
-          {/* ========================= Employee List ========================= */}
+            {assignments.length > 0 ? (
+              <div className="space-y-2">
+                {assignments.map((assignment) => {
+                  const employee = assignment.employee;
 
-          <div className="max-h-[220px] overflow-y-auto p-1.5">
-            {filteredEmployees.length > 0 ? (
-              <div className="space-y-0.5">
-                {filteredEmployees.map(
-                  (employee) => {
-                    const employeeName =
-                      employee.name ||
-                      [
-                        employee.first_name,
-                        employee.last_name,
-                      ]
-                        .filter(Boolean)
-                        .join(" ") ||
-                      "Employee";
+                  const employeeName =
+                    employee?.name ||
+                    [
+                      employee?.first_name,
+                      employee?.last_name,
+                    ]
+                      .filter(Boolean)
+                      .join(" ") ||
+                    "Employee";
 
-                    const initials =
-                      getInitials(
-                        employeeName
-                      );
+                  const employeeProgress =
+                    normalizeProgress(assignment.progress);
 
-                    return (
-                      <button
-                        key={employee.id}
-                        type="button"
-                        disabled={
-                          isAssigningEmployee
-                        }
-                        onClick={async () => {
-                          await onAssignEmployee(
-                            Number(
-                              employee.id
-                            )
-                          );
-
-                          setIsAssignMenuOpen(
-                            false
-                          );
-
-                          setEmployeeSearch(
-                            ""
-                          );
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-60"
-                      >
-                        {/* Avatar */}
-
-                        {employee.profile_image ? (
-  <img
-    src={employee.profile_image}
-    alt={employeeName}
-    className="h-8 w-8 shrink-0 rounded-full object-cover"
-  />
-) : (
-  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2E3192]/10 text-[9px] font-semibold text-[#2E3192]">
-    {initials}
-  </div>
-)}
-
-                        {/* Employee */}
+                  return (
+                    <div
+                      key={assignment.id}
+                      className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] transition hover:border-indigo-100 hover:shadow-[0_5px_16px_rgba(46,49,146,0.05)]"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <EmployeeAvatar
+                          name={employeeName}
+                          avatar={employee?.profile_image}
+                        />
 
                         <div className="min-w-0 flex-1">
-                          <p className="truncate text-[11px] font-semibold text-slate-700">
-                            {
-                              employeeName
-                            }
+                          <p className="truncate text-[11px] font-semibold text-slate-800">
+                            {employeeName}
                           </p>
 
-                          {employee.designation && (
+                          {employee?.designation && (
                             <p className="mt-0.5 truncate text-[9px] text-slate-400">
-                              {
-                                employee.designation
-                              }
+                              {employee.designation}
                             </p>
                           )}
                         </div>
 
-                        {isAssigningEmployee && (
-                          <div className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-slate-200 border-t-blue-500" />
-                        )}
-                      </button>
-                    );
-                  }
-                )}
+                        <AssignmentStatusBadge
+                          status={assignment.status}
+                        />
+                      </div>
+
+                      <div className="mt-3">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="text-[9px] font-medium text-slate-400">
+                            Individual Progress
+                          </span>
+
+                          <span className="text-[10px] font-bold text-[#2E3192]">
+                            {employeeProgress}%
+                          </span>
+                        </div>
+
+                        <ProgressBar
+                          progress={employeeProgress}
+                          color="indigo"
+                        />
+                      </div>
+
+                      {assignment.completed_at && (
+                        <div className="mt-3 flex items-center gap-1.5 border-t border-slate-100 pt-2">
+                          <CheckCircle2
+                            size={12}
+                            className="text-emerald-500"
+                          />
+
+                          <p className="text-[9px] font-medium text-emerald-600">
+                            Completed: {formatDate(assignment.completed_at)}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
-              <div className="px-3 py-5 text-center">
-                <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-slate-50">
-                  <UsersRound className="h-4 w-4 text-slate-400" />
-                </div>
-
-                <p className="mt-2 text-[10px] font-medium text-slate-600">
-                  {employeeSearch.trim()
-                    ? "No employee found"
-                    : "No employees available"}
-                </p>
-
-                {!employeeSearch.trim() &&
-                  availableEmployees.length >
-                    0 && (
-                    <p className="mt-0.5 text-[9px] text-slate-400">
-                      All available employees
-                      are already assigned.
-                    </p>
-                  )}
-              </div>
+              <EmptyState
+                icon={<UsersRound size={18} />}
+                title="No employee assignments"
+                description="Assign employees to track their individual progress."
+              />
             )}
-          </div>
-        </div>
-      )}
-  </div>
+          </section>
 
-  {/* ========================= Assigned Employees ========================= */}
+          {/* =================================================
+              ASSIGNMENT
+          ================================================= */}
 
-  {hasEmployees ? (
-    <div className="mt-3 space-y-3">
-      {employeeNames.map(
-        (
-          employeeName,
-          index
-        ) => {
-          const designation =
-            employeeDesignations[
-              index
-            ];
+          <section>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <SectionTitle
+                icon={<UserRound size={15} />}
+                title="Assigned To"
+              />
 
-          const profileImage =
-            employeeProfileImages[
-              index
-            ];
+              <div className="flex items-center gap-2">
+                {hasEmployees && (
+                  <span className="text-[9px] font-medium text-slate-400">
+                    {employeeCount}{" "}
+                    {employeeCount === 1 ? "employee" : "employees"}
+                  </span>
+                )}
 
-          const initials =
-            employeeInitials[
-              index
-            ] ||
-            getInitials(
-              employeeName
-            );
-
-          const status =
-            employeeStatuses[
-              index
-            ];
-
-          const isActive =
-            status !==
-            "INACTIVE";
-
-          return (
-            <div
-              key={`${employeeName}-${index}`}
-              className="flex items-center gap-3"
-            >
-              {/* Avatar */}
-
-    {profileImage ? (
-  <img
-    src={profileImage}
-    alt={employeeName}
-    className="h-9 w-9 shrink-0 rounded-full object-cover"
-  />
-) : (
-  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2E3192]/10 text-[10px] font-semibold text-[#2E3192]">
-    {initials}
-  </div>
-)}
-
-              {/* Employee */}
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <p className="truncate text-xs font-semibold text-slate-800">
-                    {employeeName}
-                  </p>
-
-                  <span
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                      isActive
-                        ? "bg-emerald-500"
-                        : "bg-slate-300"
-                    }`}
-                    title={
-                      isActive
-                        ? "Active"
-                        : "Inactive"
-                    }
-                  />
-                </div>
-
-                {designation && (
-                  <p className="mt-0.5 truncate text-[10px] text-slate-400">
-                    {
-                      designation
-                    }
-                  </p>
+                {onAssignEmployee && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAssignMenuOpen((current) => !current);
+                      setEmployeeSearch("");
+                    }}
+                    disabled={isAssigningEmployee}
+                    className="flex h-7 w-7 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-[#2E3192] transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    title="Add employee"
+                    aria-label="Add employee"
+                  >
+                    {isAssignMenuOpen ? (
+                      <X size={14} />
+                    ) : (
+                      <Plus size={14} />
+                    )}
+                  </button>
                 )}
               </div>
             </div>
-          );
-        }
-      )}
-    </div>
-  ) : (
-    <div className="mt-3 flex items-center gap-3">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-50 text-slate-400">
-        <UsersRound className="h-4 w-4" />
-      </div>
 
-      <div>
-        <p className="text-xs font-semibold text-slate-700">
-          Unassigned
-        </p>
+            {/* EMPLOYEE PICKER */}
 
-        <p className="mt-0.5 text-[10px] text-slate-400">
-          No employee assigned
-        </p>
-      </div>
-    </div>
-  )}
-</div>
+            {isAssignMenuOpen && onAssignEmployee && (
+              <div className="relative z-30 mb-3 overflow-hidden rounded-2xl border border-indigo-100 bg-white shadow-[0_8px_24px_rgba(46,49,146,0.10)]">
+                <div className="border-b border-slate-100 bg-indigo-50/40 p-2.5">
+                  <div className="flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3">
+                    <Search
+                      size={14}
+                      className="shrink-0 text-slate-400"
+                    />
 
-        {/* ========================= Client ========================= */}
+                    <input
+                      type="text"
+                      value={employeeSearch}
+                      onChange={(event) =>
+                        setEmployeeSearch(event.target.value)
+                      }
+                      placeholder="Search employee..."
+                      autoFocus
+                      className="min-w-0 flex-1 bg-transparent text-[10px] text-slate-700 outline-none placeholder:text-slate-400"
+                    />
 
-        {/* ========================= Overdue Reason Reviews ========================= */}
+                    {employeeSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setEmployeeSearch("")}
+                        className="text-slate-400 hover:text-slate-600"
+                        aria-label="Clear search"
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </div>
+                </div>
 
-        {"assignments" in task &&
-          task.assignments &&
-          task.assignments.some(
-            (assignment) =>
-              Boolean(assignment.overdue_reason)
-          ) && (
-            <div className="border-b border-slate-100 px-5 py-4">
-              <div className="mb-3">
-                <SectionLabel label="Overdue Reason Reviews" />
+                <div className="max-h-[220px] overflow-y-auto p-1.5">
+                  {filteredEmployees.length > 0 ? (
+                    <div className="space-y-1">
+                      {filteredEmployees.map((employee) => {
+                        const employeeName =
+                          employee.name ||
+                          [
+                            employee.first_name,
+                            employee.last_name,
+                          ]
+                            .filter(Boolean)
+                            .join(" ") ||
+                          "Employee";
 
-                <p className="mt-1 text-[10px] text-slate-400">
-                  Review the overdue explanations submitted by assigned employees.
-                </p>
+                        return (
+                          <button
+                            key={employee.id}
+                            type="button"
+                            disabled={isAssigningEmployee}
+                            onClick={async () => {
+                              await onAssignEmployee(Number(employee.id));
+
+                              setIsAssignMenuOpen(false);
+                              setEmployeeSearch("");
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            <EmployeeAvatar
+                              name={employeeName}
+                              avatar={employee.profile_image}
+                              size="small"
+                            />
+
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[10px] font-semibold text-slate-700">
+                                {employeeName}
+                              </p>
+
+                              {employee.designation && (
+                                <p className="mt-0.5 truncate text-[9px] text-slate-400">
+                                  {employee.designation}
+                                </p>
+                              )}
+                            </div>
+
+                            {isAssigningEmployee && (
+                              <span className="h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-indigo-100 border-t-[#2E3192]" />
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="px-3 py-5 text-center">
+                      <UsersRound
+                        size={20}
+                        className="mx-auto text-slate-300"
+                      />
+
+                      <p className="mt-2 text-[10px] font-semibold text-slate-600">
+                        {employeeSearch.trim()
+                          ? "No employee found"
+                          : "No employees available"}
+                      </p>
+
+                      {!employeeSearch.trim() &&
+                        availableEmployees.length > 0 && (
+                          <p className="mt-1 text-[9px] text-slate-400">
+                            All available employees are already assigned.
+                          </p>
+                        )}
+                    </div>
+                  )}
+                </div>
               </div>
+            )}
+
+            {/* ASSIGNED EMPLOYEES */}
+
+            {hasEmployees ? (
+              <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+                <div className="space-y-3">
+                  {employeeNames.map((employeeName, index) => {
+                    const designation =
+                      employeeDesignations[index];
+
+                    const profileImage =
+                      employeeProfileImages[index];
+
+                    const initials =
+                      employeeInitials[index] ||
+                      getInitials(employeeName);
+
+                    const status = employeeStatuses[index];
+
+                    const isActive = status !== "INACTIVE";
+
+                    return (
+                      <div
+                        key={`${employeeName}-${index}`}
+                        className="flex min-w-0 items-center gap-2.5"
+                      >
+                        <EmployeeAvatar
+                          name={employeeName}
+                          initials={initials}
+                          avatar={profileImage}
+                        />
+
+                        <div className="min-w-0 flex-1">
+                          <div className="flex min-w-0 items-center gap-1.5">
+                            <p className="truncate text-[11px] font-semibold text-slate-800">
+                              {employeeName}
+                            </p>
+
+                            <span
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                isActive
+                                  ? "bg-emerald-500"
+                                  : "bg-slate-300"
+                              }`}
+                              title={isActive ? "Active" : "Inactive"}
+                            />
+                          </div>
+
+                          {designation && (
+                            <p className="mt-0.5 truncate text-[9px] text-slate-400">
+                              {designation}
+                            </p>
+                          )}
+                        </div>
+
+                        <span
+                          className={`shrink-0 rounded-md px-2 py-1 text-[8px] font-semibold ${
+                            isActive
+                              ? "bg-emerald-50 text-emerald-600"
+                              : "bg-slate-100 text-slate-500"
+                          }`}
+                        >
+                          {isActive ? "Active" : "Inactive"}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white px-3 py-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+                  <UsersRound size={17} />
+                </div>
+
+                <div>
+                  <p className="text-[11px] font-semibold text-slate-700">
+                    Unassigned
+                  </p>
+
+                  <p className="mt-0.5 text-[9px] text-slate-400">
+                    No employee assigned to this task.
+                  </p>
+                </div>
+              </div>
+            )}
+          </section>
+
+          {/* =================================================
+              OVERDUE REASON REVIEWS
+          ================================================= */}
+
+          {overdueAssignments.length > 0 && (
+            <section>
+              <SectionTitle
+                icon={<Clock3 size={15} />}
+                title="Overdue Reason Reviews"
+              />
+
+              <p className="mb-3 text-[10px] leading-5 text-slate-400">
+                Review the overdue explanations submitted by assigned employees.
+              </p>
 
               <div className="space-y-3">
-                {task.assignments
-                  .filter(
-                    (assignment) =>
-                      Boolean(assignment.overdue_reason)
-                  )
-                  .map((assignment) => (
+                {overdueAssignments.map((assignment) => (
+                  <div
+                    key={assignment.id}
+                    className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)]"
+                  >
                     <OverdueReasonReview
-                      key={assignment.id}
                       assignment={assignment}
                       onReview={async (
                         assignmentId,
@@ -772,251 +785,569 @@ const filteredEmployees = useMemo(() => {
                         );
                       }}
                       isReviewing={
-                        reviewingAssignmentId ===
-                        assignment.id
+                        reviewingAssignmentId === assignment.id
                       }
                     />
-                  ))}
+                  </div>
+                ))}
               </div>
-            </div>
+            </section>
           )}
 
-        {details.clientName && (
-          <div className="border-b border-slate-100 px-5 py-4">
-            <SectionLabel label="Client" />
+          {/* =================================================
+              CLIENT
+          ================================================= */}
 
-            <div className="mt-3 flex items-center gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50">
-                <FolderKanban className="h-4 w-4 text-slate-500" />
-              </div>
-
-              <div className="min-w-0">
-                <p className="truncate text-xs font-medium text-slate-700">
-                  {
-                    details.clientName
-                  }
-                </p>
-
-                <p className="mt-0.5 text-[10px] text-slate-400">
-                  Client
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ========================= Dates ========================= */}
-
-        <div className="border-b border-slate-100 px-5 py-4">
-          <SectionLabel label="Schedule" />
-
-          <div className="mt-3 space-y-3">
-            {/* Start Date */}
-
-            <DetailRow
-              icon={
-                <CalendarDays className="h-4 w-4" />
-              }
-              label="Start Date"
-              value={
-                formatDate(
-                  details.startDate
-                ) ||
-                "Not set"
-              }
-            />
-
-            {/* Due Date */}
-
-            <DetailRow
-              icon={
-                <CalendarDays className="h-4 w-4" />
-              }
-              label="Due Date"
-              value={
-                formatDate(
-                  details.dueDate
-                ) ||
-                "Not set"
-              }
-            />
-
-            {/* Estimated Hours */}
-
-            {typeof details.estimatedHours ===
-              "number" && (
-              <DetailRow
-                icon={
-                  <Clock3 className="h-4 w-4" />
-                }
-                label="Estimated Hours"
-                value={`${formatHours(
-                  details.estimatedHours
-                )} hrs`}
+          {details.clientName && (
+            <section>
+              <SectionTitle
+                icon={<BriefcaseBusiness size={15} />}
+                title="Client Information"
               />
-            )}
-          </div>
+
+              <div className="flex min-w-0 items-center gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192]">
+                  <FolderKanban size={18} />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="break-words text-xs font-semibold text-slate-800">
+                    {details.clientName}
+                  </p>
+
+                  <p className="mt-1 text-[9px] text-slate-400">
+                    Client
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* =================================================
+              SCHEDULE
+          ================================================= */}
+
+          <section>
+            <SectionTitle
+              icon={<CalendarDays size={15} />}
+              title="Schedule Information"
+            />
+
+            <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
+              <InfoCard
+                label="Start Date"
+                value={formatDate(details.startDate) || "Not set"}
+                icon={<CalendarDays size={16} />}
+                color="blue"
+              />
+
+              <InfoCard
+                label="Due Date"
+                value={formatDate(details.dueDate) || "Not set"}
+                icon={<Flag size={16} />}
+                color="amber"
+              />
+
+              {typeof details.estimatedHours === "number" && (
+                <InfoCard
+                  label="Estimated Hours"
+                  value={`${formatHours(details.estimatedHours)} hrs`}
+                  icon={<Clock3 size={16} />}
+                  color="violet"
+                />
+              )}
+            </div>
+          </section>
+
+          {/* =================================================
+              OVERALL PROGRESS
+          ================================================= */}
+
+          <section>
+            <SectionTitle
+              icon={<ChartNoAxesCombined size={15} />}
+              title="Progress Overview"
+            />
+
+            <div className="rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:p-4">
+              <ProgressCard
+                title="Overall Task Progress"
+                description="Combined progress of assigned employees"
+                progress={progress}
+              />
+
+              {progress === 100 && (
+                <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-100 bg-emerald-50/70 px-3 py-3">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-600 shadow-sm">
+                    <CheckCircle2 size={16} />
+                  </div>
+
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold text-emerald-700">
+                      Task Completed
+                    </p>
+
+                    <p className="mt-0.5 text-[9px] text-emerald-600">
+                      All task progress has been completed.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* =================================================
+              TASK INFORMATION
+          ================================================= */}
+
+          <section>
+            <SectionTitle
+              icon={<Database size={15} />}
+              title="Task Information"
+            />
+
+            <div className="grid min-w-0 grid-cols-2 gap-2 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-[0_2px_10px_rgba(15,23,42,0.025)] sm:grid-cols-2">
+              <SimpleInfo
+                label="Task ID"
+                value={details.taskCode || `#${details.id}`}
+              />
+
+              <SimpleInfo
+                label="Priority"
+                value={getPriorityLabel(details.priority)}
+              />
+
+              <SimpleInfo
+                label="Task Status"
+                value={formatStatus(details.status)}
+              />
+
+              <SimpleInfo
+                label="Progress"
+                value={`${progress}%`}
+              />
+
+              <SimpleInfo
+                label="Assigned Employees"
+                value={
+                  hasEmployees
+                    ? `${employeeCount} ${
+                        employeeCount === 1
+                          ? "employee"
+                          : "employees"
+                      }`
+                    : "Unassigned"
+                }
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+
+      {/* =====================================================
+          FOOTER
+      ===================================================== */}
+
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3">
+        <div className="min-w-0">
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-slate-400">
+            Task Reference
+          </p>
+
+          <p className="mt-0.5 truncate text-[10px] font-semibold text-slate-600">
+            {details.taskCode || `Task #${details.id}`}
+          </p>
         </div>
 
-        {/* ========================= Progress ========================= */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          {onEdit && (
+            <button
+              type="button"
+              onClick={onEdit}
+              disabled={isDeleting}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-100 bg-indigo-50 px-3 py-2 text-[10px] font-semibold text-[#2E3192] transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Pencil size={12} />
+              Edit
+            </button>
+          )}
 
-        <div className="border-b border-slate-100 px-5 py-4">
-  <div className="flex items-center justify-between">
-    <SectionLabel label="Progress" />
-
-    <span className="text-xs font-semibold text-[#2E3192]">
-      {progress}%
-    </span>
-  </div>
-
-  <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-slate-100">
-    <div
-      className="h-full rounded-full bg-[#2E3192] transition-all duration-300"
-      style={{
-        width: `${progress}%`,
-      }}
-    />
-  </div>
-
-  <div className="mt-2 flex justify-between">
-    <span className="text-[9px] text-slate-400">
-      Started
-    </span>
-
-    <span className="text-[9px] text-slate-400">
-      Completed
-    </span>
-  </div>
-</div>
-
-        {/* ========================= Task Meta ========================= */}
-
-        <div className="px-5 py-4">
-          <SectionLabel label="Task Information" />
-
-          <div className="mt-3 space-y-3">
-            <DetailRow
-              icon={
-                <FolderKanban className="h-4 w-4" />
-              }
-              label="Task ID"
-              value={
-                details.taskCode ||
-                `#${details.id}`
-              }
-            />
-
-            <DetailRow
-              icon={
-                <UserRound className="h-4 w-4" />
-              }
-              label="Assigned Employees"
-              value={
-                hasEmployees
-                  ? `${employeeCount} ${
-                      employeeCount ===
-                      1
-                        ? "employee"
-                        : "employees"
-                    }`
-                  : "Unassigned"
-              }
-            />
-
-            <DetailRow
-              icon={
-                <Flag className="h-4 w-4" />
-              }
-              label="Priority"
-              value={getPriorityLabel(
-                details.priority
-              )}
-            />
-          </div>
+          <button
+            type="button"
+            onClick={() => setIsAssignMenuOpen(false)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E3192] px-3.5 py-2 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#242779] hover:shadow-md"
+          >
+            <X size={12} />
+            Close Picker
+          </button>
         </div>
       </div>
     </aside>
   );
 }
 
-/* ========================= Normalize Task ========================= */
+/* =========================================================
+   SECTION TITLE
+========================================================= */
+
+function SectionTitle({
+  icon,
+  title,
+}: {
+  icon: ReactNode;
+  title: string;
+}) {
+  return (
+    <div className="mb-3 flex min-w-0 items-center gap-2">
+      <SectionIcon icon={icon} />
+
+      <h3 className="min-w-0 break-words text-[10px] font-bold uppercase tracking-[0.08em] text-slate-600">
+        {title}
+      </h3>
+    </div>
+  );
+}
+
+/* =========================================================
+   SECTION ICON
+========================================================= */
+
+function SectionIcon({
+  icon,
+}: {
+  icon: ReactNode;
+}) {
+  return (
+    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+      {icon}
+    </div>
+  );
+}
+
+/* =========================================================
+   EMPTY STATE
+========================================================= */
+
+function EmptyState({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-3 py-6 text-center">
+      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400">
+        {icon}
+      </div>
+
+      <p className="mt-2 text-[11px] font-semibold text-slate-700">
+        {title}
+      </p>
+
+      <p className="mx-auto mt-1 max-w-[220px] text-[9px] leading-5 text-slate-400">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   EMPLOYEE AVATAR
+========================================================= */
+
+function EmployeeAvatar({
+  name,
+  initials,
+  avatar,
+  size = "normal",
+}: {
+  name?: string | null;
+  initials?: string | null;
+  avatar?: string | null;
+  size?: "normal" | "small";
+}) {
+  const employeeName = name || "Employee";
+  const fallbackInitials =
+    initials || getInitials(employeeName);
+
+  const sizeClass =
+    size === "small"
+      ? "h-8 w-8 rounded-lg text-[9px]"
+      : "h-10 w-10 rounded-xl text-[10px]";
+
+  if (avatar) {
+    return (
+      <img
+        src={avatar}
+        alt={employeeName}
+        className={`${sizeClass} shrink-0 border border-slate-100 object-cover shadow-sm`}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={`${sizeClass} flex shrink-0 items-center justify-center border border-indigo-100 bg-indigo-50 font-bold text-[#2E3192]`}
+    >
+      {fallbackInitials}
+    </div>
+  );
+}
+
+/* =========================================================
+   INFO CARD
+========================================================= */
+
+function InfoCard({
+  label,
+  value,
+  icon,
+  color,
+}: {
+  label: string;
+  value: string;
+  icon: ReactNode;
+  color: "blue" | "amber" | "violet";
+}) {
+  const colors = {
+    blue: {
+      icon: "bg-blue-50 text-blue-600",
+      accent: "bg-blue-100 group-hover:bg-blue-500",
+    },
+    amber: {
+      icon: "bg-amber-50 text-amber-600",
+      accent: "bg-amber-100 group-hover:bg-amber-500",
+    },
+    violet: {
+      icon: "bg-violet-50 text-violet-600",
+      accent: "bg-violet-100 group-hover:bg-violet-500",
+    },
+  }[color];
+
+  return (
+    <div className="group min-w-0 rounded-2xl border border-slate-200/80 bg-white p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-indigo-100 hover:shadow-[0_5px_16px_rgba(46,49,146,0.06)]">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${colors.icon}`}>
+          {icon}
+        </div>
+
+        <p className="min-w-0 break-words text-[9px] font-medium text-slate-400">
+          {label}
+        </p>
+      </div>
+
+      <p className="mt-3 break-words text-xs font-bold text-slate-800">
+        {value}
+      </p>
+
+      <div
+        className={`mt-2 h-0.5 w-7 rounded-full transition-all duration-200 group-hover:w-12 ${colors.accent}`}
+      />
+    </div>
+  );
+}
+
+/* =========================================================
+   SIMPLE INFO
+========================================================= */
+
+function SimpleInfo({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="min-w-0 rounded-xl bg-slate-50/70 px-2.5 py-3 transition-colors hover:bg-indigo-50/50">
+      <p className="text-[9px] font-medium uppercase tracking-wide text-slate-400">
+        {label}
+      </p>
+
+      <p className="mt-1 break-words text-[10px] font-semibold leading-5 text-slate-700">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* =========================================================
+   PROGRESS CARD
+========================================================= */
+
+function ProgressCard({
+  title,
+  description,
+  progress,
+}: {
+  title: string;
+  description: string;
+  progress: number;
+}) {
+  return (
+    <div>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h4 className="text-xs font-semibold text-slate-800">
+            {title}
+          </h4>
+
+          <p className="mt-1 text-[10px] text-slate-400">
+            {description}
+          </p>
+        </div>
+
+        <span className="shrink-0 text-base font-bold text-[#2E3192]">
+          {progress}%
+        </span>
+      </div>
+
+      <ProgressBar progress={progress} color="indigo" />
+
+      <div className="mt-2 flex justify-between text-[9px] text-slate-400">
+        <span>Started</span>
+        <span>{progress}% complete</span>
+        <span>Completed</span>
+      </div>
+    </div>
+  );
+}
+
+/* =========================================================
+   PROGRESS BAR
+========================================================= */
+
+function ProgressBar({
+  progress,
+  color,
+}: {
+  progress: number;
+  color: "indigo";
+}) {
+  const barColor = {
+    indigo: "bg-[#2E3192]",
+  }[color];
+
+  return (
+    <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div
+        className={`h-full rounded-full transition-all duration-500 ${barColor}`}
+        style={{
+          width: `${progress}%`,
+        }}
+      />
+    </div>
+  );
+}
+
+/* =========================================================
+   STATUS BADGE
+========================================================= */
+
+function StatusBadge({
+  status,
+}: {
+  status: TaskStatus;
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[9px] font-semibold ${getStatusClass(status)}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${getStatusDotClass(status)}`}
+      />
+
+      {formatStatus(status)}
+    </span>
+  );
+}
+
+/* =========================================================
+   ASSIGNMENT STATUS BADGE
+========================================================= */
+
+function AssignmentStatusBadge({
+  status,
+}: {
+  status: TaskStatus;
+}) {
+  return (
+    <StatusBadge status={status} />
+  );
+}
+
+/* =========================================================
+   PRIORITY BADGE
+========================================================= */
+
+function PriorityBadge({
+  priority,
+}: {
+  priority: TaskPriority;
+}) {
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-[9px] font-semibold ${getPriorityClass(priority)}`}
+    >
+      <Flag size={10} />
+      {getPriorityLabel(priority)}
+    </span>
+  );
+}
+
+/* =========================================================
+   NORMALIZE TASK
+========================================================= */
 
 function normalizeTask(
   task: TaskDetailsData | Task
 ): TaskDetailsData {
-  /*
-   * If task is already in UI format,
-   * return it directly.
-   */
-
   if (isTaskDetailsData(task)) {
     return {
       ...task,
-      employeeNames:
-        task.employeeNames || [],
-      employeeDesignations:
-        task.employeeDesignations || [],
-      employeeInitials:
-        task.employeeInitials || [],
-      employeeProfileImages:
-        task.employeeProfileImages || [],
-      employeeStatuses:
-        task.employeeStatuses || [],
-      progress:
-        task.progress ?? 0,
+      employeeNames: task.employeeNames || [],
+      employeeDesignations: task.employeeDesignations || [],
+      employeeInitials: task.employeeInitials || [],
+      employeeProfileImages: task.employeeProfileImages || [],
+      employeeStatuses: task.employeeStatuses || [],
+      progress: task.progress ?? 0,
     };
   }
 
-  /*
-   * Convert central API Task structure
-   * into the structure required by this component.
-   */
-
-  const assignments =
-    task.assignments || [];
+  const assignments = task.assignments || [];
 
   const employees = assignments
-    .map(
-      (assignment) =>
-        assignment.employee
-    )
+    .map((assignment) => assignment.employee)
     .filter(Boolean);
 
-  const employeeNames =
-    employees.map((employee) =>
-      employee
-        ? employee.name ||
-          [
-            employee.first_name,
-            employee.last_name,
-          ]
-            .filter(Boolean)
-            .join(" ")
-        : ""
-    );
+  const employeeNames = employees.map((employee) =>
+    employee
+      ? employee.name ||
+        [
+          employee.first_name,
+          employee.last_name,
+        ]
+          .filter(Boolean)
+          .join(" ")
+      : ""
+  );
 
-  const employeeDesignations =
-    employees.map(
-      (employee) =>
-        employee?.designation || ""
-    );
+  const employeeDesignations = employees.map(
+    (employee) => employee?.designation || ""
+  );
 
-  const employeeInitials =
-    employeeNames.map((name) =>
-      name
-        ? getInitials(name)
-        : "EM"
-    );
+  const employeeInitials = employeeNames.map((name) =>
+    name ? getInitials(name) : "EM"
+  );
 
-  const employeeProfileImages =
-    employees.map(
-      (employee) =>
-        employee?.profile_image ??
-        null
-    );
+  const employeeProfileImages = employees.map(
+    (employee) => employee?.profile_image ?? null
+  );
 
-  const employeeStatuses =
-  employees.map(
+  const employeeStatuses = employees.map(
     (employee) =>
       employee?.status === "INACTIVE"
         ? "INACTIVE"
@@ -1031,8 +1362,7 @@ function normalizeTask(
     title: task.title,
     description: task.description,
 
-    clientName:
-      task.client?.name ?? null,
+    clientName: task.client?.name ?? null,
 
     employeeNames,
     employeeDesignations,
@@ -1043,20 +1373,17 @@ function normalizeTask(
     status: task.status,
     priority: task.priority,
 
-    startDate:
-      task.start_date,
-    dueDate:
-      task.due_date,
+    startDate: task.start_date,
+    dueDate: task.due_date,
 
-    estimatedHours:
-      task.estimated_hours,
-
-    progress:
-      task.progress ?? 0,
+    estimatedHours: task.estimated_hours,
+    progress: task.progress ?? 0,
   };
 }
 
-/* ========================= Type Guard ========================= */
+/* =========================================================
+   TYPE GUARD
+========================================================= */
 
 function isTaskDetailsData(
   task: TaskDetailsData | Task
@@ -1064,211 +1391,99 @@ function isTaskDetailsData(
   return "employeeNames" in task;
 }
 
-/* ========================= Section Label ========================= */
+/* =========================================================
+   GENERAL HELPERS
+========================================================= */
 
-function SectionLabel({
-  label,
-}: {
-  label: string;
-}) {
-  return (
-    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-      {label}
-    </p>
-  );
-}
-
-/* ========================= Detail Row ========================= */
-
-function DetailRow({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-50 text-slate-500">
-        {icon}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <p className="text-[9px] text-slate-400">
-          {label}
-        </p>
-
-        <p className="truncate text-xs font-medium text-slate-700">
-          {value}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-/* ========================= Priority Badge ========================= */
-
-function PriorityBadge({
-  priority,
-}: {
-  priority: TaskPriority;
-}) {
-  return (
-    <span
-      className={`shrink-0 rounded-md px-2 py-1 text-[9px] font-semibold ${getPriorityClass(
-        priority
-      )}`}
-    >
-      {getPriorityLabel(
-        priority
-      )}
-    </span>
-  );
-}
-
-/* ========================= Assignment Status Badge ========================= */
-
-function AssignmentStatusBadge({
-  status,
-}: {
-  status: TaskStatus;
-}) {
-  const statusConfig: Record<
-    TaskStatus,
-    {
-      label: string;
-      className: string;
-    }
-  > = {
-    TODO: {
-      label: "To Do",
-      className: "bg-slate-100 text-slate-600",
-    },
-
-    IN_PROGRESS: {
-      label: "In Progress",
-      className: "bg-blue-50 text-blue-600",
-    },
-
-    IN_REVIEW: {
-      label: "In Review",
-      className: "bg-amber-50 text-amber-600",
-    },
-
-    COMPLETED: {
-      label: "Completed",
-      className: "bg-emerald-50 text-emerald-600",
-    },
-
-    OVERDUE: {
-      label: "Overdue",
-      className: "bg-red-50 text-red-600",
-    },
-  };
-
-  const config = statusConfig[status];
-
-  return (
-    <span
-      className={`shrink-0 rounded-md px-2 py-1 text-[9px] font-semibold ${config.className}`}
-    >
-      {config.label}
-    </span>
-  );
-}
-
-/* ========================= Helpers ========================= */
-
-function getInitials(
-  name: string
-) {
+function getInitials(name: string): string {
   return (
     name
-      .split(" ")
+      .trim()
+      .split(/\s+/)
       .filter(Boolean)
       .slice(0, 2)
-      .map((part) =>
-        part
-          .charAt(0)
-          .toUpperCase()
-      )
+      .map((part) => part.charAt(0).toUpperCase())
       .join("") || "EM"
   );
 }
 
-function normalizeProgress(
-  progress?: number | null
-) {
-  const numericProgress =
-    Number(progress ?? 0);
+function normalizeProgress(progress?: number | null): number {
+  const numericProgress = Number(progress ?? 0);
 
-  if (
-    Number.isNaN(
-      numericProgress
-    )
-  ) {
+  if (Number.isNaN(numericProgress)) {
     return 0;
   }
 
   return Math.min(
-    Math.max(
-      numericProgress,
-      0
-    ),
+    Math.max(numericProgress, 0),
     100
   );
 }
 
-function formatHours(
-  hours: number
-) {
+function formatHours(hours: number): string {
   return Number.isInteger(hours)
     ? String(hours)
     : hours
         .toFixed(2)
-        .replace(
-          /\.?0+$/,
-          ""
-        );
+        .replace(/\.?0+$/, "");
 }
 
-function formatDate(
-  date?: string | null
-) {
+function formatDate(date?: string | null): string {
   if (!date) {
     return "";
   }
 
-  const parsedDate =
-    new Date(date);
+  const parsedDate = new Date(date);
 
-  if (
-    Number.isNaN(
-      parsedDate.getTime()
-    )
-  ) {
+  if (Number.isNaN(parsedDate.getTime())) {
     return date;
   }
 
-  return parsedDate.toLocaleDateString(
-    "en-IN",
-    {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    }
-  );
+  return parsedDate.toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
-function getPriorityLabel(
-  priority: TaskPriority
-) {
-  const labels: Record<
-    TaskPriority,
-    string
-  > = {
+function formatStatus(status: TaskStatus): string {
+  const labels: Record<TaskStatus, string> = {
+    TODO: "To Do",
+    IN_PROGRESS: "In Progress",
+    IN_REVIEW: "In Review",
+    COMPLETED: "Completed",
+    OVERDUE: "Overdue",
+  };
+
+  return labels[status];
+}
+
+function getStatusClass(status: TaskStatus): string {
+  const classes: Record<TaskStatus, string> = {
+    TODO: "bg-slate-100 text-slate-600",
+    IN_PROGRESS: "bg-blue-50 text-blue-600",
+    IN_REVIEW: "bg-amber-50 text-amber-600",
+    COMPLETED: "bg-emerald-50 text-emerald-600",
+    OVERDUE: "bg-red-50 text-red-600",
+  };
+
+  return classes[status];
+}
+
+function getStatusDotClass(status: TaskStatus): string {
+  const classes: Record<TaskStatus, string> = {
+    TODO: "bg-slate-500",
+    IN_PROGRESS: "bg-blue-500",
+    IN_REVIEW: "bg-amber-500",
+    COMPLETED: "bg-emerald-500",
+    OVERDUE: "bg-red-500",
+  };
+
+  return classes[status];
+}
+
+function getPriorityLabel(priority: TaskPriority): string {
+  const labels: Record<TaskPriority, string> = {
     LOW: "Low",
     MEDIUM: "Medium",
     HIGH: "High",
@@ -1278,20 +1493,12 @@ function getPriorityLabel(
   return labels[priority];
 }
 
-function getPriorityClass(
-  priority: TaskPriority
-) {
-  const classes: Record<
-    TaskPriority,
-    string
-  > = {
-    LOW: "bg-slate-50 text-slate-500",
-    MEDIUM:
-      "bg-amber-50 text-amber-600",
-    HIGH:
-      "bg-red-50 text-red-600",
-    URGENT:
-      "bg-red-100 text-red-700",
+function getPriorityClass(priority: TaskPriority): string {
+  const classes: Record<TaskPriority, string> = {
+    LOW: "bg-emerald-50 text-emerald-600",
+    MEDIUM: "bg-blue-50 text-blue-600",
+    HIGH: "bg-orange-50 text-orange-600",
+    URGENT: "bg-red-50 text-red-600",
   };
 
   return classes[priority];

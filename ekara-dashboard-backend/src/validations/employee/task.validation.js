@@ -11,6 +11,7 @@ const TASK_STATUSES = [
     "IN_PROGRESS",
     "IN_REVIEW",
     "COMPLETED",
+    "OVERDUE",
 ];
 
 const EMPLOYEE_ALLOWED_STATUSES = [
