@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -19,7 +20,9 @@ import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import AdminNavbar from "@/src/components/admin/AdminNavbar";
 import SocialCalendarDateTimePicker from "@/src/components/admin/social-calendar/SocialCalendarDateTimePicker";
 import SocialCalendarToolbar from "@/src/components/admin/social-calendar/SocialCalendarToolbar";
-import SocialCalendarFilters from "@/src/components/admin/social-calendar/SocialCalendarFilters";
+import SocialCalendarFilters, {
+  type ShootScheduleFilterStatus,
+} from "@/src/components/admin/social-calendar/SocialCalendarFilters";
 import SocialCalendarCalendar from "@/src/components/admin/social-calendar/SocialCalendarCalendar";
 import SocialCalendarPostModal from "@/src/components/admin/social-calendar/SocialCalendarPostModal";
 import SocialCalendarDetails from "@/src/components/admin/social-calendar/SocialCalendarDetails";
@@ -29,7 +32,19 @@ import SocialCalendarPublishModal from "@/src/components/admin/social-calendar/S
 import SocialCalendarLiveForm from "@/src/components/admin/social-calendar/SocialCalendarLiveForm";
 import SocialCalendarLiveDetails from "@/src/components/admin/social-calendar/SocialCalendarLiveDetails";
 import SocialCalendarInstagramPreview from "@/src/components/admin/social-calendar/SocialCalendarInstagramPreview";
+import useShootSchedule from "@/src/hooks/admin/useShootSchedule";
 
+import SocialCalendarShootScheduleManager, {
+  type ScheduleAction,
+  type ShootScheduleManagerMode,
+} from "@/src/components/admin/social-calendar/SocialCalendarShootScheduleManager";
+import type {
+  ShootSchedule,
+  ShootScheduleListQuery,
+  CreateShootSchedulePayload,
+  UpdateShootSchedulePayload,
+  DelayShootSchedulePayload,
+} from "@/src/types/admin/shootSchedule.types";
 import useSocialCalendar from "@/src/hooks/admin/useSocialCalendar";
 import useSocialCalendarLive from "@/src/hooks/admin/useSocialCalendarLive";
 import useClient from "@/src/hooks/admin/useClient";
@@ -199,33 +214,47 @@ export default function SocialCalendarPage() {
     clearError: clearLiveError,
   } = useSocialCalendarLive();
 
-  /* =======================================================
-     CLIENT HOOK
-  ======================================================= */
+    const {
+      createShootSchedule,
+      getShootSchedules,
+      getShootSchedule,
+      updateShootSchedule,
+      confirmShootSchedule,
+      delayShootSchedule,
+      completeShootSchedule,
+      cancelShootSchedule,
+      deleteShootSchedule,
+      isLoading: isShootScheduleLoading,
+    } = useShootSchedule();
 
   const { getClients } = useClient();
 
-  /* =======================================================
-     EMPLOYEE HOOK
-  ======================================================= */
-
   const { getEmployees } = useEmployee();
-
-  /* =======================================================
-     CALENDAR STATE
-  ======================================================= */
 
   const [currentDate, setCurrentDate] = useState<Date>(
     getMonthStart(new Date())
   );
 
-  /* =======================================================
-     DATA STATE
-  ======================================================= */
+const [posts, setPosts] =
+  useState<SocialCalendarPost[]>([]);
 
-  const [posts, setPosts] = useState<SocialCalendarPost[]>([]);
+const [lives, setLives] =
+  useState<SocialCalendarLive[]>([]);
 
-  const [lives, setLives] = useState<SocialCalendarLive[]>([]);
+const [shootSchedules, setShootSchedules] =
+  useState<ShootSchedule[]>([]);
+
+const [shootScheduleError, setShootScheduleError] =
+  useState<string | null>(null);
+
+const [selectedShootSchedule, setSelectedShootSchedule] =
+  useState<ShootSchedule | null>(null);
+
+const [shootScheduleMode, setShootScheduleMode] =
+  useState<ShootScheduleManagerMode>(null);
+
+const [shootScheduleDefaultDate, setShootScheduleDefaultDate] =
+  useState<string | undefined>(undefined);
 
   const [clients, setClients] = useState<
     SocialCalendarClientOption[]
@@ -242,10 +271,6 @@ export default function SocialCalendarPage() {
   const [instagramPreviewClientId, setInstagramPreviewClientId] =
     useState<string>("");
 
-  /* =======================================================
-     POST FILTER STATE
-  ======================================================= */
-
   const [clientId, setClientId] = useState<string>("");
 
   const [status, setStatus] = useState<
@@ -256,21 +281,12 @@ export default function SocialCalendarPage() {
     SocialCalendarContentType | ""
   >("");
 
-  /* =======================================================
-     LIVE FILTER STATE
-  ======================================================= */
-
   const [liveEmployeeId, setLiveEmployeeId] =
     useState<string>("");
 
   const [platform, setPlatform] = useState<
     SocialCalendarPlatform | SocialCalendarLivePlatform | ""
   >("");
-
-  /* =======================================================
-     POST MODAL STATE
-  ======================================================= */
-
   const [isPostModalOpen, setIsPostModalOpen] =
     useState<boolean>(false);
 
@@ -286,10 +302,6 @@ export default function SocialCalendarPage() {
   const [isEditMode, setIsEditMode] =
     useState<boolean>(false);
 
-  /* =======================================================
-     SCHEDULE MODAL STATE
-  ======================================================= */
-
   const [isScheduleModalOpen, setIsScheduleModalOpen] =
     useState<boolean>(false);
 
@@ -299,19 +311,11 @@ export default function SocialCalendarPage() {
   const [scheduledAt, setScheduledAt] =
     useState<string>("");
 
-  /* =======================================================
-     PUBLISH MODAL STATE
-  ======================================================= */
-
   const [isPublishModalOpen, setIsPublishModalOpen] =
     useState<boolean>(false);
 
   const [postToPublish, setPostToPublish] =
     useState<SocialCalendarPost | null>(null);
-
-  /* =======================================================
-     LIVE MODAL STATE
-  ======================================================= */
 
   const [isLiveFormOpen, setIsLiveFormOpen] =
     useState<boolean>(false);
@@ -328,6 +332,8 @@ export default function SocialCalendarPage() {
   const [isLiveEditMode, setIsLiveEditMode] =
     useState<boolean>(false);
 
+    const [shootStatus, setShootStatus] =
+  useState<ShootScheduleFilterStatus>("");
   /* =======================================================
      LOAD CLIENTS
   ======================================================= */
@@ -431,6 +437,16 @@ export default function SocialCalendarPage() {
   useEffect(() => {
     loadEmployees();
   }, [loadEmployees]);
+
+  /* =======================================================
+   SHOOT SCHEDULE EMPLOYEE OPTIONS
+======================================================= */
+
+const shootScheduleEmployees = employees.map((employee) => ({
+  id: employee.id,
+  uuid: employee.uuid,
+  name: `${employee.first_name} ${employee.last_name}`.trim(),
+}));
 
   /* =======================================================
      LOAD POSTS
@@ -553,6 +569,230 @@ export default function SocialCalendarPage() {
     loadLives();
   }, [loadLives]);
 
+  const handleAddShootSchedule = (date?: string) => {
+  setSelectedShootSchedule(null);
+  setShootScheduleDefaultDate(date);
+  setShootScheduleMode("create");
+};
+
+const handleEditShootSchedule = (
+  schedule: ShootSchedule
+) => {
+  setSelectedShootSchedule(schedule);
+  setShootScheduleMode("edit");
+};
+
+const handleViewShootSchedule = async (
+  schedule: ShootSchedule
+) => {
+  const data = await getShootSchedule(schedule.uuid);
+
+  if (!data) return;
+
+  setSelectedShootSchedule(data);
+  setShootScheduleMode("details");
+};
+
+const handleCloseShootSchedule = () => {
+  setShootScheduleMode(null);
+  setSelectedShootSchedule(null);
+  setShootScheduleDefaultDate(undefined);
+};
+
+/* =========================================================
+   DELETE SHOOT SCHEDULE
+========================================================= */
+
+const handleDeleteShootSchedule = (
+  schedule: ShootSchedule
+) => {
+  setSelectedShootSchedule(schedule);
+  setShootScheduleMode("details");
+};
+
+const handleSubmitShootSchedule = async (
+  payload:
+    | CreateShootSchedulePayload
+    | UpdateShootSchedulePayload
+) => {
+  let result: ShootSchedule | null = null;
+
+  if (shootScheduleMode === "edit") {
+    if (!selectedShootSchedule) return;
+
+    result = await updateShootSchedule(
+      selectedShootSchedule.uuid,
+      payload
+    );
+  } else if (shootScheduleMode === "create") {
+    result = await createShootSchedule(
+      payload as CreateShootSchedulePayload
+    );
+  }
+
+  if (!result) return;
+
+  handleCloseShootSchedule();
+
+  await loadShootSchedules();
+};
+
+const handleShootScheduleAction = async (
+  action: ScheduleAction,
+  schedule: ShootSchedule,
+  reason?: string,
+  delayPayload?: DelayShootSchedulePayload
+): Promise<boolean> => {
+  let success = false;
+
+  switch (action) {
+    case "delete": {
+      success = await deleteShootSchedule(
+        schedule.uuid
+      );
+
+      break;
+    }
+
+    case "confirm": {
+      const result = await confirmShootSchedule(
+        schedule.uuid
+      );
+
+      success = result !== null;
+
+      break;
+    }
+
+    case "complete": {
+      const result = await completeShootSchedule(
+        schedule.uuid
+      );
+
+      success = result !== null;
+
+      break;
+    }
+
+    case "cancel": {
+      if (!reason?.trim()) {
+        return false;
+      }
+
+      const result = await cancelShootSchedule(
+        schedule.uuid,
+        {
+          cancellation_reason: reason.trim(),
+        }
+      );
+
+      success = result !== null;
+
+      break;
+    }
+
+    case "delay": {
+      if (!delayPayload) {
+        return false;
+      }
+
+      if (
+        !delayPayload.start_date ||
+        !delayPayload.end_date ||
+        !delayPayload.start_time ||
+        !delayPayload.end_time ||
+        !delayPayload.notes?.trim()
+      ) {
+        return false;
+      }
+
+      const result = await delayShootSchedule(
+        schedule.uuid,
+        {
+          start_date: delayPayload.start_date,
+          end_date: delayPayload.end_date,
+          start_time: delayPayload.start_time,
+          end_time: delayPayload.end_time,
+          notes: delayPayload.notes.trim(),
+        }
+      );
+
+      success = result !== null;
+
+      break;
+    }
+  }
+
+  if (!success) {
+    return false;
+  }
+
+  handleCloseShootSchedule();
+
+  await loadShootSchedules();
+
+  return true;
+};
+
+  /* =======================================================
+   LOAD SHOOT SCHEDULES
+======================================================= */
+
+const loadShootSchedules = useCallback(async () => {
+  setShootScheduleError(null);
+
+  const query: ShootScheduleListQuery = {
+    start_date: formatDate(getMonthStart(currentDate)),
+    end_date: formatDate(getMonthEnd(currentDate)),
+    page: 1,
+    limit: 100,
+  };
+
+  if (clientId) {
+    query.client_id = Number(clientId);
+  }
+
+  if (liveEmployeeId) {
+    query.employee_id = Number(liveEmployeeId);
+  }
+
+  const result = await getShootSchedules(query);
+
+  if (!result) {
+    setShootScheduleError(
+      "Failed to load client shoot schedules."
+    );
+    return;
+  }
+
+  setShootSchedules(result.rows || []);
+}, [
+  currentDate,
+  clientId,
+  liveEmployeeId,
+  getShootSchedules,
+]);
+
+useEffect(() => {
+  void loadShootSchedules();
+}, [loadShootSchedules]);
+
+/* =======================================================
+   FILTER SHOOT SCHEDULES
+======================================================= */
+
+const filteredShootSchedules = useMemo(() => {
+  if (!shootStatus) {
+    return shootSchedules;
+  }
+
+  return shootSchedules.filter(
+    (schedule) =>
+      String(schedule.status).toLowerCase() ===
+      shootStatus.toLowerCase()
+  );
+}, [shootSchedules, shootStatus]);
+
   /* =======================================================
      MONTH NAVIGATION
   ======================================================= */
@@ -596,22 +836,28 @@ export default function SocialCalendarPage() {
      REFRESH
   ======================================================= */
 
-  const handleRefresh = useCallback(() => {
-    void loadPosts();
-    void loadLives();
-  }, [loadPosts, loadLives]);
+const handleRefresh = useCallback(() => {
+  void loadPosts();
+  void loadLives();
+  void loadShootSchedules();
+}, [
+  loadPosts,
+  loadLives,
+  loadShootSchedules,
+]);
 
   /* =======================================================
      RESET FILTERS
   ======================================================= */
 
-  const handleResetFilters = useCallback(() => {
-    setClientId("");
-    setLiveEmployeeId("");
-    setPlatform("");
-    setStatus("");
-    setContentType("");
-  }, []);
+const handleResetFilters = useCallback(() => {
+  setClientId("");
+  setLiveEmployeeId("");
+  setPlatform("");
+  setStatus("");
+  setContentType("");
+  setShootStatus("");
+}, []);
 
   /* =======================================================
      CREATE POST
@@ -1145,10 +1391,11 @@ export default function SocialCalendarPage() {
      LOADING STATE
   ======================================================= */
 
-  const isInitialLoading =
-    (isLoading || isLiveLoading) &&
-    posts.length === 0 &&
-    lives.length === 0;
+const isInitialLoading =
+  (isLoading || isLiveLoading || isShootScheduleLoading) &&
+  posts.length === 0 &&
+  lives.length === 0 &&
+  shootSchedules.length === 0;
 
   /* =======================================================
      RENDER
@@ -1207,21 +1454,21 @@ export default function SocialCalendarPage() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                disabled={isLoading || isLiveLoading}
+                disabled={isLoading || isLiveLoading || isShootScheduleLoading}
                 className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
               >
                 <RefreshCw
                   size={15}
                   strokeWidth={2}
                   className={
-                    isLoading || isLiveLoading
+                    isLoading || isLiveLoading || isShootScheduleLoading
                       ? "animate-spin"
                       : ""
                   }
                 />
 
                 <span>
-                  {isLoading || isLiveLoading
+                  {isLoading || isLiveLoading || isShootScheduleLoading
                     ? "Refreshing..."
                     : "Refresh"}
                 </span>
@@ -1234,7 +1481,7 @@ export default function SocialCalendarPage() {
               ERROR ALERTS
           ================================================= */}
 
-          {(error || liveError) && (
+          {(error || liveError || shootScheduleError) && (
             <motion.section
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1326,6 +1573,39 @@ export default function SocialCalendarPage() {
                   </div>
                 )}
 
+                {shootScheduleError && (
+  <div
+    role="alert"
+    className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-4"
+  >
+    <div className="flex items-start gap-3">
+      <AlertCircle
+        size={20}
+        className="shrink-0 text-red-600"
+      />
+
+      <div>
+        <p className="text-sm font-bold text-red-700">
+          Failed to load Shoot Schedules
+        </p>
+
+        <p className="mt-1 text-xs text-red-600">
+          {shootScheduleError}
+        </p>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      onClick={handleRefresh}
+      disabled={isShootScheduleLoading}
+      className="rounded-lg border border-red-200 bg-white px-3 py-2 text-xs font-semibold text-red-700"
+    >
+      Try Again
+    </button>
+  </div>
+)}
+
               </div>
             </motion.section>
           )}
@@ -1353,6 +1633,7 @@ export default function SocialCalendarPage() {
                 onToday={handleToday}
                 onCreatePost={handleCreate}
                 onCreateLive={() => handleCreateLive()}
+                onCreateShootSchedule={() => handleAddShootSchedule()}
               />
             </motion.div>
 
@@ -1397,6 +1678,8 @@ export default function SocialCalendarPage() {
                         onStatusChange={setStatus}
                         onContentTypeChange={setContentType}
                         onReset={handleResetFilters}
+                        shootStatus={shootStatus}
+                        onShootStatusChange={setShootStatus}
                       />
                     </div>
                   </motion.aside>
@@ -1413,16 +1696,26 @@ export default function SocialCalendarPage() {
 
                       <SocialCalendarCalendar
                         currentDate={currentDate}
+
                         posts={posts}
                         lives={lives}
+                        shootSchedules={filteredShootSchedules}
+
                         onAddPost={handleCreate}
                         onAddLive={handleCreateLive}
+                        onAddShootSchedule={handleAddShootSchedule}
+
                         onViewPost={handleView}
                         onEditPost={handleEdit}
                         onDeletePost={handleDelete}
+
                         onViewLive={handleViewLive}
                         onEditLive={handleEditLive}
                         onDeleteLive={handleDeleteLive}
+
+                        onViewShootSchedule={handleViewShootSchedule}
+                        onEditShootSchedule={handleEditShootSchedule}
+                        onDeleteShootSchedule={handleDeleteShootSchedule}
                       />
 
                     </div>
@@ -1442,7 +1735,6 @@ export default function SocialCalendarPage() {
                         accounts={instagramAccounts}
                         clients={clients}
                         selectedClientId={instagramPreviewClientId}
-                        onClientChange={setInstagramPreviewClientId}
                       />
                     </div>
                   </motion.aside>
@@ -1607,6 +1899,19 @@ export default function SocialCalendarPage() {
             />
           )}
         </SocialCalendarPostModal>
+
+<SocialCalendarShootScheduleManager
+  mode={shootScheduleMode}
+  schedule={selectedShootSchedule}
+  clients={clients}
+  employees={shootScheduleEmployees}
+  defaultDate={shootScheduleDefaultDate}
+  isLoading={isShootScheduleLoading}
+  onClose={handleCloseShootSchedule}
+  onSubmit={handleSubmitShootSchedule}
+  onEdit={handleEditShootSchedule}
+  onAction={handleShootScheduleAction}
+/>
 
       </div>
     </ProtectedRoute>

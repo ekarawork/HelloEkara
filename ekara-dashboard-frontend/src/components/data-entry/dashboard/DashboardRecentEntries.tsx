@@ -1,4 +1,3 @@
-
 "use client";
 
 import {
@@ -10,7 +9,7 @@ import {
   Target,
   Wallet,
 } from "lucide-react";
-
+import Image from "next/image";
 import { Poppins } from "next/font/google";
 
 import {
@@ -81,6 +80,57 @@ export default function DashboardRecentEntries({
   const formatNumber = (value: number): string => {
     return Number(value || 0).toLocaleString("en-IN");
   };
+
+  /* =======================================================
+     CLIENT INITIALS
+  ======================================================= */
+
+  const getClientInitials = (name?: string): string => {
+    if (!name) return "CL";
+
+    const words = name.trim().split(/\s+/).filter(Boolean);
+
+    if (words.length >= 2) {
+      return `${words[0][0]}${words[1][0]}`.toUpperCase();
+    }
+
+    return name.slice(0, 2).toUpperCase();
+  };
+
+  /* =======================================================
+     CLIENT AVATAR
+  ======================================================= */
+
+  const ClientAvatar = ({
+    name,
+    profilePhoto,
+    size = 36,
+  }: {
+    name?: string;
+    profilePhoto?: string | null;
+    size?: number;
+  }) => (
+    <div
+      className="relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-indigo-100 bg-indigo-50 text-xs font-bold text-[#2E3192]"
+      style={{
+        width: size,
+        height: size,
+      }}
+    >
+      {profilePhoto ? (
+        <Image
+          src={profilePhoto}
+          alt={name || "Client"}
+          width={size}
+          height={size}
+          unoptimized
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        getClientInitials(name)
+      )}
+    </div>
+  );
 
   /* =======================================================
      LOADING
@@ -250,9 +300,11 @@ export default function DashboardRecentEntries({
 
             <div className="flex min-w-0 items-center justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
-                  <ClipboardList size={16} />
-                </div>
+                <ClientAvatar
+                  name={entry.client?.name}
+                  profilePhoto={entry.client?.profile_photo}
+                  size={36}
+                />
 
                 <div className="min-w-0">
                   <p className="truncate text-xs font-bold text-slate-800 sm:text-sm">
@@ -345,11 +397,14 @@ export default function DashboardRecentEntries({
                 className="group/row transition-colors duration-200 hover:bg-indigo-50/30"
               >
                 {/* Client / Service */}
+
                 <td className="px-3 py-3">
                   <div className="flex min-w-0 items-center gap-2">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-100 bg-indigo-50 text-[#2E3192]">
-                      <ClipboardList size={16} />
-                    </div>
+                    <ClientAvatar
+                      name={entry.client?.name}
+                      profilePhoto={entry.client?.profile_photo}
+                      size={36}
+                    />
 
                     <div className="min-w-0">
                       <p className="truncate text-xs font-semibold text-slate-800">
@@ -364,6 +419,7 @@ export default function DashboardRecentEntries({
                 </td>
 
                 {/* Date */}
+
                 <td className="whitespace-nowrap px-2 py-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                     <CalendarDays size={14} className="shrink-0 text-indigo-400" />
@@ -372,6 +428,7 @@ export default function DashboardRecentEntries({
                 </td>
 
                 {/* Ad Spend */}
+
                 <td className="whitespace-nowrap px-2 py-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-700">
                     <Wallet size={14} className="shrink-0 text-blue-500" />
@@ -380,6 +437,7 @@ export default function DashboardRecentEntries({
                 </td>
 
                 {/* Impressions */}
+
                 <td className="whitespace-nowrap px-2 py-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                     <Eye size={14} className="shrink-0 text-violet-500" />
@@ -388,6 +446,7 @@ export default function DashboardRecentEntries({
                 </td>
 
                 {/* Clicks */}
+
                 <td className="whitespace-nowrap px-2 py-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
                     <MousePointerClick size={14} className="shrink-0 text-amber-500" />
@@ -396,6 +455,7 @@ export default function DashboardRecentEntries({
                 </td>
 
                 {/* Leads */}
+
                 <td className="whitespace-nowrap px-2 py-3">
                   <div className="flex items-center gap-1.5 text-[11px] font-bold text-emerald-700">
                     <Target size={14} className="shrink-0 text-emerald-500" />
@@ -407,7 +467,6 @@ export default function DashboardRecentEntries({
           </tbody>
         </table>
       </div>
-
     </section>
   );
 }

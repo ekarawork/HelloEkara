@@ -91,6 +91,11 @@ interface SocialCalendarFiltersProps {
   ) => void;
 
   onReset: () => void;
+  shootStatus: ShootScheduleFilterStatus;
+
+onShootStatusChange: (
+  value: ShootScheduleFilterStatus
+) => void;
 }
 
 type DropdownName =
@@ -99,6 +104,7 @@ type DropdownName =
   | "platform"
   | "status"
   | "contentType"
+  | "shootStatus"
   | null;
 
 /* =========================================================
@@ -133,6 +139,25 @@ const CONTENT_TYPE_OPTIONS = [
   { value: "story", label: "Story" },
 ];
 
+/* =========================================================
+   SHOOT SCHEDULE STATUS OPTIONS
+========================================================= */
+
+export type ShootScheduleFilterStatus =
+  | "pending"
+  | "confirmed"
+  | "delayed"
+  | "completed"
+  | "cancelled"
+  | "";
+
+const SHOOT_STATUS_OPTIONS = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "delayed", label: "Delayed" },
+  { value: "completed", label: "Completed" },
+  { value: "cancelled", label: "Cancelled" },
+];
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -174,6 +199,8 @@ const SocialCalendarFilters = ({
   onStatusChange,
   onContentTypeChange,
   onReset,
+  shootStatus,
+onShootStatusChange,
 }: SocialCalendarFiltersProps) => {
   const today = new Date();
 
@@ -184,12 +211,13 @@ const SocialCalendarFilters = ({
      ACTIVE FILTERS
   ======================================================= */
 
-  const hasActiveFilters =
-    Boolean(clientId) ||
-    Boolean(employeeId) ||
-    Boolean(platform) ||
-    Boolean(status) ||
-    Boolean(contentType);
+const hasActiveFilters =
+  Boolean(clientId) ||
+  Boolean(employeeId) ||
+  Boolean(platform) ||
+  Boolean(status) ||
+  Boolean(contentType) ||
+  Boolean(shootStatus);
 
   /* =======================================================
      CALENDAR DAYS
@@ -638,6 +666,22 @@ const SocialCalendarFilters = ({
           }
         />
 
+        {/* SHOOT SCHEDULE STATUS */}
+
+        <CustomFilterSelect
+          label="Shoot Schedule Status"
+          placeholder="All Shoot Statuses"
+          value={shootStatus}
+          options={SHOOT_STATUS_OPTIONS}
+          icon={Clapperboard}
+          isOpen={openDropdown === "shootStatus"}
+          onToggle={() => toggleDropdown("shootStatus")}
+          onClose={closeDropdown}
+          onChange={(value) =>
+            onShootStatusChange(value as ShootScheduleFilterStatus)
+          }
+        />
+
         {/* CONTENT TYPE LEGEND */}
 
         <div className="border-t border-slate-100 pt-4">
@@ -721,6 +765,39 @@ const SocialCalendarFilters = ({
             />
           </div>
         </div>
+
+        {/* SHOOT SCHEDULE STATUS LEGEND */}
+
+        <div className="border-t border-slate-100 pt-4">
+          <div className="mb-3 flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-purple-50 text-purple-600">
+              <Clapperboard size={14} />
+            </div>
+
+            <div>
+              <h4 className="text-[10px] font-bold text-slate-800">
+                Shoot Schedule Statuses
+              </h4>
+
+              <p className="text-[8px] text-slate-400">
+                Shoot scheduling activity status
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            <ShootStatusLegend status="pending" label="Pending" />
+
+            <ShootStatusLegend status="confirmed" label="Confirmed" />
+
+            <ShootStatusLegend status="delayed" label="Delayed" />
+
+            <ShootStatusLegend status="completed" label="Completed" />
+
+            <ShootStatusLegend status="cancelled" label="Cancelled" />
+          </div>
+        </div>
+
       </div>
     </aside>
   );
@@ -1033,6 +1110,88 @@ function LiveStatusLegend({
       />
 
       <span className="truncate text-[9px] font-semibold text-slate-600">
+        {label}
+      </span>
+    </div>
+  );
+}
+
+/* =========================================================
+   SHOOT SCHEDULE STATUS LEGEND
+========================================================= */
+
+interface ShootStatusLegendProps {
+  status: Exclude<ShootScheduleFilterStatus, "">;
+  label: string;
+}
+
+function ShootStatusLegend({
+  status,
+  label,
+}: ShootStatusLegendProps) {
+  const legendConfig: Record<
+    Exclude<ShootScheduleFilterStatus, "">,
+    {
+      dot: string;
+      background: string;
+      border: string;
+      text: string;
+    }
+  > = {
+    pending: {
+      dot: "bg-amber-500",
+      background: "bg-amber-50",
+      border: "border-amber-100",
+      text: "text-amber-700",
+    },
+
+    confirmed: {
+      dot: "bg-blue-500",
+      background: "bg-blue-50",
+      border: "border-blue-100",
+      text: "text-blue-700",
+    },
+
+    delayed: {
+      dot: "bg-orange-500",
+      background: "bg-orange-50",
+      border: "border-orange-100",
+      text: "text-orange-700",
+    },
+
+    completed: {
+      dot: "bg-emerald-500",
+      background: "bg-emerald-50",
+      border: "border-emerald-100",
+      text: "text-emerald-700",
+    },
+
+    cancelled: {
+      dot: "bg-slate-400",
+      background: "bg-slate-50",
+      border: "border-slate-200",
+      text: "text-slate-600",
+    },
+  };
+
+  const config = legendConfig[status];
+
+  return (
+    <div
+      className={`
+        flex min-w-0 items-center gap-2
+        rounded-xl border px-2.5 py-2
+        ${config.background}
+        ${config.border}
+      `}
+    >
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${config.dot}`}
+      />
+
+      <span
+        className={`truncate text-[9px] font-semibold ${config.text}`}
+      >
         {label}
       </span>
     </div>

@@ -44,8 +44,7 @@ export interface ClientReviewTableRecord {
   review_month: string;
   rating: number;
   review_text: string;
-  heard_about_us: string;
-  selected_emoji?: string;
+  selected_emoji?: string | null;
   submitted_at: string;
 }
 
@@ -460,8 +459,8 @@ export default function ClientReviewTable({
                   Feedback
                 </th>
 
-                <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
-                  Heard About Us
+               <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
+                  Emoji
                 </th>
 
                 <th className="px-5 py-4 text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500">
@@ -546,16 +545,11 @@ export default function ClientReviewTable({
                         </div>
                       </td>
 
-                      {/* HEARD ABOUT US */}
-
+                      {/* SELECTED EMOJI */}
                       <td className="px-5 py-4">
-                        <div className="flex max-w-[170px] items-center gap-2">
-                          <span className="text-base">
+                        <div className="flex items-center">
+                          <span className="text-xl">
                             {getEmoji(record.selected_emoji)}
-                          </span>
-
-                          <span className="truncate text-[11px] font-medium text-slate-600">
-                            {record.heard_about_us || "—"}
                           </span>
                         </div>
                       </td>
@@ -717,23 +711,18 @@ export default function ClientReviewTable({
                       </p>
                     </div>
 
-                    {/* HEARD ABOUT US */}
+                 {/* SELECTED EMOJI */}
+<div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
+  <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">
+    Emoji
+  </p>
 
-                    <div className="rounded-xl border border-slate-100 bg-slate-50/70 p-3">
-                      <p className="text-[9px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                        Heard About Us
-                      </p>
-
-                      <div className="mt-2 flex items-center gap-1.5">
-                        <span className="text-sm">
-                          {getEmoji(record.selected_emoji)}
-                        </span>
-
-                        <p className="truncate text-[10px] font-semibold text-slate-700">
-                          {record.heard_about_us || "—"}
-                        </p>
-                      </div>
-                    </div>
+  <div className="mt-2 flex items-center">
+    <span className="text-lg">
+      {getEmoji(record.selected_emoji)}
+    </span>
+  </div>
+</div>
                   </div>
 
                   {/* FEEDBACK */}

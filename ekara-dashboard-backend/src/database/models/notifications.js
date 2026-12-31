@@ -56,7 +56,8 @@ module.exports = (sequelize, DataTypes) => {
                     "EMPLOYEE_LEAVE",
                     "EMPLOYEE_TASK_OVERDUE",
                     "TASK",
-                    "SYSTEM"
+                    "SYSTEM",
+                    "CLIENT_SHOOT_SCHEDULE"
                 ),
                 allowNull: false,
                 defaultValue: "SYSTEM",

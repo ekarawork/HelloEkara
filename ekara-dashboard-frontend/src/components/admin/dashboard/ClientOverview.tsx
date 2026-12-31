@@ -299,8 +299,7 @@ const services = (client.clientServices || []).map((service) => {
                 </p>
               </div>
             ) : (
-              <div className="max-h-[310px] space-y-2.5 overflow-y-auto pr-1 [scrollbar-color:#c7d2fe_transparent] [scrollbar-width:thin] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-indigo-100 [&::-webkit-scrollbar-track]:bg-transparent">
-
+<div className="task-scroll max-h-[310px] space-y-2.5 overflow-y-auto pr-1">
                 {clients.map((client) => (
                   <div
                     key={client.id}

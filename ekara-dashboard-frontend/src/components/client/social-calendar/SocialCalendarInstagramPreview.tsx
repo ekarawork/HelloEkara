@@ -14,11 +14,11 @@ import {
   Video,
   Images,
   Clock3,
+  Users,
 } from "lucide-react";
 
 import type {
   ClientSocialCalendarPost,
-  ClientSocialCalendarSocialAccount,
 } from "@/src/types/client/socialCalendar.types";
 
 /* =========================================================
@@ -130,18 +130,6 @@ const SocialCalendarInstagramPreview = ({
   }, [posts]);
 
   /* =========================================================
-     INSTAGRAM ACCOUNT
-  ========================================================= */
-
-  const selectedAccount =
-    useMemo<ClientSocialCalendarSocialAccount | null>(() => {
-      return (
-        instagramPosts.find((post) => post.socialAccount)
-          ?.socialAccount ?? null
-      );
-    }, [instagramPosts]);
-
-  /* =========================================================
      VISIBLE POSTS
   ========================================================= */
 
@@ -151,15 +139,13 @@ const visiblePosts = useMemo(() => {
   /* =========================================================
      PROFILE DETAILS
   ========================================================= */
+const selectedClient =
+  instagramPosts.find((post) => post.client)?.client ?? null;
 
-  const profileName =
-    selectedAccount?.display_name ||
-    selectedAccount?.username ||
-    "Instagram Account";
-
-  const profileUsername = selectedAccount?.username || null;
-  const profilePicture = selectedAccount?.profile_picture_url || null;
-  const profileInitial = profileName.charAt(0).toUpperCase() || "I";
+const profileName = selectedClient?.name || "Client Name";
+const profileEmail = selectedClient?.email || "Client email not available";
+const profilePicture = selectedClient?.profile_photo || null;
+const profileInitial = profileName.charAt(0).toUpperCase() || "C";
 
   const reelCount = instagramPosts.filter(
     (post) => post.content_type === "reel"
@@ -223,24 +209,26 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
           <div className="flex items-center gap-3.5">
             {/* AVATAR */}
 
-            <div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 p-[2.5px] shadow-sm shadow-pink-100">
-              <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[2px] border-white bg-slate-100 text-base font-semibold text-[#2E3192]">
-                {profilePicture ? (
-                  <Image
-                    src={profilePicture}
-                    alt={profileName}
-                    fill
-                    unoptimized
-                    sizes="58px"
-                    className="object-cover"
-                  />
-                ) : (
-                  profileInitial
-                )}
-              </div>
-            </div>
+{/* CLIENT AVATAR */}
 
-            {/* ACCOUNT DETAILS */}
+<div className="flex h-[58px] w-[58px] shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 p-[2.5px] shadow-sm shadow-pink-100">
+  <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border-[2px] border-white bg-slate-100 text-base font-semibold text-[#2E3192]">
+    {profilePicture ? (
+      <Image
+        src={profilePicture}
+        alt={profileName}
+        fill
+        unoptimized
+        sizes="58px"
+        className="object-cover"
+      />
+    ) : (
+      profileInitial
+    )}
+  </div>
+</div>
+
+            {/* CLIENT DETAILS */}
 
             <div className="min-w-0 flex-1">
               <p className="truncate text-[12px] font-semibold text-slate-800 sm:text-[13px]">
@@ -248,22 +236,21 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
               </p>
 
               <p className="mt-1 truncate text-[10px] text-slate-400">
-                {profileUsername
-                  ? `@${profileUsername.replace(/^@/, "")}`
-                  : "Instagram account not connected"}
+                {profileEmail}
               </p>
 
               <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50/80 px-2 py-1">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+
                 <span className="text-[8px] font-medium text-emerald-600">
-                  Social profile
+                  Client Profile
                 </span>
               </div>
             </div>
 
-            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-pink-100 bg-white text-pink-500 shadow-sm sm:flex">
-              <FaInstagram size={19} />
-            </div>
+           <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-white text-[#2E3192] shadow-sm sm:flex">
+  <Users size={19} />
+</div>
           </div>
 
           {/* STATS */}
@@ -323,7 +310,18 @@ className={`${poppins.className} flex h-full min-h-0 w-full min-w-0 flex-col ove
       </div>
 
       {/* MEDIA GRID */}
-<div className="task-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+<div
+  className="
+    task-scroll
+    min-h-0
+    flex-1
+    overflow-x-hidden
+    overflow-y-auto
+    overscroll-contain
+    p-4
+    sm:p-5
+  "
+>
           {visiblePosts.length > 0 ? (
           <div className="grid grid-cols-3 gap-1 sm:gap-1.5">
             {visiblePosts.map((post) => {
@@ -475,9 +473,21 @@ className="group relative aspect-[3/4] min-w-0 overflow-hidden rounded-none bg-s
               </button>
             </div>
 
-            {/* MODAL MEDIA */}
+{/* MODAL MEDIA */}
 
-            <div className="min-h-0 flex-1 overflow-y-auto bg-slate-50/80 p-3 sm:p-4">
+<div
+  className="
+    task-scroll
+    min-h-0
+    flex-1
+    overflow-x-hidden
+    overflow-y-auto
+    overscroll-contain
+    bg-slate-50/80
+    p-3
+    sm:p-4
+  "
+>
               {getPostVideo(selectedPost) && (
                 <div className="mb-3 overflow-hidden rounded-xl border border-slate-200 bg-black">
                   <video
@@ -529,45 +539,49 @@ className="group relative aspect-[3/4] min-w-0 overflow-hidden rounded-none bg-s
             {/* MODAL DETAILS */}
 
             <div className="shrink-0 space-y-3 border-t border-slate-100 bg-white p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 p-[1.5px]">
-                    <div className="flex h-full w-full items-center justify-center rounded-full bg-white text-[10px] font-semibold text-[#2E3192]">
-                      {(
-                        selectedPost.socialAccount?.display_name ||
-                        selectedPost.socialAccount?.username ||
-                        "I"
-                      )
-                        .charAt(0)
-                        .toUpperCase()}
-                    </div>
-                  </div>
+             {/* CLIENT DETAILS */}
 
-                  <div className="min-w-0">
-                    <p className="truncate text-[10px] font-semibold text-slate-700">
-                      {selectedPost.socialAccount?.display_name ||
-                        selectedPost.socialAccount?.username ||
-                        "Instagram Account"}
-                    </p>
+<div className="flex items-center justify-between gap-3">
+  <div className="flex min-w-0 items-center gap-2.5">
 
-                    {selectedPost.socialAccount?.username && (
-                      <p className="mt-0.5 truncate text-[8px] text-slate-400">
-                        @
-                        {selectedPost.socialAccount.username.replace(
-                          /^@/,
-                          ""
-                        )}
-                      </p>
-                    )}
-                  </div>
-                </div>
+    {/* CLIENT AVATAR */}
 
-                {selectedPost.socialAccount?.status && (
-                  <span className="shrink-0 rounded-lg border border-emerald-100 bg-emerald-50 px-2 py-1 text-[8px] font-semibold capitalize text-emerald-600">
-                    {selectedPost.socialAccount.status}
-                  </span>
-                )}
-              </div>
+    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 via-pink-500 to-orange-400 p-[1.5px]">
+      <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-white text-[10px] font-semibold text-[#2E3192]">
+        {selectedPost.client?.profile_photo ? (
+          <Image
+            src={selectedPost.client.profile_photo}
+            alt={selectedPost.client.name || "Client"}
+            fill
+            unoptimized
+            sizes="32px"
+            className="object-cover"
+          />
+        ) : (
+          (selectedPost.client?.name || "C")
+            .charAt(0)
+            .toUpperCase()
+        )}
+      </div>
+    </div>
+
+    {/* CLIENT NAME AND EMAIL */}
+
+    <div className="min-w-0">
+      <p className="truncate text-[10px] font-semibold text-slate-700">
+        {selectedPost.client?.name || "Client Name"}
+      </p>
+
+      <p className="mt-0.5 truncate text-[8px] text-slate-400">
+        {selectedPost.client?.email || "Client email not available"}
+      </p>
+    </div>
+  </div>
+
+  <span className="shrink-0 rounded-lg border border-emerald-100 bg-emerald-50 px-2 py-1 text-[8px] font-semibold text-emerald-600">
+    Client
+  </span>
+</div>
 
               {selectedPost.note && (
                 <p className="break-words text-[10px] leading-[1.7] text-slate-600">

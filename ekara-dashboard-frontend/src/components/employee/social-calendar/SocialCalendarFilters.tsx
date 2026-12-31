@@ -19,7 +19,9 @@ import type {
   SocialCalendarLivePlatform,
   SocialCalendarLiveStatus,
 } from "@/src/types/employee/socialCalendarLive.types";
-
+import type {
+  EmployeeShootScheduleStatus,
+} from "@/src/types/employee/shootSchedule.types";
 /* =========================================================
    FONT
 ========================================================= */
@@ -41,6 +43,8 @@ interface SocialCalendarLiveFiltersProps {
   platform: SocialCalendarLivePlatform | "";
   status: SocialCalendarLiveStatus | "";
 
+  shootStatus: EmployeeShootScheduleStatus | "";
+
   onPlatformChange: (
     value: SocialCalendarLivePlatform | ""
   ) => void;
@@ -49,10 +53,18 @@ interface SocialCalendarLiveFiltersProps {
     value: SocialCalendarLiveStatus | ""
   ) => void;
 
+  onShootStatusChange: (
+    value: EmployeeShootScheduleStatus | ""
+  ) => void;
+
   onReset: () => void;
 }
 
-type DropdownName = "platform" | "status" | null;
+type DropdownName =
+  | "platform"
+  | "status"
+  | "shootStatus"
+  | null;
 
 /* =========================================================
    FILTER OPTIONS
@@ -98,6 +110,32 @@ const STATUS_OPTIONS: Array<{
   },
 ];
 
+const SHOOT_STATUS_OPTIONS: Array<{
+  label: string;
+  value: EmployeeShootScheduleStatus;
+}> = [
+  {
+    label: "Pending",
+    value: "pending",
+  },
+  {
+    label: "Confirmed",
+    value: "confirmed",
+  },
+  {
+    label: "Delayed",
+    value: "delayed",
+  },
+  {
+    label: "Completed",
+    value: "completed",
+  },
+  {
+    label: "Cancelled",
+    value: "cancelled",
+  },
+];
+
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -120,10 +158,15 @@ const isSameDate = (
 const SocialCalendarLiveFilters = ({
   currentDate,
   onDateChange,
+
   platform,
   status,
+  shootStatus,
+
   onPlatformChange,
   onStatusChange,
+  onShootStatusChange,
+
   onReset,
 }: SocialCalendarLiveFiltersProps) => {
   const today = new Date();
@@ -135,8 +178,10 @@ const SocialCalendarLiveFilters = ({
      ACTIVE FILTERS
   ======================================================= */
 
-  const hasActiveFilters =
-    Boolean(platform) || Boolean(status);
+const hasActiveFilters =
+  Boolean(platform) ||
+  Boolean(status) ||
+  Boolean(shootStatus);
 
   /* =======================================================
      CALENDAR DAYS
@@ -577,6 +622,25 @@ const SocialCalendarLiveFilters = ({
           }}
         />
 
+        {/* SHOOT STATUS */}
+
+<CustomFilterSelect
+  label="Shoot Status"
+  placeholder="All Shoot Status"
+  value={shootStatus}
+  options={SHOOT_STATUS_OPTIONS}
+  isOpen={openDropdown === "shootStatus"}
+  onToggle={() => toggleDropdown("shootStatus")}
+  onClose={closeDropdown}
+  onChange={(value) => {
+    onShootStatusChange(
+      value
+        ? (value as EmployeeShootScheduleStatus)
+        : ""
+    );
+  }}
+/>
+
         {/* =================================================
             LIVE STATUS LEGEND
         ================================================= */}
@@ -633,6 +697,63 @@ const SocialCalendarLiveFilters = ({
           </div>
 
         </div>
+
+{/* =================================================
+    SHOOT STATUS LEGEND
+================================================= */}
+
+<div className="border-t border-slate-100 pt-4">
+
+  <div className="mb-3 flex items-center gap-2">
+
+    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+      <CalendarDays size={13} />
+    </div>
+
+    <div>
+
+      <h4 className="text-[10px] font-bold text-slate-800">
+        Shoot Statuses
+      </h4>
+
+      <p className="text-[8px] text-slate-400">
+        Shoot schedule status indicators
+      </p>
+
+    </div>
+
+  </div>
+
+  <div className="grid grid-cols-2 gap-2">
+
+    <ShootStatusLegend
+      status="pending"
+      label="Pending"
+    />
+
+    <ShootStatusLegend
+      status="confirmed"
+      label="Confirmed"
+    />
+
+    <ShootStatusLegend
+      status="delayed"
+      label="Delayed"
+    />
+
+    <ShootStatusLegend
+      status="completed"
+      label="Completed"
+    />
+
+    <ShootStatusLegend
+      status="cancelled"
+      label="Cancelled"
+    />
+
+  </div>
+
+</div>
 
       </div>
 
@@ -736,11 +857,11 @@ function CustomFilterSelect({
 
             {/* OPTIONS PANEL */}
 
-            <div
-              role="listbox"
-              aria-label={`${label} options`}
-              className="absolute left-0 top-[calc(100%+10px)] z-[110] max-h-[260px] w-full min-w-[220px] overflow-y-auto rounded-[18px] border border-slate-200/90 bg-white p-2 shadow-[0_18px_45px_rgba(15,23,42,0.15)] ring-1 ring-black/[0.02] animate-in fade-in slide-in-from-top-2 duration-200"
-            >
+           <div
+  role="listbox"
+  aria-label={`${label} options`}
+  className="task-scroll absolute left-0 top-[calc(100%+10px)] z-[110] max-h-[260px] w-full min-w-[220px] overflow-y-auto rounded-[18px] border border-slate-200/90 bg-white p-2 shadow-[0_18px_45px_rgba(15,23,42,0.15)] ring-1 ring-black/[0.02] animate-in fade-in slide-in-from-top-2 duration-200"
+>
 
               {/* ALL OPTION */}
 
@@ -888,6 +1009,79 @@ function LiveStatusLegend({
       <span className="truncate text-[9px] font-semibold text-slate-600">
         {label}
       </span>
+    </div>
+  );
+}
+
+
+/* =========================================================
+   SHOOT STATUS LEGEND
+========================================================= */
+
+interface ShootStatusLegendProps {
+  status: EmployeeShootScheduleStatus;
+  label: string;
+}
+
+function ShootStatusLegend({
+  status,
+  label,
+}: ShootStatusLegendProps) {
+
+  const legendConfig: Record<
+    EmployeeShootScheduleStatus,
+    {
+      dot: string;
+      background: string;
+      border: string;
+    }
+  > = {
+    pending: {
+      dot: "bg-amber-500",
+      background: "bg-amber-50/70",
+      border: "border-amber-100",
+    },
+
+    confirmed: {
+      dot: "bg-blue-500",
+      background: "bg-blue-50/70",
+      border: "border-blue-100",
+    },
+
+    delayed: {
+      dot: "bg-orange-500",
+      background: "bg-orange-50/70",
+      border: "border-orange-100",
+    },
+
+    completed: {
+      dot: "bg-emerald-500",
+      background: "bg-emerald-50/70",
+      border: "border-emerald-100",
+    },
+
+    cancelled: {
+      dot: "bg-slate-400",
+      background: "bg-slate-50",
+      border: "border-slate-200",
+    },
+  };
+
+  const config = legendConfig[status];
+
+  return (
+    <div
+      className={`flex min-w-0 items-center gap-2 rounded-xl border px-2.5 py-2 ${config.background} ${config.border}`}
+    >
+
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${config.dot}`}
+      />
+
+      <span className="truncate text-[9px] font-semibold text-slate-600">
+        {label}
+      </span>
+
     </div>
   );
 }

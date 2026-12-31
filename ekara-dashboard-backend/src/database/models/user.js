@@ -157,6 +157,14 @@ user.hasMany(models.employee_task, {
   foreignKey: "overdue_reviewed_by",
   as: "reviewedOverdueTasks",
 });
+
+// ========================= SHARED NOTES =========================
+
+user.hasMany(models.shared_note, {
+  foreignKey: 'created_by',
+  as: 'sharedNotes',
+  onDelete: 'RESTRICT',
+});
     }
   }
   user.init({

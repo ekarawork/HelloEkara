@@ -16,6 +16,7 @@ import {
   X,
   Clock3,
   ChevronRight,
+  StickyNote,
 } from "lucide-react";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -46,6 +47,11 @@ const navItems = [
     label: "Dashboard",
     icon: LayoutDashboard,
     href: "/employee/dashboard",
+  },
+  {
+    label: "Notes",
+    icon: StickyNote,
+    href: "/employee/shared-notes",
   },
   {
     label: "Tasks",

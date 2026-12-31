@@ -508,11 +508,11 @@ return (
       {/* ========================= FILTERS ========================= */}
 
      <motion.div variants={itemVariants}>
-  <EmployeeTaskFilters
-    value={filters}
-    onChange={handleFiltersChange}
-    loading={isListLoading}
-  />
+<EmployeeTaskFilters
+  value={filters}
+  onChange={handleFiltersChange}
+  loading={false}
+/>
 </motion.div>
 
               {/* ========================= KANBAN TASK BOARD ========================= */}

@@ -34,13 +34,6 @@ const ratingOptions = [
     1, 2, 3, 4, 5, 6, 7, 8, 9, 10,
 ] as const;
 
-const sourceOptions = [
-    "Social media",
-    "Streaming service ad",
-    "Google search",
-    "Friends",
-] as const;
-
 const emojiOptions = [
     { value: "angry", emoji: "😡" },
     { value: "sad", emoji: "😫" },
@@ -77,9 +70,6 @@ const ClientMonthlyFacebookReviewPopup = ({
     const [rating, setRating] = useState<number>(0);
 
     const [reviewText, setReviewText] =
-        useState<string>("");
-
-    const [heardAboutUs, setHeardAboutUs] =
         useState<string>("");
 
     const [selectedEmoji, setSelectedEmoji] =
@@ -131,17 +121,6 @@ const ClientMonthlyFacebookReviewPopup = ({
         }
 
         /* ================================================
-           VALIDATE SOURCE
-        ================================================ */
-
-        if (!heardAboutUs) {
-            setFormError(
-                "Please select how you heard about us."
-            );
-            return;
-        }
-
-        /* ================================================
            VALIDATE EMOJI
         ================================================ */
 
@@ -156,31 +135,24 @@ const ClientMonthlyFacebookReviewPopup = ({
            SUBMIT API REQUEST
         ================================================ */
 
-        const result =
-            await submitMonthlyFacebookReview({
-                rating,
+const result =
+    await submitMonthlyFacebookReview({
+        rating,
 
-                review_text: reviewText.trim(),
+        review_text: reviewText.trim(),
 
-                heard_about_us:
-                    heardAboutUs as
-                        | "Social media"
-                        | "Streaming service ad"
-                        | "Google search"
-                        | "Friends",
-
-                emoji: selectedEmoji as
-                    | "angry"
-                    | "sad"
-                    | "unhappy"
-                    | "sleepy"
-                    | "neutral"
-                    | "happy"
-                    | "excited"
-                    | "love"
-                    | "fire"
-                    | "rocket",
-            });
+        emoji: selectedEmoji as
+            | "angry"
+            | "sad"
+            | "unhappy"
+            | "sleepy"
+            | "neutral"
+            | "happy"
+            | "excited"
+            | "love"
+            | "fire"
+            | "rocket",
+    });
 
         /* ================================================
            HANDLE RESPONSE
@@ -371,40 +343,6 @@ className={`fixed inset-0 z-[9999] flex items-center justify-center overflow-y-a
 
                                 <div className="mt-1 text-right text-xs text-gray-400">
                                     {reviewText.length}/5000
-                                </div>
-
-                            </div>
-
-                            {/* HOW DID YOU HEAR ABOUT US */}
-
-                            <div>
-
-                                <h3 className="mb-4 text-base font-bold text-gray-900">
-                                    How did you hear about us?
-                                </h3>
-
-                                <div className="flex flex-wrap gap-2.5">
-
-                                    {sourceOptions.map((source) => (
-                                        <button
-                                            key={source}
-                                            type="button"
-                                            onClick={() => {
-                                                setHeardAboutUs(source);
-                                                setFormError(null);
-                                            }}
-                                            disabled={isSubmitting}
-                                            aria-pressed={heardAboutUs === source}
-                                            className={`rounded-full border px-4 py-2 text-xs font-semibold transition-all duration-200 sm:text-sm ${
-                                                heardAboutUs === source
-                                                    ? "border-[#2E3192] bg-[#2E3192] text-white shadow-md shadow-[#2E3192]/20"
-                                                    : "border-transparent bg-[#F0F0FF] text-gray-700 hover:bg-[#E5E5FF]"
-                                            }`}
-                                        >
-                                            {source}
-                                        </button>
-                                    ))}
-
                                 </div>
 
                             </div>

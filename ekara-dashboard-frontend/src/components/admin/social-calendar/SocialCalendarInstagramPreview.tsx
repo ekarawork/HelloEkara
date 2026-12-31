@@ -14,7 +14,6 @@ import {
   Video,
   Images,
   Clock3,
-  ChevronDown,
 } from "lucide-react";
 
 import type {
@@ -47,7 +46,6 @@ interface SocialCalendarInstagramPreviewProps {
   accounts: SocialCalendarSocialAccount[];
   clients: SocialCalendarClientOption[];
   selectedClientId: string;
-  onClientChange: (clientId: string) => void;
   onViewPost?: (post: SocialCalendarPost) => void;
 }
 
@@ -138,7 +136,6 @@ const SocialCalendarInstagramPreview = ({
   accounts,
   clients,
   selectedClientId,
-  onClientChange,
   onViewPost,
 }: SocialCalendarInstagramPreviewProps) => {
   const [selectedPost, setSelectedPost] =
@@ -345,35 +342,6 @@ const SocialCalendarInstagramPreview = ({
                   Social profile
                 </span>
               </div>
-            </div>
-
-            {/* CLIENT SELECT */}
-
-            <div className="relative shrink-0">
-              <select
-                value={selectedClientId}
-                onChange={(event) =>
-                  onClientChange(event.target.value)
-                }
-                aria-label="Filter Instagram preview by client"
-                className="h-9 max-w-[125px] appearance-none rounded-xl border border-slate-200 bg-white py-1.5 pl-2.5 pr-7 text-[9px] font-medium text-slate-600 shadow-sm outline-none transition-colors focus:border-[#2E3192] focus:ring-2 focus:ring-[#2E3192]/10 sm:max-w-[150px] sm:text-[10px]"
-              >
-                <option value="">All Clients</option>
-
-                {clients.map((client) => (
-                  <option
-                    key={client.uuid}
-                    value={String(client.id)}
-                  >
-                    {client.name}
-                  </option>
-                ))}
-              </select>
-
-              <ChevronDown
-                size={13}
-                className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400"
-              />
             </div>
           </div>
 

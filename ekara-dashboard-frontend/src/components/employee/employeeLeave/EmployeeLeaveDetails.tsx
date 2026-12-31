@@ -287,7 +287,7 @@ export default function EmployeeLeaveDetails({
             BODY
         ===================================================== */}
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-5">
+        <div className="task-scroll min-h-0 flex-1 overflow-y-auto p-3.5 sm:p-5">
 
           {isLoading ? (
 

@@ -161,15 +161,20 @@ export default function DataEntryDailyDetails({
   ========================================================= */
 
   return (
-    <div
-      className={`
-        ${poppins.className}
-        box-border
-        w-full min-w-0 max-w-full
-        space-y-5
-        overflow-x-clip
-      `}
-    >
+<div
+  className={`
+    ${poppins.className}
+    task-scroll
+    box-border
+    w-full min-w-0 max-w-full
+    max-h-[65vh]
+    space-y-5
+    overflow-x-hidden
+    overflow-y-auto
+    overscroll-contain
+    pr-1
+  `}
+>
 
       {/* =====================================================
           CLIENT PROFILE HEADER
@@ -398,17 +403,17 @@ export default function DataEntryDailyDetails({
 
         <div className="grid w-full min-w-0 grid-cols-1 gap-2 sm:grid-cols-2">
 
-          <DetailItem
+          {/* <DetailItem
             icon={<User size={16} />}
             label="Created By"
             value={createdByName || "Unknown"}
-          />
+          /> */}
 
-          <DetailItem
+          {/* <DetailItem
             icon={<User size={16} />}
             label="Updated By"
             value={updatedByName || "Not updated"}
-          />
+          /> */}
 
           <DetailItem
             icon={<CalendarDays size={16} />}

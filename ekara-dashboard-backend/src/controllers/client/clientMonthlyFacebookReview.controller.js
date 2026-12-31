@@ -76,12 +76,10 @@ const submitMonthlyFacebookReview = asyncHandler(
                 role: req.user?.role,
                 clientId: req.client?.id || null,
 
-                // New feedback fields
+                // Feedback fields
                 rating: value.rating,
 
                 reviewText: value.review_text,
-
-                heardAboutUs: value.heard_about_us,
 
                 emoji: value.emoji,
 

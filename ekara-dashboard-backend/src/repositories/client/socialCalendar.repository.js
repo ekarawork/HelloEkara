@@ -8,6 +8,7 @@ const {
     social_calendar_post_media,
     client_social_account,
     user,
+    client,
 } = require("../../database/models");
 
 /* ========================= Social Calendar Dashboard ========================= */
@@ -107,7 +108,19 @@ const getClientSocialCalendarPosts = async ({
                     "is_primary",
                 ],
                 required: false,
-            }
+            },
+            {
+                    model: client,
+                    as: "client",
+                    attributes: [
+                        "id",
+                        "uuid",
+                        "name",
+                        "email",
+                        "profile_photo",
+                    ],
+                    required: false,
+                },
         ],
 
         order: [
@@ -254,6 +267,18 @@ const approveClientSocialCalendarPost = async ({
                         "profile_picture_url",
                         "status",
                         "is_primary",
+                    ],
+                    required: false,
+                },
+                {
+                    model: client,
+                    as: "client",
+                    attributes: [
+                        "id",
+                        "uuid",
+                        "name",
+                        "email",
+                        "profile_photo",
                     ],
                     required: false,
                 },

@@ -103,7 +103,7 @@ interface TaskDetailsProps {
   onEdit?: () => void;
 
   onDelete?: () => void | Promise<void>;
-
+   onClose?: () => void;
   availableEmployees?: TaskAvailableEmployee[];
 
   onAssignEmployee?: (
@@ -129,6 +129,7 @@ export default function TaskDetails({
   task,
   onEdit,
   onDelete,
+    onClose,
   availableEmployees = [],
   onAssignEmployee,
   isAssigningEmployee = false,
@@ -584,7 +585,7 @@ export default function TaskDetails({
                   </div>
                 </div>
 
-                <div className="max-h-[220px] overflow-y-auto p-1.5">
+                <div className="task-scroll max-h-[220px] overflow-x-hidden overflow-y-auto overscroll-contain p-1.5">
                   {filteredEmployees.length > 0 ? (
                     <div className="space-y-1">
                       {filteredEmployees.map((employee) => {
@@ -972,14 +973,17 @@ export default function TaskDetails({
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setIsAssignMenuOpen(false)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E3192] px-3.5 py-2 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#242779] hover:shadow-md"
-          >
-            <X size={12} />
-            Close Picker
-          </button>
+         <button
+  type="button"
+  onClick={() => {
+    setIsAssignMenuOpen(false);
+    onClose?.();
+  }}
+  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E3192] px-3.5 py-2 text-[10px] font-semibold text-white shadow-sm transition hover:bg-[#242779] hover:shadow-md"
+>
+  <X size={12} />
+  Close
+</button>
         </div>
       </div>
     </aside>

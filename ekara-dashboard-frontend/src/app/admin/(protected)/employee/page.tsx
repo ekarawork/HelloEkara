@@ -810,25 +810,61 @@ export default function AdminEmployeePage() {
     []
   );
 
-  /* ========================= Clear Employee Filters ========================= */
+/* ========================= Clear Employee Filters ========================= */
 
-  const handleClearEmployees = useCallback(async () => {
-    // Reset search and filter
-    setSearch("");
+const handleClearEmployees = useCallback(async () => {
+  if (
+    search === "" &&
+    filter === "All" &&
+    currentPage === 1
+  ) {
+    await loadEmployees();
+    return;
+  }
 
-    setFilter("All");
+  setSearch("");
 
-    // Reset pagination
-    setCurrentPage(1);
+  setFilter("All");
 
-    // Close filter dropdown is handled inside EmployeeSearch
-  }, []);
+  setCurrentPage(1);
+}, [
+  search,
+  filter,
+  currentPage,
+  loadEmployees,
+]);
 
   /* ========================= Refresh Employees ========================= */
 
-  const handleRefresh = useCallback(async () => {
+/* ========================= Refresh Employees ========================= */
+
+const handleRefresh = useCallback(async () => {
+  // Already on default filters and first page
+  if (
+    search === "" &&
+    filter === "All" &&
+    currentPage === 1
+  ) {
     await loadEmployees();
-  }, [loadEmployees]);
+    return;
+  }
+
+  // Reset search
+  setSearch("");
+
+  // Reset filter
+  setFilter("All");
+
+  // Reset pagination
+  setCurrentPage(1);
+
+  // Existing useEffect will fetch fresh employees
+}, [
+  search,
+  filter,
+  currentPage,
+  loadEmployees,
+]);
 
   /* ========================= Open Teams Tab ========================= */
 
@@ -975,6 +1011,7 @@ export default function AdminEmployeePage() {
                           onAddEmployee={handleAddEmployee}
                           onAddTeam={handleAddTeam}
                           onClearEmployees={handleClearEmployees}
+                          onViewTrash={handleViewTrash}
                           onRefresh={handleRefresh}
                           isRefreshing={isLoading}
                         />
@@ -997,18 +1034,20 @@ export default function AdminEmployeePage() {
 
                       {/* EMPLOYEE PAGINATION */}
 
-                      <motion.div
-                        variants={itemVariants}
-                        className="min-w-0"
-                      >
-                        <div className="rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-[0_3px_14px_rgba(15,23,42,0.03)] sm:px-4">
-                          <EmployeePagination
-                            currentPage={currentPage}
-                            totalPages={totalPages}
-                            onPageChange={setCurrentPage}
-                          />
-                        </div>
-                      </motion.div>
+{totalCount > pageSize && (
+  <motion.div
+    variants={itemVariants}
+    className="min-w-0"
+  >
+    <div className="rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-[0_3px_14px_rgba(15,23,42,0.03)] sm:px-4">
+      <EmployeePagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
+    </div>
+  </motion.div>
+)}
                     </>
                   )}
 
@@ -1296,43 +1335,47 @@ export default function AdminEmployeePage() {
             </div>
           )}
 
-          {/* ========================= TRASH PAGINATION ========================= */}
+{/* ========================= TRASH PAGINATION ========================= */}
 
-          <div className="mt-4 border-t border-slate-100 pt-3">
+{trashTotalCount > trashPageSize && (
+  <div className="mt-4">
 
-            <div className="mb-2 flex items-center justify-between gap-2">
-              <p className="text-[10px] font-medium text-slate-500">
-                Showing{" "}
-                <span className="font-semibold text-[#2E3192]">
-                  {trashEmployees.length > 0
-                    ? (trashCurrentPage - 1) * trashPageSize + 1
-                    : 0}
-                </span>
-                {" "}to{" "}
-                <span className="font-semibold text-[#2E3192]">
-                  {Math.min(
-                    trashCurrentPage * trashPageSize,
-                    trashTotalCount
-                  )}
-                </span>
-                {" "}of{" "}
-                <span className="font-semibold text-[#2E3192]">
-                  {trashTotalCount}
-                </span>
-              </p>
+    <div className="mb-2 flex items-center justify-between gap-2">
 
-              <span className="text-[10px] font-semibold text-[#2E3192]">
-                {trashCurrentPage} / {trashTotalPages}
-              </span>
-            </div>
+      <p className="text-[10px] font-medium text-slate-500">
+        Showing{" "}
+        <span className="font-semibold text-[#2E3192]">
+          {trashEmployees.length > 0
+            ? (trashCurrentPage - 1) * trashPageSize + 1
+            : 0}
+        </span>
+        {" "}to{" "}
+        <span className="font-semibold text-[#2E3192]">
+          {Math.min(
+            trashCurrentPage * trashPageSize,
+            trashTotalCount
+          )}
+        </span>
+        {" "}of{" "}
+        <span className="font-semibold text-[#2E3192]">
+          {trashTotalCount}
+        </span>
+      </p>
 
-            <EmployeePagination
-              currentPage={trashCurrentPage}
-              totalPages={trashTotalPages}
-              onPageChange={setTrashCurrentPage}
-            />
+      <span className="text-[10px] font-semibold text-[#2E3192]">
+        {trashCurrentPage} / {trashTotalPages}
+      </span>
 
-          </div>
+    </div>
+
+    <EmployeePagination
+      currentPage={trashCurrentPage}
+      totalPages={trashTotalPages}
+      onPageChange={setTrashCurrentPage}
+    />
+
+  </div>
+)}
 
         </EmployeeModal>
 

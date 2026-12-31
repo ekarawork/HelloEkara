@@ -53,7 +53,8 @@ module.exports = {
                 // How client heard about us
                 heard_about_us: {
                     type: Sequelize.STRING(100),
-                    allowNull: false,
+                    allowNull: true,
+                    defaultValue: null,
                 },
 
                 // Selected feedback emoji

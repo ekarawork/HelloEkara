@@ -19,7 +19,8 @@ import DashboardStats from "@/src/components/admin/dashboard/DashboardStats";
 import DailyPerformanceCharts from "@/src/components/admin/dashboard/DailyPerformanceCharts";
 import ClientOverview from "@/src/components/admin/dashboard/ClientOverview";
 import IndividualClientPerformance from "@/src/components/admin/dashboard/IndividualClientPerformance";
-
+import TodaySharedNotes from "@/src/components/admin/dashboard/TodaySharedNotes";
+import useSharedNote from "@/src/hooks/common/useSharedNote";
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import AdminNavbar from "@/src/components/admin/AdminNavbar";
 
@@ -94,10 +95,31 @@ const headerVariants: Variants = {
 ========================================================= */
 
 export default function DashboardPage() {
+
+  /* =======================================================
+     DASHBOARD HOOK
+  ======================================================= */
+
   const {
     getDashboardData,
-    isLoading,
+    isLoading: isDashboardLoading,
   } = useDashboard();
+
+
+  /* =======================================================
+     SHARED NOTES HOOK
+  ======================================================= */
+
+  const {
+    notes: sharedNotes,
+    getAllSharedNotes,
+    isLoading: isNotesLoading,
+  } = useSharedNote();
+
+
+  /* =======================================================
+     DASHBOARD STATE
+  ======================================================= */
 
   const [dashboardData, setDashboardData] =
     useState<DashboardResponseData | null>(null);
@@ -134,6 +156,14 @@ export default function DashboardPage() {
   }, [fetchDashboard]);
 
   /* =======================================================
+   FETCH TODAY'S SHARED NOTES
+======================================================= */
+
+useEffect(() => {
+  void getAllSharedNotes({});
+}, [getAllSharedNotes]);
+
+  /* =======================================================
      REFRESH
   ======================================================= */
 
@@ -146,7 +176,8 @@ export default function DashboardPage() {
      INITIAL LOADING
   ======================================================= */
 
-  const showInitialSkeleton = isLoading && !dashboardData;
+const showInitialSkeleton =
+  isDashboardLoading && !dashboardData;
 
   /* =======================================================
      RENDER
@@ -209,17 +240,17 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
                 onClick={() => {
                   void handleRefresh();
                 }}
-                disabled={isLoading}
+                disabled={isDashboardLoading}
                 className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
               >
                 <RefreshCw
                   size={15}
                   strokeWidth={2}
-                  className={isLoading ? "animate-spin" : ""}
+                  className={isDashboardLoading  ? "animate-spin" : ""}
                 />
 
                 <span>
-                  {isLoading ? "Refreshing..." : "Refresh"}
+                  {isDashboardLoading  ? "Refreshing..." : "Refresh"}
                 </span>
               </button>
             </div>
@@ -262,13 +293,13 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
                   onClick={() => {
                     void handleRefresh();
                   }}
-                  disabled={isLoading}
+                  disabled={isDashboardLoading }
                   className="inline-flex h-9 w-fit shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition-all duration-200 hover:bg-red-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RefreshCw
                     size={14}
                     strokeWidth={1.8}
-                    className={isLoading ? "animate-spin" : ""}
+                    className={isDashboardLoading  ? "animate-spin" : ""}
                   />
 
                   Try Again
@@ -282,6 +313,19 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
           ================================================= */}
 
 <main className="w-full px-3 pb-6 pt-4 sm:px-4 sm:pt-5 lg:px-5 lg:pt-5">
+
+{/* =================================================
+    TODAY'S SHARED NOTES
+================================================= */}
+
+<div className="mb-3 lg:mb-4">
+
+  <TodaySharedNotes
+    notes={sharedNotes}
+    isLoading={isNotesLoading}
+  />
+
+</div>
 
             {showInitialSkeleton ? (
 <div className="space-y-2 lg:space-y-3">
@@ -325,7 +369,7 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
                 <motion.div variants={itemVariants}>
                   <DashboardStats
                     stats={dashboardData?.stats ?? null}
-                    isLoading={isLoading}
+                    isLoading={isDashboardLoading }
                   />
                 </motion.div>
 
@@ -346,7 +390,7 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
                     dailyPerformance={
                       dashboardData?.dailyPerformance ?? null
                     }
-                    isLoading={isLoading}
+                    isLoading={isDashboardLoading }
                   />
                 </motion.div>
 
@@ -369,7 +413,7 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
                       dashboardData?.clientPerformance ?? []
                     }
                     stats={dashboardData?.stats ?? null}
-                    isLoading={isLoading}
+                    isLoading={isDashboardLoading }
                   />
                 </motion.div>
 
@@ -390,7 +434,7 @@ className="relative w-full overflow-hidden border-b border-slate-200/70 bg-white
                     clientPerformance={
                       dashboardData?.clientPerformance ?? []
                     }
-                    isLoading={isLoading}
+                    isLoading={isDashboardLoading }
                   />
                 </motion.div>
 

@@ -22,6 +22,7 @@ const adminEmployeePerformanceController = require("./admin/employeePerformance.
 const adminSocialCalendarLiveController = require("./admin/socialCalendarLive.controller");
 const adminAttendanceController = require("./admin/attendance.controller");
 const adminMonthlyFacebookReviewController = require("./admin/MonthlyFacebookReview.controller");
+const adminShootScheduleController = require("./admin/adminShootSchedule.controller");
 
 
 // client controller
@@ -34,6 +35,7 @@ const clientDashboardController = require("./client/dashboard.controller");
 const clientSettingsController = require("./client/settings.controller");
 const clientNotificationController = require("./client/notification.controller");
 const clientMonthlyFacebookReviewController = require("./client/clientMonthlyFacebookReview.controller");
+const clientShootScheduleController = require("./client/shootSchedule.controller");
 
 // employee controller
 const employeeSettingsController = require("./employee/settings.controller");
@@ -47,10 +49,12 @@ const employeeSocialCalendarLiveController = require("./employee/socialCalendarL
 const employeeNotificationController = require("./employee/notification.controller");
 const employeeLeaveController = require("./employee/employeeLeave.controller");
 const employeeAttendanceController = require("./employee/attendance.controller");
+const employeeShootScheduleController = require("./employee/shootSchedule.controller");
 
 // data entry controller
 const dataEntrySettingsController = require("./dataEntry/settings.controller");
 const dataEntryDashboardController = require("./dataEntry/dashboard.controller");
+const sharedNoteController = require("./common/sharedNoteController");
 
 module.exports = {
 
@@ -78,6 +82,7 @@ module.exports = {
     adminSocialCalendarLiveController:require("./admin/socialCalendarLive.controller"),
     adminAttendanceController:require("./admin/attendance.controller"),
     adminMonthlyFacebookReviewController:require("./admin/MonthlyFacebookReview.controller"),
+    adminShootScheduleController:require("./admin/adminShootSchedule.controller"),
 
     // client controller
     clientmetaadsPerformanceController:require('./client/metaadsPerformance.controller'),
@@ -89,6 +94,7 @@ module.exports = {
     clientSettingsController:require('./client/settings.controller'),
     clientNotificationController:require('./client/notification.controller'),
     clientMonthlyFacebookReviewController:require('./client/clientMonthlyFacebookReview.controller'),
+    clientShootScheduleController:require('./client/shootSchedule.controller'),
 
     // employee controller
     employeeSettingsController:require('./employee/settings.controller'),
@@ -102,8 +108,10 @@ module.exports = {
     employeeNotificationController:require("./employee/notification.controller"),
     employeeLeaveController:require("./employee/employeeLeave.controller"),
     employeeAttendanceController:require("./employee/attendance.controller"),
+    employeeShootScheduleController:require("./employee/shootSchedule.controller"),
 
     // data entry controller
     dataEntrySettingsController:require('./dataEntry/settings.controller'),
     dataEntryDashboardController:require('./dataEntry/dashboard.controller'),
+    sharedNoteController:require('./common/sharedNoteController'),
 };

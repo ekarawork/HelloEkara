@@ -128,8 +128,8 @@ export default function EmployeePagination({
   /* ========================= Render ========================= */
 
   return (
-    <div className="flex w-full items-center justify-center border-t border-slate-100 bg-white px-4 py-4 sm:px-5">
-      <div className="flex items-center gap-1.5">
+<div className="flex w-full items-center justify-center bg-white px-4 py-4 sm:px-5">
+        <div className="flex items-center gap-1.5">
 
         {/* ========================= Previous ========================= */}
 

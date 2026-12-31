@@ -51,6 +51,8 @@ export interface TaskClient {
   name: string;
   email?: string | null;
   phone?: string | null;
+
+  profile_photo?: string | null;
 }
 
 /* ========================= Task Employee ========================= */
@@ -268,31 +270,24 @@ export interface TaskListItem {
   uuid: string;
 
   task_code: string;
-
   title: string;
 
   client_id: number;
-
   client_name?: string | null;
+  client_profile_photo?: string | null;
 
   priority: TaskPriority;
-
   status: TaskStatus;
 
   due_date: string | null;
-
   progress: number;
 
   employee_id?: number | null;
-
   employee_name?: string | null;
-
   employee_designation?: string | null;
-
   employee_profile_image?: string | null;
 
   latest_message?: TaskMessage | null;
-
   unread_count?: number;
 
   createdAt: string;

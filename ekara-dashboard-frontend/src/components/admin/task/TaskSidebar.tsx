@@ -151,11 +151,9 @@ export default function TaskSidebar({
     setShowFilters(false);
   };
 
-  const handleSearchChange = (value: string) => {
-    if (loading) return;
-
-    onSearchChange?.(value);
-  };
+const handleSearchChange = (value: string) => {
+  onSearchChange?.(value);
+};
 
   /* =========================================================
      RENDER
@@ -337,30 +335,28 @@ export default function TaskSidebar({
               "
             />
 
-            <input
-              type="text"
-              value={search}
-              onChange={(event) =>
-                handleSearchChange(event.target.value)
-              }
-              disabled={loading}
-              placeholder="Search conversations..."
-              aria-label="Search task conversations"
-              className="
-                h-full
-                min-w-0
-                flex-1
-                bg-transparent
-                px-2
-                text-[11px]
-                font-medium
-                text-slate-700
-                outline-none
-                placeholder:text-slate-400
-                disabled:cursor-not-allowed
-                sm:px-2.5
-              "
-            />
+<input
+  type="text"
+  value={search}
+  onChange={(event) =>
+    handleSearchChange(event.target.value)
+  }
+  placeholder="Search conversations..."
+  aria-label="Search task conversations"
+  className="
+    h-full
+    min-w-0
+    flex-1
+    bg-transparent
+    px-2
+    text-[11px]
+    font-medium
+    text-slate-700
+    outline-none
+    placeholder:text-slate-400
+    sm:px-2.5
+  "
+/>
 
             {search.trim() && (
               <button

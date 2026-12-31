@@ -209,40 +209,6 @@ module.exports = (sequelize, DataTypes) => {
 
       updatedAt: "updatedAt",
 
-      indexes: [
-        {
-          name: "idx_client_social_accounts_uuid",
-          fields: ["uuid"],
-        },
-        {
-          name: "idx_client_social_accounts_client_id",
-          fields: ["client_id"],
-        },
-        {
-          name: "idx_client_social_accounts_platform",
-          fields: ["platform"],
-        },
-        {
-          name: "idx_client_social_accounts_status",
-          fields: ["status"],
-        },
-        {
-          name: "idx_client_social_accounts_platform_user_id",
-          fields: ["platform_user_id"],
-        },
-        {
-          name: "idx_client_social_accounts_client_platform",
-          fields: ["client_id", "platform"],
-        },
-        {
-          name: "idx_client_social_accounts_created_by",
-          fields: ["created_by"],
-        },
-        {
-          name: "idx_client_social_accounts_updated_by",
-          fields: ["updated_by"],
-        },
-      ],
     }
   );
 

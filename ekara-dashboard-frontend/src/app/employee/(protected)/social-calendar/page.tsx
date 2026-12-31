@@ -14,11 +14,18 @@ import { motion } from "framer-motion";
 import {
   CalendarDays,
   RefreshCw,
+  Clapperboard,
+  Clock3,
 } from "lucide-react";
 
 import ProtectedRoute from "@/src/components/admin/auth/ProtectedRoute";
 import EmployeeNavbar from "@/src/components/employee/EmployeeNavbar";
+import useShootSchedule from "@/src/hooks/employee/useShootSchedule";
 
+import type {
+  EmployeeShootSchedule,
+  EmployeeShootScheduleStatus,
+} from "@/src/types/employee/shootSchedule.types";
 import SocialCalendarToolbar from "@/src/components/employee/social-calendar/SocialCalendarToolbar";
 import SocialCalendarFilters from "@/src/components/employee/social-calendar/SocialCalendarFilters";
 import SocialCalendarCalendar from "@/src/components/employee/social-calendar/SocialCalendarCalendar";
@@ -123,6 +130,19 @@ export default function EmployeeSocialCalendarPage() {
   const [editingLive, setEditingLive] =
     useState<EmployeeSocialCalendarLive | null>(null);
 
+    const [shoots, setShoots] = useState<
+  EmployeeShootSchedule[]
+>([]);
+
+const [selectedShoot, setSelectedShoot] =
+  useState<EmployeeShootSchedule | null>(null);
+
+const [isShootDetailsOpen, setIsShootDetailsOpen] =
+  useState(false);
+
+  const [shootStatus, setShootStatus] =
+  useState<EmployeeShootScheduleStatus | "">("");
+
   const {
     getSocialCalendarLiveDashboard,
     getSocialCalendarLive,
@@ -140,6 +160,17 @@ export default function EmployeeSocialCalendarPage() {
     error,
     clearError,
   } = useSocialCalendarLive();
+
+  const {
+  getShootScheduleDashboard,
+  getShootSchedule,
+
+  isLoading: isShootLoading,
+  isDetailsLoading: isShootDetailsLoading,
+
+  error: shootError,
+  clearError: clearShootError,
+} = useShootSchedule();
 
   const monthRange = useMemo(() => {
     return {
@@ -173,9 +204,37 @@ export default function EmployeeSocialCalendarPage() {
     ]
   );
 
+  
   useEffect(() => {
     void loadCalendarData();
   }, [loadCalendarData]);
+
+  /* =========================================================
+   LOAD MONTHLY SHOOT SCHEDULES
+========================================================= */
+
+const loadShootSchedules = useCallback(async () => {
+  const data = await getShootScheduleDashboard({
+    startDate: monthRange.startDate,
+    endDate: monthRange.endDate,
+    page: 1,
+    limit: 100,
+  });
+
+  if (data) {
+    setShoots(data.rows);
+  } else {
+    setShoots([]);
+  }
+}, [
+  getShootScheduleDashboard,
+  monthRange.startDate,
+  monthRange.endDate,
+]);
+
+useEffect(() => {
+  void loadShootSchedules();
+}, [loadShootSchedules]);
 
   const handlePreviousMonth = useCallback(() => {
     clearError();
@@ -206,9 +265,18 @@ export default function EmployeeSocialCalendarPage() {
     setCurrentDate(new Date());
   }, [clearError]);
 
-  const handleRefresh = useCallback(() => {
-    void loadCalendarData();
-  }, [loadCalendarData]);
+const handleRefresh = useCallback(() => {
+  clearError();
+  clearShootError();
+
+  void loadCalendarData();
+  void loadShootSchedules();
+}, [
+  clearError,
+  clearShootError,
+  loadCalendarData,
+  loadShootSchedules,
+]);
 
   const handlePlatformChange = useCallback(
     (value: SocialCalendarLivePlatform | "") => {
@@ -226,15 +294,38 @@ export default function EmployeeSocialCalendarPage() {
     [clearError]
   );
 
-  const handleResetFilters = useCallback(() => {
-    clearError();
+  const handleShootStatusChange = useCallback(
+  (value: EmployeeShootScheduleStatus | "") => {
+    clearShootError();
+    setShootStatus(value);
+  },
+  [clearShootError]
+);
 
-    setPlatform("");
-    setStatus("");
-  }, [clearError]);
+const handleResetFilters = useCallback(() => {
+  clearError();
+  clearShootError();
 
-  const hasActiveFilters =
-    Boolean(platform) || Boolean(status);
+  setPlatform("");
+  setStatus("");
+  setShootStatus("");
+}, [clearError, clearShootError]);
+
+  
+const hasActiveFilters =
+  Boolean(platform) ||
+  Boolean(status) ||
+  Boolean(shootStatus);
+
+  const filteredShoots = useMemo(() => {
+  if (!shootStatus) {
+    return shoots;
+  }
+
+  return shoots.filter(
+    (shoot) => shoot.status === shootStatus
+  );
+}, [shoots, shootStatus]);
 
   const handleViewLive = useCallback(
     async (live: EmployeeSocialCalendarLive) => {
@@ -251,6 +342,37 @@ export default function EmployeeSocialCalendarPage() {
     },
     [getSocialCalendarLive]
   );
+
+  /* =========================================================
+   SHOOT SCHEDULE DETAILS
+========================================================= */
+
+const handleViewShoot = useCallback(
+  async (shoot: EmployeeShootSchedule) => {
+    clearShootError();
+
+    setSelectedShoot(shoot);
+    setIsShootDetailsOpen(true);
+
+    const details = await getShootSchedule(
+      shoot.uuid
+    );
+
+    if (details) {
+      setSelectedShoot(details);
+    }
+  },
+  [
+    getShootSchedule,
+    clearShootError,
+  ]
+);
+
+const handleCloseShootDetails = useCallback(() => {
+  setIsShootDetailsOpen(false);
+  setSelectedShoot(null);
+  clearShootError();
+}, [clearShootError]);
 
   const handleCloseDetails = useCallback(() => {
     setIsDetailsOpen(false);
@@ -420,8 +542,8 @@ export default function EmployeeSocialCalendarPage() {
                   </h1>
 
                   <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
-                    View your assigned social media schedule
-                    and manage live post activities.
+                    View your assigned shoot schedules, social media
+                    calendar and manage live activities.
                   </p>
                 </div>
 
@@ -432,15 +554,21 @@ export default function EmployeeSocialCalendarPage() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                disabled={isLoading}
+                disabled={isLoading || isShootLoading}
                 className="inline-flex h-10 shrink-0 items-center justify-center gap-2 self-start rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#2E3192]/15 disabled:cursor-not-allowed disabled:opacity-60 sm:self-center"
               >
                 <RefreshCw
                   size={15}
-                  className={isLoading ? "animate-spin" : ""}
+                  className={
+  isLoading || isShootLoading
+    ? "animate-spin"
+    : ""
+}
                 />
 
-                {isLoading ? "Refreshing..." : "Refresh"}
+                {isLoading || isShootLoading
+  ? "Refreshing..."
+  : "Refresh"}
               </button>
 
             </div>
@@ -482,11 +610,33 @@ export default function EmployeeSocialCalendarPage() {
                 </div>
               )}
 
+              {shootError && !isShootLoading && (
+  <div className="flex items-start justify-between gap-4 rounded-xl border border-red-100 bg-red-50 px-4 py-3 shadow-sm">
+    <div>
+      <p className="text-xs font-semibold text-red-700">
+        Shoot Schedule Error
+      </p>
+
+      <p className="mt-0.5 text-[11px] text-red-600">
+        {shootError}
+      </p>
+    </div>
+
+    <button
+      type="button"
+      onClick={() => void loadShootSchedules()}
+      className="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-[10px] font-semibold text-red-600"
+    >
+      Try Again
+    </button>
+  </div>
+)}
+
               {/* ========================= TOOLBAR ========================= */}
 
               <SocialCalendarToolbar
                 currentDate={currentDate}
-                isLoading={isLoading}
+                isLoading={isLoading || isShootLoading}
                 onPreviousMonth={handlePreviousMonth}
                 onNextMonth={handleNextMonth}
                 onToday={handleToday}
@@ -502,21 +652,25 @@ export default function EmployeeSocialCalendarPage() {
 
   <aside className="order-1 w-full min-w-0">
     <SocialCalendarFilters
-      currentDate={currentDate}
-      onDateChange={setCurrentDate}
-      platform={platform}
-      status={status}
-      onPlatformChange={handlePlatformChange}
-      onStatusChange={handleStatusChange}
-      onReset={handleResetFilters}
-    />
+  currentDate={currentDate}
+  onDateChange={setCurrentDate}
+  platform={platform}
+  status={status}
+  shootStatus={shootStatus}
+  onPlatformChange={handlePlatformChange}
+  onStatusChange={handleStatusChange}
+  onShootStatusChange={handleShootStatusChange}
+  onReset={handleResetFilters}
+/>
   </aside>
 
   {/* ========================= RIGHT SIDE - CALENDAR ========================= */}
 
   <div className="order-2 min-w-0">
 
-    {isLoading && lives.length === 0 ? (
+    {(isLoading || isShootLoading) &&
+lives.length === 0 &&
+shoots.length === 0 ? (
       <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm sm:p-8">
         <div className="animate-pulse space-y-4">
 
@@ -541,9 +695,11 @@ export default function EmployeeSocialCalendarPage() {
         currentDate={currentDate}
         posts={[]}
         lives={lives}
+        shoots={filteredShoots}
         onViewLive={handleViewLive}
         onEditLive={handleOpenEditLive}
-        onAddLive={(liveDate) => {
+        onViewShoot={handleViewShoot}
+        onAddLive={() => {
           clearError();
           setEditingLive(null);
           setIsLiveFormOpen(true);
@@ -552,8 +708,8 @@ export default function EmployeeSocialCalendarPage() {
     )}
 
     {!isLoading &&
-      lives.length === 0 &&
-      hasActiveFilters && (
+  !isShootLoading &&
+  hasActiveFilters && (
         <div className="mt-4 flex justify-end">
           <button
             type="button"
@@ -571,6 +727,208 @@ export default function EmployeeSocialCalendarPage() {
             </div>
           </motion.section>
         </main>
+
+{/* =====================================================
+    SHOOT SCHEDULE DETAILS MODAL
+===================================================== */}
+
+{isShootDetailsOpen && selectedShoot && (
+  <div
+    className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 px-4 py-6 backdrop-blur-[2px]"
+    onMouseDown={(event) => {
+      if (event.target === event.currentTarget) {
+        handleCloseShootDetails();
+      }
+    }}
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="shoot-details-title"
+      className="max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl"
+    >
+      {/* HEADER */}
+
+      <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+            <Clapperboard size={19} />
+          </div>
+
+          <div>
+            <h2
+              id="shoot-details-title"
+              className="text-sm font-semibold text-slate-900 sm:text-base"
+            >
+              Shoot Schedule Details
+            </h2>
+
+            <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+              View your assigned shoot schedule
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleCloseShootDetails}
+          aria-label="Close shoot details"
+          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-colors hover:bg-slate-50 hover:text-slate-700"
+        >
+          <span className="text-lg leading-none">
+            ×
+          </span>
+        </button>
+      </div>
+
+      {/* CONTENT */}
+
+      <div className="task-scroll max-h-[calc(90vh-73px)] overflow-y-auto px-5 py-5">
+        {isShootDetailsLoading ? (
+          <div className="animate-pulse space-y-4">
+            <div className="h-5 w-32 rounded bg-slate-100" />
+            <div className="h-4 w-full rounded bg-slate-100" />
+            <div className="h-4 w-2/3 rounded bg-slate-100" />
+          </div>
+        ) : (
+          <div className="space-y-5">
+
+            {/* CLIENT */}
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                Client
+              </p>
+
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                {[
+                  selectedShoot.client?.first_name,
+                  selectedShoot.client?.last_name,
+                ]
+                  .filter(Boolean)
+                  .join(" ") || "Client"}
+              </p>
+            </div>
+
+            {/* STATUS */}
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                Shoot Status
+              </p>
+
+              <span className="mt-1 inline-flex rounded-lg border border-indigo-100 bg-indigo-50 px-3 py-1.5 text-xs font-semibold capitalize text-[#2E3192]">
+                {selectedShoot.status}
+              </span>
+            </div>
+
+            {/* SHOOT DATES */}
+
+            <div className="grid grid-cols-2 gap-3">
+
+              <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Start Date
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-slate-700">
+                  {selectedShoot.start_date
+                    ? new Date(
+                        `${selectedShoot.start_date.slice(0, 10)}T00:00:00`
+                      ).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "—"}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  End Date
+                </p>
+
+                <p className="mt-1 text-sm font-medium text-slate-700">
+                  {selectedShoot.end_date
+                    ? new Date(
+                        `${selectedShoot.end_date.slice(0, 10)}T00:00:00`
+                      ).toLocaleDateString("en-IN", {
+                        day: "2-digit",
+                        month: "short",
+                        year: "numeric",
+                      })
+                    : "—"}
+                </p>
+              </div>
+
+            </div>
+
+            {/* SHOOT TIME */}
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                Shoot Time
+              </p>
+
+              <div className="mt-1 flex items-center gap-2 text-sm text-slate-700">
+                <Clock3
+                  size={15}
+                  className="text-[#2E3192]"
+                />
+
+                <span>
+                  {selectedShoot.start_time?.slice(0, 5) || "—"}
+                  {" - "}
+                  {selectedShoot.end_time?.slice(0, 5) || "—"}
+                </span>
+              </div>
+            </div>
+
+            {/* NOTES */}
+
+            <div>
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                Shoot Notes
+              </p>
+
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                {selectedShoot.notes || "No notes available."}
+              </p>
+            </div>
+
+            {/* CANCELLATION REASON */}
+
+            {selectedShoot.cancellation_reason && (
+              <div>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-red-400">
+                  Cancellation Reason
+                </p>
+
+                <p className="mt-1 text-sm text-red-600">
+                  {selectedShoot.cancellation_reason}
+                </p>
+              </div>
+            )}
+
+            {/* CLOSE */}
+
+            <div className="flex justify-end border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={handleCloseShootDetails}
+                className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
+              >
+                Close
+              </button>
+            </div>
+
+          </div>
+        )}
+      </div>
+    </div>
+  </div>
+)}
 
         {/* =====================================================
             LIVE DETAILS MODAL
@@ -759,7 +1117,7 @@ export default function EmployeeSocialCalendarPage() {
               }
             }}
           >
-            <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
+            <div className="task-scroll max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
 
               {/* MODAL HEADER */}
 

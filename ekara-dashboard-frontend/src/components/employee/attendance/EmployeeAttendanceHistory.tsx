@@ -377,7 +377,7 @@ const handleStatusFilter = (value: string) => {
       aria-label="Attendance status"
       className="absolute left-0 top-[calc(100%+10px)] z-50 w-full overflow-hidden rounded-[22px] border border-slate-200 bg-white p-2 shadow-[0_15px_45px_rgba(15,23,42,0.16)] animate-in fade-in slide-in-from-top-2 duration-200"
     >
-      <div className="max-h-[320px] overflow-y-auto overscroll-contain">
+      <div className="task-scroll max-h-[320px] overflow-y-auto overscroll-contain">
         {statusOptions.map((option) => {
           const isSelected = statusFilter === option.value;
 

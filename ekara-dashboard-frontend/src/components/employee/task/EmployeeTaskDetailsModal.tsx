@@ -281,7 +281,7 @@ export default function EmployeeTaskDetailsModal({
             CONTENT
         ===================================================== */}
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
+       <div className="task-scroll min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6 sm:py-5">
 
           <div className="space-y-5">
 

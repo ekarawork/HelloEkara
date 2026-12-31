@@ -229,6 +229,7 @@ const getEmployeeTasks = async ({
                     "uuid",
                     "name",
                     "email",
+                    "profile_photo",
                     "status",
                 ],
                 required: false,
@@ -335,7 +336,7 @@ const getEmployeeTaskDetails = async (
                     },
                 ],
             },
-            {
+           {
                 model: client,
                 as: "client",
                 attributes: [
@@ -343,6 +344,7 @@ const getEmployeeTaskDetails = async (
                     "uuid",
                     "name",
                     "email",
+                    "profile_photo",
                     "status",
                 ],
                 required: false,

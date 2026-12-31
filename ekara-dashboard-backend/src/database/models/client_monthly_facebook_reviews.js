@@ -74,7 +74,8 @@ module.exports = (sequelize, DataTypes) => {
             // How client heard about us
             heard_about_us: {
                 type: DataTypes.STRING(100),
-                allowNull: false,
+                allowNull: true,
+                defaultValue: null,
             },
 
             // Selected feedback emoji

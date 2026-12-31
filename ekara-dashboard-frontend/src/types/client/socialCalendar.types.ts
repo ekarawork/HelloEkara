@@ -83,6 +83,18 @@ export interface ClientSocialCalendarSocialAccount {
 }
 
 // =========================================================
+// Client Profile
+// =========================================================
+
+export interface ClientSocialCalendarClient {
+  id: number;
+  uuid: string;
+  name: string;
+  email: string;
+  profile_photo: string | null;
+}
+
+// =========================================================
 // Social Calendar Post
 // =========================================================
 
@@ -100,6 +112,9 @@ export interface ClientSocialCalendarPost {
   published_at: string | null;
   createdAt: string;
   updatedAt: string;
+
+  // Associated client
+  client: ClientSocialCalendarClient | null;
 
   // Associated media
   media: ClientSocialCalendarPostMedia[];

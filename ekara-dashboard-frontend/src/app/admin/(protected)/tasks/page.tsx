@@ -4424,7 +4424,7 @@ const handleViewTask = useCallback(
     lg:border-l
   `}
 >
-     <TaskSidebar
+<TaskSidebar
   tasks={sidebarTasks}
   selectedTaskId={selectedTaskId ?? undefined}
   onTaskSelect={handleSelectTask}
@@ -4435,6 +4435,11 @@ const handleViewTask = useCallback(
   currentPage={currentPage}
   totalPages={totalPages}
   onPageChange={setCurrentPage}
+  search={search}
+  onSearchChange={(value) => {
+    setSearch(value);
+    setCurrentPage(1);
+  }}
   activeFilter={filters.status}
   onFilterChange={(filter) => {
     setFilters((currentFilters) => ({
@@ -4644,23 +4649,24 @@ const handleViewTask = useCallback(
   {!selectedTask ? (
     <TaskEmptyState type="no-selection" />
   ) : (
-    <TaskDetails
-      task={selectedTask}
-      onEdit={() => {
-        setIsTaskDetailsPanelOpen(false);
-        setEditModalOpen(true);
-      }}
-      onDelete={async () => {
-        await handleDeleteTask();
-        setIsTaskDetailsPanelOpen(false);
-      }}
-      isDeleting={isDeletingTask}
-      availableEmployees={employeeOptions}
-      onAssignEmployee={handleAssignEmployee}
-      isAssigningEmployee={isAssigningEmployee}
-      onReviewOverdueReason={handleReviewOverdueReason}
-      reviewingAssignmentId={reviewingAssignmentId}
-    />
+<TaskDetails
+  task={selectedTask}
+  onClose={() => setIsTaskDetailsPanelOpen(false)}
+  onEdit={() => {
+    setIsTaskDetailsPanelOpen(false);
+    setEditModalOpen(true);
+  }}
+  onDelete={async () => {
+    await handleDeleteTask();
+    setIsTaskDetailsPanelOpen(false);
+  }}
+  isDeleting={isDeletingTask}
+  availableEmployees={employeeOptions}
+  onAssignEmployee={handleAssignEmployee}
+  isAssigningEmployee={isAssigningEmployee}
+  onReviewOverdueReason={handleReviewOverdueReason}
+  reviewingAssignmentId={reviewingAssignmentId}
+/>
   )}
 </TaskModal>
 

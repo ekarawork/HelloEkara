@@ -58,29 +58,6 @@ const submitMonthlyFacebookReviewSchema = Joi.object({
         }),
 
     /* =====================================================
-       HEARD ABOUT US
-    ===================================================== */
-
-    heard_about_us: Joi.string()
-        .valid(
-            "Social media",
-            "Streaming service ad",
-            "Google search",
-            "Friends"
-        )
-        .required()
-        .messages({
-            "string.empty":
-                "Please select how you heard about us.",
-
-            "any.only":
-                "Please select a valid option for how you heard about us.",
-
-            "any.required":
-                "How you heard about us is required.",
-        }),
-
-    /* =====================================================
        EMOJI
     ===================================================== */
 

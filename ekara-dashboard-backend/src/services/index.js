@@ -23,6 +23,7 @@ const adminEmployeePerformanceService = require("./admin/employeePerformance.ser
 const adminSocialCalendarLiveService = require("./admin/socialCalendarLive.service");
 const adminAttendanceService = require("./admin/attendance.service");
 const monthlyFacebookReviewService = require("./admin/MonthlyFacebookReview.service");
+const adminShootScheduleService = require("./admin/adminShootSchedule.service");
 
 // client service
 const clientmetaadsPerformanceService = require("./client/metaadsPerformance.service");
@@ -34,6 +35,7 @@ const clientDashboardService = require("./client/dashboard.service");
 const clientSettingsService = require("./client/settings.service");
 const clientNotificationService = require("./client/notification.service");
 const clientMonthlyFacebookReviewService = require("./client/clientMonthlyFacebookReview.service");
+const clientShootScheduleService = require("./client/shootSchedule.service");
 
 // employee service
 const employeeSettingsService = require("./employee/settings.service");
@@ -47,10 +49,12 @@ const employeeSocialCalendarLiveService = require("./employee/socialCalendarLive
 const employeeNotificationService = require("./employee/notification.service");
 const employeeLeaveService = require("./employee/employeeLeave.service");
 const employeeAttendanceService = require("./employee/attendance.service");
+const employeeShootScheduleService = require("./employee/shootSchedule.service");
 
 // data entry service
 const dataEntrySettingsService = require("./dataEntry/settings.service");
 const dataEntryDashboardService = require("./dataEntry/dashboard.service");
+const sharedNoteService = require("./common/sharedNoteService");
 
 module.exports = {
 
@@ -79,6 +83,7 @@ module.exports = {
     adminSocialCalendarLiveService:require("./admin/socialCalendarLive.service"),
     adminAttendanceService:require("./admin/attendance.service"),
     monthlyFacebookReviewService:require("./admin/MonthlyFacebookReview.service"),
+    adminShootScheduleService:require("./admin/adminShootSchedule.service"),
 
     // client service
     clientmetaadsPerformanceService:require('./client/metaadsPerformance.service'),
@@ -90,6 +95,7 @@ module.exports = {
     clientSettingsService:require('./client/settings.service'),
     clientNotificationService:require('./client/notification.service'),
     clientMonthlyFacebookReviewService:require('./client/clientMonthlyFacebookReview.service'),
+    clientShootScheduleService:require("./client/shootSchedule.service"),
 
     // employee service
     employeeSettingsService:require('./employee/settings.service'),
@@ -103,8 +109,10 @@ module.exports = {
     employeeNotificationService:require("./employee/notification.service"),
     employeeLeaveService:require("./employee/employeeLeave.service"),
     employeeAttendanceService:require("./employee/attendance.service"),
+    employeeShootScheduleService:require("./employee/shootSchedule.service"),
 
     // data entry service
     dataEntrySettingsService:require("./dataEntry/settings.service"),
     dataEntryDashboardService:require("./dataEntry/dashboard.service"),
+    sharedNoteService:require("./common/sharedNoteService"),
 };

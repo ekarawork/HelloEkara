@@ -766,13 +766,15 @@ const handleConfirmDelete = useCallback(async () => {
 
                 {/* PAGINATION */}
 
-                <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-[0_3px_14px_rgba(15,23,42,0.025)] sm:px-4">
-                  <DataEntryDailyPagination
-                    currentPage={currentPage}
-                    totalPages={totalPages}
-                    onPageChange={setCurrentPage}
-                  />
-                </div>
+                {totalPages > 1 && (
+                  <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white px-3 py-2 shadow-[0_3px_14px_rgba(15,23,42,0.025)] sm:px-4">
+                    <DataEntryDailyPagination
+                      currentPage={currentPage}
+                      totalPages={totalPages}
+                      onPageChange={setCurrentPage}
+                    />
+                  </div>
+                )}
               </>
             )}
           </div>

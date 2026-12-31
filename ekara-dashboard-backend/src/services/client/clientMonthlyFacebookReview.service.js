@@ -23,13 +23,6 @@ const MAX_URL_LENGTH = 1000;
 const MIN_RATING = 1;
 const MAX_RATING = 10;
 
-const ALLOWED_HEARD_ABOUT_US = [
-    "Social media",
-    "Streaming service ad",
-    "Google search",
-    "Friends",
-];
-
 const ALLOWED_EMOJIS = [
     "angry",
     "sad",
@@ -200,23 +193,15 @@ const validateOptionalUrl = (
     return trimmedValue;
 };
 
-/* =========================================================
-   VALIDATE REVIEW DATA
-========================================================= */
-
 const validateReviewData = ({
     rating,
     reviewText,
-    heardAboutUs,
     emoji,
     facebookReviewUrl,
     screenshotUrl,
 }) => {
 
-    /* =====================================================
-       VALIDATE RATING
-    ===================================================== */
-
+    // Validate rating
     if (
         !Number.isInteger(rating) ||
         rating < MIN_RATING ||
@@ -228,10 +213,7 @@ const validateReviewData = ({
         );
     }
 
-    /* =====================================================
-       VALIDATE REVIEW TEXT
-    ===================================================== */
-
+    // Validate review text
     if (
         typeof reviewText !== "string" ||
         reviewText.trim().length < MIN_REVIEW_LENGTH
@@ -242,33 +224,14 @@ const validateReviewData = ({
         );
     }
 
-    if (
-        reviewText.trim().length > MAX_REVIEW_LENGTH
-    ) {
+    if (reviewText.trim().length > MAX_REVIEW_LENGTH) {
         throw new ApiError(
             400,
             `Review text cannot exceed ${MAX_REVIEW_LENGTH} characters.`
         );
     }
 
-    /* =====================================================
-       VALIDATE HEARD ABOUT US
-    ===================================================== */
-
-    if (
-        typeof heardAboutUs !== "string" ||
-        !ALLOWED_HEARD_ABOUT_US.includes(heardAboutUs)
-    ) {
-        throw new ApiError(
-            400,
-            "Please select a valid option for how you heard about us."
-        );
-    }
-
-    /* =====================================================
-       VALIDATE EMOJI
-    ===================================================== */
-
+    // Validate emoji
     if (
         typeof emoji !== "string" ||
         !ALLOWED_EMOJIS.includes(emoji)
@@ -279,16 +242,10 @@ const validateReviewData = ({
         );
     }
 
-    /* =====================================================
-       RETURN VALIDATED DATA
-    ===================================================== */
-
     return {
         rating,
 
         reviewText: reviewText.trim(),
-
-        heardAboutUs,
 
         emoji,
 
@@ -375,25 +332,16 @@ const getMonthlyFacebookReviewStatus = async ({
     };
 };
 
-/* =========================================================
-   SUBMIT MONTHLY FACEBOOK REVIEW
-========================================================= */
-
 const submitMonthlyFacebookReview = async ({
     userId,
     role,
     clientId,
     rating,
     reviewText,
-    heardAboutUs,
     emoji,
     facebookReviewUrl,
     screenshotUrl,
 }) => {
-
-    /* =====================================================
-       VALIDATE CLIENT
-    ===================================================== */
 
     validateClient({
         userId,
@@ -401,30 +349,15 @@ const submitMonthlyFacebookReview = async ({
         clientId,
     });
 
-    /* =====================================================
-       VALIDATE REVIEW INPUT
-    ===================================================== */
-
     const validatedData = validateReviewData({
         rating,
         reviewText,
-        heardAboutUs,
         emoji,
         facebookReviewUrl,
         screenshotUrl,
     });
 
-    /* =====================================================
-       GET CURRENT REVIEW MONTH
-
-       Client cannot submit for another month.
-    ===================================================== */
-
     const period = getCurrentReviewPeriod();
-
-    /* =====================================================
-       CHECK EXISTING REVIEW
-    ===================================================== */
 
     const existingReview =
         await clientFacebookReviewRepository.getMonthlyFacebookReview(
@@ -444,10 +377,6 @@ const submitMonthlyFacebookReview = async ({
         };
     }
 
-    /* =====================================================
-       CREATE REVIEW
-    ===================================================== */
-
     try {
         const review =
             await clientFacebookReviewRepository.createMonthlyFacebookReview({
@@ -458,8 +387,6 @@ const submitMonthlyFacebookReview = async ({
                 rating: validatedData.rating,
 
                 reviewText: validatedData.reviewText,
-
-                heardAboutUs: validatedData.heardAboutUs,
 
                 emoji: validatedData.emoji,
 
@@ -481,13 +408,6 @@ const submitMonthlyFacebookReview = async ({
         };
 
     } catch (error) {
-
-        /* =================================================
-           HANDLE CONCURRENT SUBMISSIONS
-
-           Unique constraint:
-           client_id + review_month
-        ================================================= */
 
         if (
             error.name === "SequelizeUniqueConstraintError"

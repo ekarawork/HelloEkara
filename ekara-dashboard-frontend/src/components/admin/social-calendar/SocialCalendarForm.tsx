@@ -39,7 +39,8 @@ import type {
   SocialCalendarContentType,
   SocialCalendarPlatform,
 } from "@/src/types/admin/socialCalendar.types";
-
+import SocialCalendarImageCropModal from
+  "@/src/components/admin/social-calendar/SocialCalendarImageCropModal";
 /* =========================================================
    FONT
 ========================================================= */
@@ -144,6 +145,18 @@ export default function SocialCalendarForm({
   const [thumbnail, setThumbnail] = useState<File | null>(null);
   const [video, setVideo] = useState<File | null>(null);
   const [images, setImages] = useState<File[]>([]);
+
+  const [isCropModalOpen, setIsCropModalOpen] = useState(false);
+
+const [pendingCropFile, setPendingCropFile] =
+  useState<File | null>(null);
+
+const [cropTarget, setCropTarget] = useState<
+  "thumbnail" | "images" | null
+>(null);
+
+const [pendingImageQueue, setPendingImageQueue] =
+  useState<File[]>([]);
 
   const [note, setNote] = useState<string>("");
 
@@ -326,6 +339,53 @@ export default function SocialCalendarForm({
   };
 
   /* =====================================================
+   IMAGE CROP HANDLING
+===================================================== */
+
+const openCropModal = (
+  files: File[],
+  target: "thumbnail" | "images"
+) => {
+  if (!files.length) return;
+
+  setCropTarget(target);
+  setPendingImageQueue(files.slice(1));
+  setPendingCropFile(files[0]);
+  setIsCropModalOpen(true);
+};
+
+const handleApplyCroppedImage = (croppedFile: File) => {
+  if (cropTarget === "thumbnail") {
+    setThumbnail(croppedFile);
+    clearError("thumbnail");
+  }
+
+  if (cropTarget === "images") {
+    setImages((previous) => [...previous, croppedFile]);
+    clearError("images");
+    clearError("media");
+  }
+
+  if (pendingImageQueue.length > 0) {
+    setPendingCropFile(pendingImageQueue[0]);
+    setPendingImageQueue((previous) => previous.slice(1));
+    return;
+  }
+
+  setPendingCropFile(null);
+  setPendingImageQueue([]);
+  setCropTarget(null);
+  setIsCropModalOpen(false);
+};
+
+const handleCancelCrop = () => {
+  setPendingCropFile(null);
+  setPendingImageQueue([]);
+  setCropTarget(null);
+  setIsCropModalOpen(false);
+};
+
+  /* =====================================================
      ERROR CLEAR
   ===================================================== */
 
@@ -481,9 +541,10 @@ export default function SocialCalendarForm({
                   error={errors.thumbnail}
                   disabled={isLoading}
                   onChange={(files) => {
-                    setThumbnail(files[0] || null);
-                    clearError("thumbnail");
-                  }}
+  if (!files.length) return;
+
+  openCropModal(files.slice(0, 1), "thumbnail");
+}}
                 />
               )}
 
@@ -504,10 +565,10 @@ export default function SocialCalendarForm({
                   error={errors.media || errors.images}
                   disabled={isLoading}
                   onChange={(files) => {
-                    setImages(files.slice(0, 1));
-                    clearError("media");
-                    clearError("images");
-                  }}
+  if (!files.length) return;
+
+  openCropModal(files.slice(0, 1), "images");
+}}
                 />
               )}
 
@@ -555,10 +616,11 @@ export default function SocialCalendarForm({
                   }
                   error={errors.images}
                   disabled={isLoading}
-                  onChange={(files) => {
-                    setImages(files);
-                    clearError("images");
-                  }}
+                 onChange={(files) => {
+  if (!files.length) return;
+
+  openCropModal(files, "images");
+}}
                 />
               )}
 
@@ -690,6 +752,16 @@ export default function SocialCalendarForm({
 
         </div>
       </div>
+
+      {/* IMAGE CROP MODAL */}
+
+<SocialCalendarImageCropModal
+  isOpen={isCropModalOpen}
+  file={pendingCropFile}
+  onApply={handleApplyCroppedImage}
+  onCancel={handleCancelCrop}
+/>
+
     </form>
   );
 }

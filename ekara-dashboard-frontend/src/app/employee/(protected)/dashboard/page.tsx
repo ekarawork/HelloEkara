@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -24,7 +25,10 @@ import EmployeeDashboardUpcomingTasks from "@/src/components/employee/dashboard/
 import EmployeeDashboardOverdueTasks from "@/src/components/employee/dashboard/EmployeeDashboardOverdueTasks";
 import EmployeeDashboardSkeleton from "@/src/components/employee/dashboard/EmployeeDashboardSkeleton";
 
+import TodaySharedNotes from "@/src/components/employee/dashboard/TodaySharedNotes";
+
 import useDashboard from "@/src/hooks/employee/useDashboard";
+import useSharedNote from "@/src/hooks/common/useSharedNote";
 
 import {
   EmployeeDashboardData,
@@ -102,14 +106,25 @@ const headerVariants: Variants = {
 ========================================================= */
 
 export default function EmployeeDashboardPage() {
+
   /* =======================================================
      DASHBOARD HOOK
   ======================================================= */
 
   const {
     getDashboard,
-    isLoading,
+    isLoading: isDashboardLoading,
   } = useDashboard();
+
+  /* =======================================================
+     SHARED NOTES HOOK
+  ======================================================= */
+
+  const {
+    notes: sharedNotes,
+    getAllSharedNotes,
+    isLoading: isNotesLoading,
+  } = useSharedNote();
 
   /* =======================================================
      WELCOME HOOK
@@ -154,6 +169,14 @@ export default function EmployeeDashboardPage() {
   }, [fetchDashboard]);
 
   /* =======================================================
+     FETCH SHARED NOTES
+  ======================================================= */
+
+  useEffect(() => {
+    void getAllSharedNotes({});
+  }, [getAllSharedNotes]);
+
+  /* =======================================================
      FETCH WELCOME DATA
   ======================================================= */
 
@@ -180,14 +203,21 @@ export default function EmployeeDashboardPage() {
   ======================================================= */
 
   const handleRefresh = useCallback(async () => {
-    await fetchDashboard();
-  }, [fetchDashboard]);
+    await Promise.all([
+      fetchDashboard(),
+      getAllSharedNotes({}),
+    ]);
+  }, [fetchDashboard, getAllSharedNotes]);
 
   /* =======================================================
      LOADING STATE
   ======================================================= */
 
-  const showInitialSkeleton = isLoading && !dashboardData;
+  const showInitialSkeleton =
+    isDashboardLoading && !dashboardData;
+
+  const isRefreshing =
+    isDashboardLoading || isNotesLoading;
 
   /* =======================================================
      TODAY DATE
@@ -213,6 +243,7 @@ export default function EmployeeDashboardPage() {
       <div
         className={`${poppins.className} min-h-screen bg-[#F8FAFF]`}
       >
+
         {/* =================================================
             NAVBAR
         ================================================= */}
@@ -251,6 +282,7 @@ export default function EmployeeDashboardPage() {
               {/* TITLE */}
 
               <div className="flex min-w-0 items-center gap-3">
+
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-100 bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192] shadow-sm">
                   <LayoutDashboard
                     size={21}
@@ -259,6 +291,7 @@ export default function EmployeeDashboardPage() {
                 </div>
 
                 <div className="min-w-0">
+
                   <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
                     Employee Dashboard
                   </h1>
@@ -266,7 +299,9 @@ export default function EmployeeDashboardPage() {
                   <p className="mt-1 text-xs leading-5 text-slate-500 sm:text-sm">
                     Track your assigned tasks, deadlines and progress.
                   </p>
+
                 </div>
+
               </div>
 
               {/* DATE + REFRESH */}
@@ -275,6 +310,7 @@ export default function EmployeeDashboardPage() {
 
                 {todayDate && (
                   <div className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 shadow-sm sm:text-sm">
+
                     <CalendarDays
                       size={15}
                       className="text-[#2E3192]"
@@ -282,6 +318,7 @@ export default function EmployeeDashboardPage() {
                     />
 
                     <span>{todayDate}</span>
+
                   </div>
                 )}
 
@@ -290,20 +327,26 @@ export default function EmployeeDashboardPage() {
                   onClick={() => {
                     void handleRefresh();
                   }}
-                  disabled={isLoading}
+                  disabled={isRefreshing}
                   className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
                 >
+
                   <RefreshCw
                     size={15}
                     strokeWidth={2}
-                    className={isLoading ? "animate-spin" : ""}
+                    className={
+                      isRefreshing ? "animate-spin" : ""
+                    }
                   />
 
                   <span>
-                    {isLoading ? "Refreshing..." : "Refresh"}
+                    {isRefreshing ? "Refreshing..." : "Refresh"}
                   </span>
+
                 </button>
+
               </div>
+
             </div>
           </motion.header>
 
@@ -314,8 +357,11 @@ export default function EmployeeDashboardPage() {
           <main className="w-full min-w-0 px-4 pb-8 pt-5 sm:px-5 sm:pt-6 lg:px-6 lg:pt-7">
 
             {showInitialSkeleton ? (
+
               <EmployeeDashboardSkeleton />
+
             ) : (
+
               <motion.div
                 variants={containerVariants}
                 initial="hidden"
@@ -324,14 +370,30 @@ export default function EmployeeDashboardPage() {
               >
 
                 {/* ===========================================
+                    TODAY'S SHARED NOTES
+                =========================================== */}
+
+                <motion.div
+                  variants={itemVariants}
+                  className="w-full min-w-0"
+                >
+                  <TodaySharedNotes
+                    notes={sharedNotes}
+                    isLoading={isNotesLoading}
+                  />
+                </motion.div>
+
+                {/* ===========================================
                     STATS
                 =========================================== */}
 
                 <motion.div variants={itemVariants}>
+
                   <EmployeeDashboardStats
                     summary={dashboardData?.summary || null}
-                    isLoading={isLoading}
+                    isLoading={isDashboardLoading}
                   />
+
                 </motion.div>
 
                 {/* ===========================================
@@ -342,6 +404,7 @@ export default function EmployeeDashboardPage() {
                   variants={itemVariants}
                   className="grid w-full grid-cols-1 items-stretch gap-5 xl:grid-cols-2 xl:gap-6"
                 >
+
                   <motion.div
                     whileHover={{ y: -2 }}
                     transition={{
@@ -352,7 +415,7 @@ export default function EmployeeDashboardPage() {
                   >
                     <EmployeeDashboardRecentTasks
                       tasks={dashboardData?.recentTasks || []}
-                      isLoading={isLoading}
+                      isLoading={isDashboardLoading}
                     />
                   </motion.div>
 
@@ -366,9 +429,10 @@ export default function EmployeeDashboardPage() {
                   >
                     <EmployeeDashboardUpcomingTasks
                       tasks={dashboardData?.upcomingDeadlines || []}
-                      isLoading={isLoading}
+                      isLoading={isDashboardLoading}
                     />
                   </motion.div>
+
                 </motion.section>
 
                 {/* ===========================================
@@ -376,16 +440,22 @@ export default function EmployeeDashboardPage() {
                 =========================================== */}
 
                 <motion.div variants={itemVariants}>
+
                   <EmployeeDashboardOverdueTasks
                     tasks={dashboardData?.overdueTasks || []}
-                    isLoading={isLoading}
+                    isLoading={isDashboardLoading}
                   />
+
                 </motion.div>
 
               </motion.div>
+
             )}
+
           </main>
+
         </div>
+
       </div>
     </ProtectedRoute>
   );

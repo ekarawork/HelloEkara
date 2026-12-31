@@ -36,7 +36,6 @@ const createMonthlyFacebookReview = async ({
     reviewMonth,
     rating,
     reviewText,
-    heardAboutUs,
     emoji,
     facebookReviewUrl,
     screenshotUrl,
@@ -50,9 +49,8 @@ const createMonthlyFacebookReview = async ({
 
         review_text: reviewText,
 
-        heard_about_us: heardAboutUs,
+        heard_about_us: null,
 
-        // Map frontend emoji to database selected_emoji column
         selected_emoji: emoji,
 
         facebook_review_url: facebookReviewUrl || null,

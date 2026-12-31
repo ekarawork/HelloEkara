@@ -7,6 +7,7 @@ import {
   Radio,
   CalendarDays,
   Sparkles,
+  Clapperboard,
 } from "lucide-react";
 
 /* =========================================================
@@ -20,12 +21,12 @@ interface SocialCalendarToolbarProps {
   onToday: () => void;
   onCreatePost: () => void;
   onCreateLive: () => void;
+  onCreateShootSchedule: () => void;
 }
 
 /* =========================================================
    COMPONENT
 ========================================================= */
-
 const SocialCalendarToolbar = ({
   currentDate,
   onPreviousMonth,
@@ -33,6 +34,7 @@ const SocialCalendarToolbar = ({
   onToday,
   onCreatePost,
   onCreateLive,
+  onCreateShootSchedule,
 }: SocialCalendarToolbarProps) => {
   /* =======================================================
      FORMAT CURRENT MONTH
@@ -150,6 +152,22 @@ const SocialCalendarToolbar = ({
 
             Ads Live
           </button>
+          {/* SHOOT SCHEDULE */}
+
+            <button
+              type="button"
+              onClick={onCreateShootSchedule}
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 text-[11px] font-bold text-amber-700 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-amber-300 hover:bg-amber-100 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/30 focus-visible:ring-offset-2 active:translate-y-0"
+            >
+              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-amber-100">
+                <Clapperboard
+                  className="h-3.5 w-3.5"
+                  strokeWidth={2.2}
+                />
+              </span>
+
+              Shoot Schedule
+            </button>
         </div>
       </div>
     </div>

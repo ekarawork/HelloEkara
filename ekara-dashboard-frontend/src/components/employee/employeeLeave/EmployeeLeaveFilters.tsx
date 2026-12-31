@@ -380,10 +380,10 @@ function CustomFilterSelect({
             {/* OPTIONS PANEL */}
 
             <div
-              role="listbox"
-              aria-label={`${label} options`}
-              className="absolute left-0 top-[calc(100%+10px)] z-[110] max-h-[260px] w-full min-w-[220px] overflow-y-auto rounded-[18px] border border-slate-200/90 bg-white p-2 shadow-[0_18px_45px_rgba(15,23,42,0.15)] ring-1 ring-black/[0.02] animate-in fade-in slide-in-from-top-2 duration-200"
-            >
+  role="listbox"
+  aria-label={`${label} options`}
+  className="task-scroll absolute left-0 top-[calc(100%+10px)] z-[110] max-h-[260px] w-full min-w-[220px] overflow-y-auto rounded-[18px] border border-slate-200/90 bg-white p-2 shadow-[0_18px_45px_rgba(15,23,42,0.15)] ring-1 ring-black/[0.02] animate-in fade-in slide-in-from-top-2 duration-200"
+>
               {/* ALL OPTION */}
 
               <button

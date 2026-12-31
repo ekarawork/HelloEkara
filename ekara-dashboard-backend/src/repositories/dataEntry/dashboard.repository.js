@@ -1,4 +1,3 @@
-
 "use strict";
 
 const { Op } = require("sequelize");
@@ -125,6 +124,7 @@ const getRecentEntries = async (
                     "id",
                     "uuid",
                     "name",
+                    "profile_photo",
                 ],
             },
             {

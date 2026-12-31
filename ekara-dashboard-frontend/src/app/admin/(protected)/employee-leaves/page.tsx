@@ -689,41 +689,6 @@ export default function AdminEmployeeLeavePage() {
                 />
               </motion.div>
 
-              {/* =================================================
-                  EMPTY SEARCH RESULT
-              ================================================= */}
-
-              {!isLoading &&
-                leaves.length > 0 &&
-                filteredLeaves.length === 0 && (
-                  <motion.div
-                    variants={itemVariants}
-                    initial="hidden"
-                    animate="visible"
-                    className="rounded-xl border border-slate-200 bg-white px-4 py-10 text-center shadow-sm"
-                  >
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50 text-[#2E3192]">
-                      <CalendarDays size={20} />
-                    </div>
-
-                    <p className="mt-3 text-sm font-semibold text-slate-700">
-                      No matching leave requests found
-                    </p>
-
-                    <p className="mt-1 text-xs text-slate-400">
-                      Try changing your search keyword.
-                    </p>
-
-                    <button
-                      type="button"
-                      onClick={handleClearFilters}
-                      className="mt-3 text-xs font-semibold text-[#2E3192] transition hover:text-indigo-700 hover:underline"
-                    >
-                      Clear Filters
-                    </button>
-                  </motion.div>
-                )}
-
             </motion.div>
           </main>
         </div>

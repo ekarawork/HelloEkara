@@ -15,8 +15,9 @@ import {
   ArrowDown,
   MoveRight,
   Clock3,
-  FileText,
   Video,
+  Camera,
+  UserRound,
 } from "lucide-react";
 
 import { Poppins } from "next/font/google";
@@ -33,6 +34,10 @@ import type {
   SocialCalendarLiveStatus,
 } from "@/src/types/admin/socialCalendarLive.types";
 
+import type {
+  ShootSchedule,
+} from "@/src/types/admin/shootSchedule.types";
+import SocialCalendarShootScheduleCard from "./SocialCalendarShootScheduleCard";
 /* =========================================================
    FONT
 ========================================================= */
@@ -52,9 +57,11 @@ interface SocialCalendarCalendarProps {
 
   posts: SocialCalendarPost[];
   lives?: SocialCalendarLive[];
+  shootSchedules?: ShootSchedule[];
 
   onAddPost?: (postDate: string) => void;
   onAddLive?: (liveDate: string) => void;
+  onAddShootSchedule?: (date: string) => void;
 
   onViewPost?: (post: SocialCalendarPost) => void;
   onEditPost?: (post: SocialCalendarPost) => void;
@@ -63,6 +70,10 @@ interface SocialCalendarCalendarProps {
   onViewLive?: (live: SocialCalendarLive) => void;
   onEditLive?: (live: SocialCalendarLive) => void;
   onDeleteLive?: (live: SocialCalendarLive) => void;
+
+  onViewShootSchedule?: (schedule: ShootSchedule) => void;
+  onEditShootSchedule?: (schedule: ShootSchedule) => void;
+  onDeleteShootSchedule?: (schedule: ShootSchedule) => void;
 }
 
 interface CalendarDay {
@@ -78,6 +89,10 @@ type CalendarItem =
   | {
       type: "live";
       data: SocialCalendarLive;
+    }
+  | {
+      type: "shoot";
+      data: ShootSchedule;
     };
 
 /* =========================================================
@@ -100,7 +115,9 @@ const WEEK_DAYS = [
 
 const formatDate = (date: Date): string => {
   const year = date.getFullYear();
+
   const month = String(date.getMonth() + 1).padStart(2, "0");
+
   const day = String(date.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
@@ -128,6 +145,26 @@ const formatPostTime = (dateString: string): string => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+const formatShootTime = (time?: string | null): string => {
+  if (!time) return "";
+
+  const match = time.match(/^(\d{1,2}):(\d{2})/);
+
+  if (!match) return time;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+
+  if (hours > 23 || minutes > 59) return time;
+
+  const period = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 || 12;
+
+  return `${String(hour12).padStart(2, "0")}:${String(
+    minutes
+  ).padStart(2, "0")} ${period}`;
 };
 
 /* =========================================================
@@ -238,14 +275,23 @@ const SocialCalendarCalendar = ({
   currentDate,
   posts,
   lives = [],
+  shootSchedules = [],
+
   onAddPost,
   onAddLive,
+  onAddShootSchedule,
+
   onViewPost,
   onEditPost,
   onDeletePost,
+
   onViewLive,
   onEditLive,
   onDeleteLive,
+
+  onViewShootSchedule,
+  onEditShootSchedule,
+  onDeleteShootSchedule,
 }: SocialCalendarCalendarProps) => {
   const today = new Date();
 
@@ -253,7 +299,9 @@ const SocialCalendarCalendar = ({
     Record<string, boolean>
   >({});
 
-  const dateRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const dateRefs = useRef<
+    Record<string, HTMLDivElement | null>
+  >({});
 
   /* =======================================================
      CALENDAR DAYS
@@ -264,7 +312,12 @@ const SocialCalendarCalendar = ({
     const month = currentDate.getMonth();
 
     const firstDayOfMonth = new Date(year, month, 1);
-    const totalDaysInMonth = new Date(year, month + 1, 0).getDate();
+
+    const totalDaysInMonth = new Date(
+      year,
+      month + 1,
+      0
+    ).getDate();
 
     const firstDayWeekIndex = firstDayOfMonth.getDay();
 
@@ -295,11 +348,7 @@ const SocialCalendarCalendar = ({
 
     /* CURRENT MONTH */
 
-    for (
-      let day = 1;
-      day <= totalDaysInMonth;
-      day++
-    ) {
+    for (let day = 1; day <= totalDaysInMonth; day++) {
       days.push({
         date: new Date(year, month, day),
         isCurrentMonth: true,
@@ -309,7 +358,8 @@ const SocialCalendarCalendar = ({
     /* NEXT MONTH */
 
     while (days.length < 42) {
-      const nextDay = days.length -
+      const nextDay =
+        days.length -
         firstDayWeekIndex -
         totalDaysInMonth +
         1;
@@ -328,21 +378,21 @@ const SocialCalendarCalendar = ({
   ======================================================= */
 
   const postsByDate = useMemo(() => {
-    const groupedPosts: Record<string, SocialCalendarPost[]> = {};
+    const grouped: Record<string, SocialCalendarPost[]> = {};
 
     posts.forEach((post) => {
       if (!post.post_date) return;
 
       const dateString = post.post_date.slice(0, 10);
 
-      if (!groupedPosts[dateString]) {
-        groupedPosts[dateString] = [];
+      if (!grouped[dateString]) {
+        grouped[dateString] = [];
       }
 
-      groupedPosts[dateString].push(post);
+      grouped[dateString].push(post);
     });
 
-    return groupedPosts;
+    return grouped;
   }, [posts]);
 
   /* =======================================================
@@ -350,22 +400,59 @@ const SocialCalendarCalendar = ({
   ======================================================= */
 
   const livesByDate = useMemo(() => {
-    const groupedLives: Record<string, SocialCalendarLive[]> = {};
+    const grouped: Record<string, SocialCalendarLive[]> = {};
 
     lives.forEach((live) => {
       if (!live.post_date) return;
 
       const dateString = live.post_date.slice(0, 10);
 
-      if (!groupedLives[dateString]) {
-        groupedLives[dateString] = [];
+      if (!grouped[dateString]) {
+        grouped[dateString] = [];
       }
 
-      groupedLives[dateString].push(live);
+      grouped[dateString].push(live);
     });
 
-    return groupedLives;
+    return grouped;
   }, [lives]);
+
+  /* =======================================================
+     SHOOT SCHEDULES BY DATE
+
+     Multi-day shoots appear on each scheduled day.
+  ======================================================= */
+
+  const shootsByDate = useMemo(() => {
+    const grouped: Record<string, ShootSchedule[]> = {};
+
+    calendarDays.forEach(({ date }) => {
+      const dateString = formatDate(date);
+
+      const matchingSchedules = shootSchedules.filter(
+        (schedule) => {
+          if (!schedule.start_date) return false;
+
+          const startDate = schedule.start_date.slice(0, 10);
+
+          const endDate = schedule.end_date
+            ? schedule.end_date.slice(0, 10)
+            : startDate;
+
+          return (
+            dateString >= startDate &&
+            dateString <= endDate
+          );
+        }
+      );
+
+      if (matchingSchedules.length > 0) {
+        grouped[dateString] = matchingSchedules;
+      }
+    });
+
+    return grouped;
+  }, [shootSchedules, calendarDays]);
 
   /* =======================================================
      MONTH SUMMARY
@@ -381,32 +468,44 @@ const SocialCalendarCalendar = ({
   );
 
   const totalMonthPosts = currentMonthDates.reduce(
-    (total, day) => {
-      return (
-        total +
-        (postsByDate[formatDate(day.date)]?.length || 0)
-      );
-    },
+    (total, day) =>
+      total + (postsByDate[formatDate(day.date)]?.length || 0),
     0
   );
 
   const totalMonthLives = currentMonthDates.reduce(
-    (total, day) => {
-      return (
-        total +
-        (livesByDate[formatDate(day.date)]?.length || 0)
-      );
-    },
+    (total, day) =>
+      total + (livesByDate[formatDate(day.date)]?.length || 0),
     0
   );
 
-  const activeDays = currentMonthDates.filter((day) => {
-    const dateString = formatDate(day.date);
+  // Count each shoot once, even when it spans multiple days.
 
-    return (
-      (postsByDate[dateString]?.length || 0) > 0 ||
-      (livesByDate[dateString]?.length || 0) > 0
+  const totalMonthShoots = shootSchedules.filter((schedule) => {
+    if (!schedule.start_date) return false;
+
+    const firstDate = formatDate(
+      new Date(
+        currentDate.getFullYear(),
+        currentDate.getMonth(),
+        1
+      )
     );
+
+    const lastDate = formatDate(
+      new Date(
+        currentDate.getFullYear(),
+        currentDate.getMonth() + 1,
+        0
+      )
+    );
+
+    const startDate = schedule.start_date.slice(0, 10);
+
+    const endDate =
+      schedule.end_date?.slice(0, 10) || startDate;
+
+    return startDate <= lastDate && endDate >= firstDate;
   }).length;
 
   const datesWithItems = currentMonthDates.filter((day) => {
@@ -414,9 +513,12 @@ const SocialCalendarCalendar = ({
 
     return (
       (postsByDate[dateString]?.length || 0) > 0 ||
-      (livesByDate[dateString]?.length || 0) > 0
+      (livesByDate[dateString]?.length || 0) > 0 ||
+      (shootsByDate[dateString]?.length || 0) > 0
     );
   });
+
+  const activeDays = datesWithItems.length;
 
   /* =======================================================
      SCROLL TO DATE
@@ -471,7 +573,7 @@ const SocialCalendarCalendar = ({
               </h3>
 
               <p className="mt-0.5 text-[9px] text-slate-400 sm:text-[10px]">
-                Manage posts and ads live activities
+                Manage posts, ads live and client shoot schedules
               </p>
             </div>
           </div>
@@ -481,7 +583,10 @@ const SocialCalendarCalendar = ({
               <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
 
               <span className="text-[9px] font-medium text-slate-500">
-                {totalMonthPosts + totalMonthLives} Activities
+                {totalMonthPosts +
+                  totalMonthLives +
+                  totalMonthShoots}{" "}
+                Activities
               </span>
             </div>
 
@@ -498,36 +603,30 @@ const SocialCalendarCalendar = ({
           MONTH SUMMARY
       ===================================================== */}
 
-      <div className="grid shrink-0 grid-cols-3 gap-2 border-b border-slate-100 bg-slate-50/60 px-3 py-3 sm:px-5">
-        <div className="rounded-xl border border-slate-100 bg-white px-2.5 py-2">
-          <p className="text-[8px] font-medium text-slate-400 sm:text-[9px]">
-            Total Posts
-          </p>
+      <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-slate-100 bg-slate-50/60 px-3 py-3 sm:grid-cols-4 sm:px-5">
+        <SummaryCard
+          label="Total Posts"
+          value={totalMonthPosts}
+          color="text-slate-800"
+        />
 
-          <p className="mt-0.5 text-base font-semibold text-slate-800 sm:text-lg">
-            {totalMonthPosts}
-          </p>
-        </div>
+        <SummaryCard
+          label="Ads Lives"
+          value={totalMonthLives}
+          color="text-emerald-600"
+        />
 
-        <div className="rounded-xl border border-slate-100 bg-white px-2.5 py-2">
-          <p className="text-[8px] font-medium text-slate-400 sm:text-[9px]">
-            Ads Lives
-          </p>
+        <SummaryCard
+          label="Shoot Schedules"
+          value={totalMonthShoots}
+          color="text-purple-600"
+        />
 
-          <p className="mt-0.5 text-base font-semibold text-emerald-600 sm:text-lg">
-            {totalMonthLives}
-          </p>
-        </div>
-
-        <div className="rounded-xl border border-[#2E3192]/15 bg-[#2E3192]/[0.06] px-2.5 py-2">
-          <p className="text-[8px] font-medium text-[#2E3192]/70 sm:text-[9px]">
-            Active Days
-          </p>
-
-          <p className="mt-0.5 text-base font-semibold text-[#2E3192] sm:text-lg">
-            {activeDays}
-          </p>
-        </div>
+        <SummaryCard
+          label="Active Days"
+          value={activeDays}
+          color="text-[#2E3192]"
+        />
       </div>
 
       {/* =====================================================
@@ -548,7 +647,7 @@ const SocialCalendarCalendar = ({
                 </h4>
 
                 <p className="text-[8px] text-slate-400 sm:text-[9px]">
-                  Select a date to view scheduled content
+                  Select a date to view scheduled activities
                 </p>
               </div>
             </div>
@@ -562,13 +661,11 @@ const SocialCalendarCalendar = ({
             {datesWithItems.map(({ date }) => {
               const dateString = formatDate(date);
 
-              const postCount =
-                postsByDate[dateString]?.length || 0;
+              const count =
+                (postsByDate[dateString]?.length || 0) +
+                (livesByDate[dateString]?.length || 0) +
+                (shootsByDate[dateString]?.length || 0);
 
-              const liveCount =
-                livesByDate[dateString]?.length || 0;
-
-              const count = postCount + liveCount;
               const isToday = isSameDate(date, today);
 
               return (
@@ -576,11 +673,7 @@ const SocialCalendarCalendar = ({
                   key={dateString}
                   type="button"
                   onClick={() => scrollToDate(dateString)}
-                  title={`Jump to ${date.toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "long",
-                    year: "numeric",
-                  })}`}
+                  title={`Jump to ${dateString}`}
                   className={[
                     "group/jump flex shrink-0 items-center gap-2 rounded-xl border px-2.5 py-2 text-left transition-all duration-200",
                     isToday
@@ -592,7 +685,9 @@ const SocialCalendarCalendar = ({
                     <span
                       className={[
                         "text-[8px] font-medium uppercase",
-                        isToday ? "text-indigo-100" : "text-slate-400",
+                        isToday
+                          ? "text-indigo-100"
+                          : "text-slate-400",
                       ].join(" ")}
                     >
                       {WEEK_DAYS[date.getDay()]}
@@ -608,7 +703,7 @@ const SocialCalendarCalendar = ({
                       "flex h-5 min-w-5 items-center justify-center rounded-md px-1 text-[8px] font-semibold",
                       isToday
                         ? "bg-white/20 text-white"
-                        : "bg-indigo-50 text-indigo-600 group-hover/jump:bg-indigo-100",
+                        : "bg-indigo-50 text-indigo-600",
                     ].join(" ")}
                   >
                     {count}
@@ -619,7 +714,7 @@ const SocialCalendarCalendar = ({
                     className={
                       isToday
                         ? "text-indigo-100"
-                        : "text-slate-300 transition-transform group-hover/jump:translate-x-0.5 group-hover/jump:text-indigo-500"
+                        : "text-slate-300"
                     }
                   />
                 </button>
@@ -653,20 +748,27 @@ const SocialCalendarCalendar = ({
           {/* CALENDAR GRID */}
 
           <div className="grid grid-cols-7 gap-2">
-            {calendarDays.map(({ date, isCurrentMonth }, index) => {
+            {calendarDays.map(({ date, isCurrentMonth }) => {
               const dateString = formatDate(date);
 
               const dayPosts = postsByDate[dateString] || [];
               const dayLives = livesByDate[dateString] || [];
+              const dayShoots = shootsByDate[dateString] || [];
 
               const calendarItems: CalendarItem[] = [
                 ...dayPosts.map((post) => ({
                   type: "post" as const,
                   data: post,
                 })),
+
                 ...dayLives.map((live) => ({
                   type: "live" as const,
                   data: live,
+                })),
+
+                ...dayShoots.map((schedule) => ({
+                  type: "shoot" as const,
+                  data: schedule,
                 })),
               ];
 
@@ -677,13 +779,20 @@ const SocialCalendarCalendar = ({
               const isExpanded =
                 expandedDates[dateString] || false;
 
-              const visibleItems = isExpanded
-                ? calendarItems
-                : calendarItems.slice(0, 2);
+             const visibleItems = isExpanded
+  ? calendarItems
+  : [
+      ...calendarItems.filter(
+        (item) => item.type === "shoot"
+      ),
+      ...calendarItems.filter(
+        (item) => item.type !== "shoot"
+      ),
+    ].slice(0, 2);
 
               return (
                 <div
-                  key={`${dateString}-${index}`}
+                  key={dateString}
                   ref={(element) => {
                     dateRefs.current[dateString] = element;
                   }}
@@ -700,11 +809,10 @@ const SocialCalendarCalendar = ({
                 >
                   {/* DATE HEADER */}
 
-                  <div className="mb-2 flex min-w-0 items-center justify-between gap-1">
+                  <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-1">
                     <span
                       className={[
-                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg",
-                        "text-[10px] font-bold transition-colors",
+                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold transition-colors",
                         isToday
                           ? "bg-[#2E3192] text-white shadow-sm"
                           : isCurrentMonth
@@ -715,7 +823,7 @@ const SocialCalendarCalendar = ({
                       {date.getDate()}
                     </span>
 
-                    <div className="flex min-w-0 items-center gap-1">
+                    <div className="flex flex-wrap items-center gap-1">
                       {isToday && (
                         <span className="rounded-md bg-[#2E3192]/10 px-1.5 py-1 text-[7px] font-bold text-[#2E3192]">
                           TODAY
@@ -730,29 +838,47 @@ const SocialCalendarCalendar = ({
 
                       {/* ADD POST */}
 
-                      <button
-                        type="button"
-                        onClick={() => onAddPost?.(dateString)}
-                        disabled={!onAddPost}
-                        aria-label={`Add post for ${dateString}`}
-                        title="Add post"
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 shadow-sm transition-all hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Plus size={13} />
-                      </button>
+                      {onAddPost && (
+                        <button
+                          type="button"
+                          onClick={() => onAddPost(dateString)}
+                          aria-label={`Add post for ${dateString}`}
+                          title="Add post"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-400 shadow-sm transition-all hover:border-indigo-200 hover:bg-indigo-50 hover:text-[#2E3192] active:scale-95"
+                        >
+                          <Plus size={13} />
+                        </button>
+                      )}
 
                       {/* ADD LIVE */}
 
-                      <button
-                        type="button"
-                        onClick={() => onAddLive?.(dateString)}
-                        disabled={!onAddLive}
-                        aria-label={`Add ads live for ${dateString}`}
-                        title="Add ads live"
-                        className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50 text-emerald-600 transition-all hover:border-emerald-300 hover:bg-white hover:text-emerald-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        <Radio size={12} />
-                      </button>
+                      {onAddLive && (
+                        <button
+                          type="button"
+                          onClick={() => onAddLive(dateString)}
+                          aria-label={`Add ads live for ${dateString}`}
+                          title="Add ads live"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-emerald-100 bg-emerald-50 text-emerald-600 transition-all hover:border-emerald-300 hover:bg-white hover:text-emerald-700 active:scale-95"
+                        >
+                          <Radio size={12} />
+                        </button>
+                      )}
+
+                      {/* ADD SHOOT SCHEDULE */}
+
+                      {onAddShootSchedule && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAddShootSchedule(dateString)
+                          }
+                          aria-label={`Add shoot schedule for ${dateString}`}
+                          title="Add shoot schedule"
+                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border border-purple-100 bg-purple-50 text-purple-600 transition-all hover:border-purple-300 hover:bg-white hover:text-purple-700 active:scale-95"
+                        >
+                          <Camera size={12} />
+                        </button>
+                      )}
                     </div>
                   </div>
 
@@ -787,27 +913,42 @@ const SocialCalendarCalendar = ({
                           );
                         }
 
-                        const live = item.data;
+                        if (item.type === "live") {
+                          const live = item.data;
+
+                          return (
+                            <SocialCalendarLivePreview
+                              key={`live-${live.uuid}`}
+                              live={live}
+                              onView={
+                                onViewLive
+                                  ? () => onViewLive(live)
+                                  : undefined
+                              }
+                              onEdit={
+                                onEditLive
+                                  ? () => onEditLive(live)
+                                  : undefined
+                              }
+                              onDelete={
+                                onDeleteLive
+                                  ? () => onDeleteLive(live)
+                                  : undefined
+                              }
+                            />
+                          );
+                        }
+
+                        const schedule = item.data;
 
                         return (
-                          <SocialCalendarLivePreview
-                            key={`live-${live.uuid}`}
-                            live={live}
-                            onView={
-                              onViewLive
-                                ? () => onViewLive(live)
-                                : undefined
-                            }
-                            onEdit={
-                              onEditLive
-                                ? () => onEditLive(live)
-                                : undefined
-                            }
-                            onDelete={
-                              onDeleteLive
-                                ? () => onDeleteLive(live)
-                                : undefined
-                            }
+                          <SocialCalendarShootScheduleCard
+                            key={`shoot-${schedule.uuid}`}
+                            schedule={schedule}
+                            compact
+                            onView={onViewShootSchedule}
+                            onEdit={onEditShootSchedule}
+                            onDelete={onDeleteShootSchedule}
                           />
                         );
                       })}
@@ -827,13 +968,7 @@ const SocialCalendarCalendar = ({
                       type="button"
                       onClick={() => toggleDatePosts(dateString)}
                       aria-expanded={isExpanded}
-                      className={[
-                        "mt-2 inline-flex w-full items-center justify-center gap-1",
-                        "rounded-lg border border-[#2E3192]/15",
-                        "bg-[#2E3192]/[0.05] px-1 py-1.5",
-                        "text-[8px] font-semibold text-[#2E3192]",
-                        "transition-colors hover:bg-[#2E3192]/10",
-                      ].join(" ")}
+                      className="mt-2 inline-flex w-full items-center justify-center gap-1 rounded-lg border border-[#2E3192]/15 bg-[#2E3192]/[0.05] px-1 py-1.5 text-[8px] font-semibold text-[#2E3192] transition-colors hover:bg-[#2E3192]/10"
                     >
                       {isExpanded ? (
                         <>
@@ -861,15 +996,17 @@ const SocialCalendarCalendar = ({
 
       <div className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-100 bg-slate-50/70 px-3 py-3 sm:px-5">
         <span className="text-[9px] font-semibold text-slate-600">
-          Content Types
+          Activity Types
         </span>
 
         {(
           [
-            ["Post", "#7C83F5"],
-            ["Reel", "#9254DE"],
-            ["Carousel", "#16B5A5"],
-            ["Story", "#F2A51A"],
+            ["Post", "#555CCB"],
+            ["Reel", "#7135B5"],
+            ["Carousel", "#087F74"],
+            ["Story", "#B87908"],
+            ["Ads Live", "#087F74"],
+            ["Shoot Schedule", "#9333EA"],
           ] as const
         ).map(([label, color]) => (
           <div key={label} className="flex items-center gap-1.5">
@@ -883,15 +1020,36 @@ const SocialCalendarCalendar = ({
             </span>
           </div>
         ))}
-
-        <span className="ml-auto flex items-center gap-1.5 text-[9px] text-slate-500">
-          <span className="h-2 w-2 rounded-sm bg-emerald-500" />
-          Ads Live
-        </span>
       </div>
     </div>
   );
 };
+
+/* =========================================================
+   SUMMARY CARD
+========================================================= */
+
+function SummaryCard({
+  label,
+  value,
+  color,
+}: {
+  label: string;
+  value: number;
+  color: string;
+}) {
+  return (
+    <div className="rounded-xl border border-slate-100 bg-white px-2.5 py-2">
+      <p className="text-[8px] font-medium text-slate-400 sm:text-[9px]">
+        {label}
+      </p>
+
+      <p className={`mt-0.5 text-base font-semibold sm:text-lg ${color}`}>
+        {value}
+      </p>
+    </div>
+  );
+}
 
 /* =========================================================
    POST PREVIEW TYPES
@@ -977,13 +1135,7 @@ const SocialCalendarPostPreview = ({
         onClick={onView}
         disabled={!onView}
         title={post.note || "View post details"}
-        className={[
-          "mt-2 flex w-full min-w-0 flex-col items-start gap-1.5",
-          "rounded-lg border border-white/15 bg-black/10 p-2 text-left",
-          "transition-colors hover:bg-black/20",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-          "disabled:cursor-default",
-        ].join(" ")}
+        className="mt-2 flex w-full min-w-0 flex-col items-start gap-1.5 rounded-lg border border-white/15 bg-black/10 p-2 text-left transition-colors hover:bg-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:cursor-default"
       >
         <span className="text-[8px] font-bold uppercase tracking-wider text-white/65">
           Content
@@ -1027,50 +1179,19 @@ const SocialCalendarPostPreview = ({
 
       {/* STATUS + ACTIONS */}
 
-      <div className="mt-2.5 flex min-w-0 items-center justify-between gap-1 border-t border-white/20 pt-2">
+      <div className="mt-2.5 flex min-w-0 flex-wrap items-center justify-between gap-1 border-t border-white/20 pt-2">
         <span
-          className={`inline-flex max-w-[65%] shrink-0 truncate rounded-md border px-1.5 py-1 text-[7px] font-bold ${statusClass}`}
+          className={`inline-flex rounded-md border px-1.5 py-1 text-[7px] font-bold ${statusClass}`}
         >
           {statusName}
         </span>
 
-        <div className="flex shrink-0 items-center gap-0.5">
-          {onView && (
-            <button
-              type="button"
-              onClick={onView}
-              aria-label="View post"
-              title="View post"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-white/15 hover:text-white active:scale-95"
-            >
-              <Eye size={11} />
-            </button>
-          )}
-
-          {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label="Edit post"
-              title="Edit post"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-white/15 hover:text-white active:scale-95"
-            >
-              <Pencil size={11} />
-            </button>
-          )}
-
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label="Delete post"
-              title="Delete post"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-red-500/30 hover:text-white active:scale-95"
-            >
-              <Trash2 size={11} />
-            </button>
-          )}
-        </div>
+        <PreviewActions
+          label="post"
+          onView={onView}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       </div>
     </div>
   );
@@ -1148,13 +1269,7 @@ const SocialCalendarLivePreview = ({
         onClick={onView}
         disabled={!onView}
         title={live.notes || "View live details"}
-        className={[
-          "mt-2 flex w-full min-w-0 flex-col items-start gap-1.5",
-          "rounded-lg border border-white/15 bg-black/10 p-2 text-left",
-          "transition-colors hover:bg-black/20",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-          "disabled:cursor-default",
-        ].join(" ")}
+        className="mt-2 flex w-full min-w-0 flex-col items-start gap-1.5 rounded-lg border border-white/15 bg-black/10 p-2 text-left transition-colors hover:bg-black/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:cursor-default"
       >
         <span className="text-[8px] font-bold uppercase tracking-wider text-white/65">
           Live Details
@@ -1174,53 +1289,78 @@ const SocialCalendarLivePreview = ({
 
       {/* STATUS + ACTIONS */}
 
-      <div className="mt-2.5 flex min-w-0 items-center justify-between gap-1 border-t border-white/20 pt-2">
+      <div className="mt-2.5 flex min-w-0 flex-wrap items-center justify-between gap-1 border-t border-white/20 pt-2">
         <span
-          className={`inline-flex max-w-[65%] shrink-0 truncate rounded-md border px-1.5 py-1 text-[7px] font-bold ${statusClass}`}
+          className={`inline-flex rounded-md border px-1.5 py-1 text-[7px] font-bold ${statusClass}`}
         >
           {statusName}
         </span>
 
-        <div className="flex shrink-0 items-center gap-0.5">
-          {onView && (
-            <button
-              type="button"
-              onClick={onView}
-              aria-label="View live"
-              title="View live"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-white/15 hover:text-white active:scale-95"
-            >
-              <Eye size={11} />
-            </button>
-          )}
-
-          {onEdit && (
-            <button
-              type="button"
-              onClick={onEdit}
-              aria-label="Edit live"
-              title="Edit live"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-white/15 hover:text-white active:scale-95"
-            >
-              <Pencil size={11} />
-            </button>
-          )}
-
-          {onDelete && (
-            <button
-              type="button"
-              onClick={onDelete}
-              aria-label="Delete live"
-              title="Delete live"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-red-500/30 hover:text-white active:scale-95"
-            >
-              <Trash2 size={11} />
-            </button>
-          )}
-        </div>
+        <PreviewActions
+          label="live"
+          onView={onView}
+          onEdit={onEdit}
+          onDelete={onDelete}
+        />
       </div>
     </div>
   );
 };
+
+/* =========================================================
+   SHARED PREVIEW ACTIONS
+========================================================= */
+
+function PreviewActions({
+  label,
+  onView,
+  onEdit,
+  onDelete,
+}: {
+  label: string;
+  onView?: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
+}) {
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      {onView && (
+        <button
+          type="button"
+          onClick={onView}
+          aria-label={`View ${label}`}
+          title={`View ${label}`}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-white/15 hover:text-white active:scale-95"
+        >
+          <Eye size={11} />
+        </button>
+      )}
+
+      {onEdit && (
+        <button
+          type="button"
+          onClick={onEdit}
+          aria-label={`Edit ${label}`}
+          title={`Edit ${label}`}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-white/15 hover:text-white active:scale-95"
+        >
+          <Pencil size={11} />
+        </button>
+      )}
+
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Delete ${label}`}
+          title={`Delete ${label}`}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-white/75 transition-all hover:bg-red-500/30 hover:text-white active:scale-95"
+        >
+          <Trash2 size={11} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 export default SocialCalendarCalendar;

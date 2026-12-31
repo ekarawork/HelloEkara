@@ -35,11 +35,11 @@ export interface DataEntryDashboardSummary {
 /* =========================
    Recent Entry Client
 ========================= */
-
 export interface DataEntryDashboardClient {
   id: number;
   uuid: string;
   name: string;
+  profile_photo?: string | null;
 }
 
 /* =========================

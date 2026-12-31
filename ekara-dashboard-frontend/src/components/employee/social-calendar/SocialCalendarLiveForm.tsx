@@ -583,11 +583,11 @@ function CustomSelect({
               className="fixed inset-0 z-30 cursor-default"
             />
 
-            <div
-              role="listbox"
-              aria-label={`${label} options`}
-              className="absolute left-0 top-[calc(100%+9px)] z-[110] max-h-[220px] w-full min-w-[180px] overflow-y-auto rounded-[16px] border border-slate-300 bg-white p-2 shadow-[0_18px_45px_rgba(15,23,42,0.2)]"
-            >
+          <div
+  role="listbox"
+  aria-label={`${label} options`}
+  className="task-scroll absolute left-0 top-[calc(100%+9px)] z-[110] max-h-[220px] w-full min-w-[180px] overflow-y-auto rounded-[16px] border border-slate-300 bg-white p-2 shadow-[0_18px_45px_rgba(15,23,42,0.2)]"
+>
               {options.map((option) => {
                 const isSelected = option.value === value;
 

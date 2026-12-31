@@ -180,7 +180,6 @@ export default function EmployeeTaskFilters({
               value={value.search}
               placeholder="Search by task title..."
               autoComplete="off"
-              disabled={loading}
               onChange={(event) =>
                 handleSearchChange(event.target.value)
               }
@@ -191,7 +190,6 @@ export default function EmployeeTaskFilters({
               <button
                 type="button"
                 onClick={() => handleSearchChange("")}
-                disabled={loading}
                 aria-label="Clear search"
                 className="absolute right-3 top-[42px] -translate-y-1/2 text-slate-400 transition hover:text-slate-700 disabled:cursor-not-allowed"
               >

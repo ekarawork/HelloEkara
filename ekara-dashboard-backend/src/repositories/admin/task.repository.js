@@ -151,15 +151,16 @@ const getTasks = async ({
 
         include: [
             {
-                model: client,
-                as: "client",
-                attributes: [
-                    "id",
-                    "uuid",
-                    "name",
-                ],
-                required: false,
-            },
+    model: client,
+    as: "client",
+    attributes: [
+        "id",
+        "uuid",
+        "name",
+        "profile_photo",
+    ],
+    required: false,
+},
 
             {
                 model: task_assignment,
@@ -239,16 +240,17 @@ const getTaskDetails = async (
         include: [
             /* ========================= Client ========================= */
 
-            {
-                model: client,
-                as: "client",
-                attributes: [
-                    "id",
-                    "uuid",
-                    "name",
-                ],
-                required: false,
-            },
+           {
+    model: client,
+    as: "client",
+    attributes: [
+        "id",
+        "uuid",
+        "name",
+        "profile_photo",
+    ],
+    required: false,
+},
 
             /* ========================= Created By ========================= */
 
@@ -573,16 +575,17 @@ const getTrashTasks = async ({
         paranoid: false,
 
         include: [
-            {
-                model: client,
-                as: "client",
-                attributes: [
-                    "id",
-                    "uuid",
-                    "name",
-                ],
-                required: false,
-            },
+          {
+    model: client,
+    as: "client",
+    attributes: [
+        "id",
+        "uuid",
+        "name",
+        "profile_photo",
+    ],
+    required: false,
+},
 
             {
                 model: task_assignment,

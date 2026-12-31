@@ -23,7 +23,9 @@ import {
   SocialCalendarPlatform,
   SocialCalendarStatus,
 } from "@/src/types/client/socialCalendar.types";
-
+import type {
+  ClientShootSchedule,
+} from "@/src/types/client/shootSchedule.types";
 /* =========================================================
    FONT
 ========================================================= */
@@ -45,6 +47,7 @@ interface SocialCalendarFiltersProps {
   platform?: SocialCalendarPlatform;
   status?: SocialCalendarStatus;
   contentType?: SocialCalendarContentType;
+  shootStatus?: ClientShootSchedule["status"];
 
   onPlatformChange: (
     value?: SocialCalendarPlatform
@@ -58,6 +61,10 @@ interface SocialCalendarFiltersProps {
     value?: SocialCalendarContentType
   ) => void;
 
+  onShootStatusChange: (
+    value?: ClientShootSchedule["status"]
+  ) => void;
+
   onReset: () => void;
 }
 
@@ -65,6 +72,7 @@ type DropdownName =
   | "platform"
   | "status"
   | "contentType"
+  | "shootStatus"
   | null;
 
 /* =========================================================
@@ -101,6 +109,17 @@ const CONTENT_TYPE_OPTIONS: Array<{
   { label: "Story", value: "story" },
 ];
 
+const SHOOT_STATUS_OPTIONS: Array<{
+  label: string;
+  value: ClientShootSchedule["status"];
+}> = [
+  { label: "Pending", value: "pending" },
+  { label: "Confirmed", value: "confirmed" },
+  { label: "Delayed", value: "delayed" },
+  { label: "Completed", value: "completed" },
+  { label: "Cancelled", value: "cancelled" },
+];
+
 /* =========================================================
    HELPERS
 ========================================================= */
@@ -126,9 +145,11 @@ const SocialCalendarFilters = ({
   platform,
   status,
   contentType,
+  shootStatus,
   onPlatformChange,
   onStatusChange,
   onContentTypeChange,
+  onShootStatusChange,
   onReset,
 }: SocialCalendarFiltersProps) => {
   const today = new Date();
@@ -140,10 +161,11 @@ const SocialCalendarFilters = ({
      ACTIVE FILTERS
   ======================================================= */
 
-  const hasActiveFilters =
-    Boolean(platform) ||
-    Boolean(status) ||
-    Boolean(contentType);
+const hasActiveFilters =
+  Boolean(platform) ||
+  Boolean(status) ||
+  Boolean(contentType) ||
+  Boolean(shootStatus);
 
   /* =======================================================
      CALENDAR DAYS
@@ -585,6 +607,25 @@ className={`${poppins.className} task-scroll relative h-full min-h-0 w-full over
           }}
         />
 
+{/* SHOOT STATUS */}
+
+<CustomFilterSelect
+  label="Shoot Status"
+  placeholder="All Shoot Status"
+  value={shootStatus ?? ""}
+  options={SHOOT_STATUS_OPTIONS}
+  isOpen={openDropdown === "shootStatus"}
+  onToggle={() => toggleDropdown("shootStatus")}
+  onClose={closeDropdown}
+  onChange={(value) => {
+    onShootStatusChange(
+      value
+        ? value as ClientShootSchedule["status"]
+        : undefined
+    );
+  }}
+/>
+
         {/* CONTENT TYPE LEGEND */}
 
         <div className="border-t border-slate-100 pt-4">
@@ -632,6 +673,66 @@ className={`${poppins.className} task-scroll relative h-full min-h-0 w-full over
           </div>
 
         </div>
+
+{/* ===================================================
+    SHOOT STATUS LEGEND
+=================================================== */}
+
+<div className="border-t border-slate-100 pt-4">
+
+  <div className="mb-3 flex items-center gap-2">
+
+    <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-50 text-[#2E3192]">
+      <Clapperboard size={14} />
+    </div>
+
+    <div>
+      <h4 className="text-[10px] font-bold text-slate-800">
+        Shoot Status
+      </h4>
+
+      <p className="text-[8px] text-slate-400">
+        Shoot schedule categories
+      </p>
+    </div>
+
+  </div>
+
+  <div className="grid grid-cols-2 gap-2">
+
+    <ShootStatusLegend
+      label="Pending"
+      dot="bg-amber-500"
+      background="bg-amber-50/70"
+    />
+
+    <ShootStatusLegend
+      label="Confirmed"
+      dot="bg-emerald-500"
+      background="bg-emerald-50/70"
+    />
+
+    <ShootStatusLegend
+      label="Delayed"
+      dot="bg-orange-500"
+      background="bg-orange-50/70"
+    />
+
+    <ShootStatusLegend
+      label="Completed"
+      dot="bg-blue-500"
+      background="bg-blue-50/70"
+    />
+
+    <ShootStatusLegend
+      label="Cancelled"
+      dot="bg-red-500"
+      background="bg-red-50/70"
+    />
+
+  </div>
+
+</div>
 
       </div>
 
@@ -886,4 +987,38 @@ function ContentTypeLegend({
   );
 }
 
+/* =========================================================
+   SHOOT STATUS LEGEND
+========================================================= */
+
+interface ShootStatusLegendProps {
+  label: string;
+  dot: string;
+  background: string;
+}
+
+function ShootStatusLegend({
+  label,
+  dot,
+  background,
+}: ShootStatusLegendProps) {
+  return (
+    <div
+      className={`flex min-w-0 items-center gap-2 rounded-xl border border-slate-100 px-2.5 py-2 ${background}`}
+    >
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${dot}`}
+      />
+
+      <span className="truncate text-[9px] font-semibold text-slate-600">
+        {label}
+      </span>
+
+      <Clapperboard
+        size={12}
+        className="ml-auto shrink-0 text-slate-400"
+      />
+    </div>
+  );
+}
 export default SocialCalendarFilters;

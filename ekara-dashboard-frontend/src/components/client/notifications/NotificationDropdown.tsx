@@ -216,7 +216,7 @@ export default function NotificationDropdown({
 
       {/* NOTIFICATION LIST */}
 
-      <div className="max-h-[65vh] overflow-y-auto bg-white sm:max-h-[420px]">
+      <div className="task-scroll max-h-[65vh] overflow-y-auto bg-white sm:max-h-[420px]">
 
         {/* LOADING */}
 

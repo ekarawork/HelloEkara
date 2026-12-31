@@ -208,25 +208,19 @@ export default function EmployeeModal({
 
         <div
           className="
-            box-border
-            w-full min-w-0 max-w-full
-            min-h-0 flex-1
-            overflow-x-hidden
-            overflow-y-auto
-            overscroll-contain
-            px-3 py-3.5
-            min-[480px]:px-4
-            min-[480px]:py-4
-            sm:px-6 sm:py-5
-            lg:px-7
-            [&::-webkit-scrollbar]:w-[5px]
-            [&::-webkit-scrollbar-track]:bg-slate-50
-            [&::-webkit-scrollbar-thumb]:rounded-full
-            [&::-webkit-scrollbar-thumb]:bg-indigo-200
-            hover:[&::-webkit-scrollbar-thumb]:bg-[#2E3192]
-            [scrollbar-color:#c7d2fe_#f8fafc]
-            [scrollbar-width:thin]
-          "
+  task-scroll
+  box-border
+  w-full min-w-0 max-w-full
+  min-h-0 flex-1
+  overflow-x-hidden
+  overflow-y-auto
+  overscroll-contain
+  px-3 py-3.5
+  min-[480px]:px-4
+  min-[480px]:py-4
+  sm:px-6 sm:py-5
+  lg:px-7
+"
         >
           <div className="w-full min-w-0 max-w-full">
             {children}

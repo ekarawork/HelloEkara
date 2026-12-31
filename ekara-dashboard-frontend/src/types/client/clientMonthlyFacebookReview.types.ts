@@ -10,7 +10,7 @@ export interface ClientMonthlyFacebookReview {
 
   rating: number;
   review_text: string;
-  heard_about_us: string;
+  heard_about_us: string | null;
   emoji: string;
 
   facebook_review_url: string | null;
@@ -68,16 +68,9 @@ export type ClientMonthlyFacebookReviewEmoji =
   | "fire"
   | "rocket";
 
-export type ClientMonthlyFacebookReviewSource =
-  | "Social media"
-  | "Streaming service ad"
-  | "Google search"
-  | "Friends";
-
 export interface SubmitMonthlyFacebookReviewRequest {
   rating: number;
   review_text: string;
-  heard_about_us: ClientMonthlyFacebookReviewSource;
   emoji: ClientMonthlyFacebookReviewEmoji;
 
   facebook_review_url?: string | null;

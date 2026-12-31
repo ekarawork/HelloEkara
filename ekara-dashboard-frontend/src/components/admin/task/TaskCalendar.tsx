@@ -16,6 +16,7 @@ import {
   ArrowUpRight,
   Plus,
   ClipboardList,
+  UserRound,
 } from "lucide-react";
 
 /* =========================================================
@@ -30,6 +31,17 @@ export interface TaskCalendarItem {
   due_date?: string | null;
   status?: string | null;
   priority?: string | null;
+
+  client_id?: number;
+  client_name?: string | null;
+  client_profile_photo?: string | null;
+
+  client?: {
+    id: number;
+    uuid: string;
+    name: string;
+    profile_photo?: string | null;
+  } | null;
 }
 
 interface TaskCalendarProps {
@@ -168,6 +180,45 @@ const getDateDifference = (
 
   return Math.round(
     (secondTime - firstTime) / (1000 * 60 * 60 * 24)
+  );
+};
+
+const ClientAvatar = ({
+  task,
+}: {
+  task: TaskCalendarItem;
+}) => {
+  const [imageError, setImageError] = useState(false);
+
+  const photo =
+    task.client?.profile_photo ||
+    task.client_profile_photo;
+
+  const name =
+    task.client?.name ||
+    task.client_name ||
+    "Client";
+
+  return (
+    <span
+      title={name}
+      className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/20"
+    >
+      {photo && !imageError ? (
+        <img
+          src={photo}
+          alt={name}
+          onError={() => setImageError(true)}
+          className="h-full w-full rounded-full object-cover"
+        />
+      ) : name !== "Client" ? (
+        <span className="text-[9px] font-bold text-white">
+          {name.charAt(0).toUpperCase()}
+        </span>
+      ) : (
+        <UserRound size={11} />
+      )}
+    </span>
   );
 };
 
@@ -965,9 +1016,7 @@ const TaskCalendar = ({
                                   gridRow: 1,
                                 }}
                               >
-                                <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/20">
-                                  <CheckCircle2 size={11} />
-                                </span>
+                               <ClientAvatar key={task.uuid} task={task} />
 
                                 <span className="truncate text-[9px] font-semibold">
                                   {task.title}
@@ -1092,9 +1141,7 @@ const TaskCalendar = ({
                                       : ""
                                   }`}
                                 >
-                                  <span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/40 bg-white/20">
-                                    <CheckCircle2 size={11} />
-                                  </span>
+                                  <ClientAvatar key={task.uuid} task={task} />
 
                                   <span className="min-w-0 flex-1 truncate text-[9px] font-semibold">
                                     {task.title}

@@ -9,6 +9,8 @@ import {
   CalendarDays,
   ArrowDown,
   MoveRight,
+  Clock3,
+  Clapperboard
 } from "lucide-react";
 
 import { Poppins } from "next/font/google";
@@ -19,7 +21,9 @@ import {
   SocialCalendarStatus,
   SocialCalendarContentType,
 } from "@/src/types/client/socialCalendar.types";
-
+import type {
+  ClientShootSchedule,
+} from "@/src/types/client/shootSchedule.types";
 /* =========================================================
    FONT
 ========================================================= */
@@ -35,13 +39,27 @@ const poppins = Poppins({
 
 interface SocialCalendarCalendarProps {
   currentDate: Date;
+
   posts: ClientSocialCalendarPost[];
 
+  shootSchedules: ClientShootSchedule[];
+
   onViewPost?: (post: ClientSocialCalendarPost) => void;
+
   onApprovePost?: (uuid: string) => void;
 
+  onViewShootSchedule?: (
+    schedule: ClientShootSchedule
+  ) => void;
+
   isApproving?: boolean;
+
   approvingPostUuid?: string | null;
+  onApproveShootSchedule?: (schedule: ClientShootSchedule) => void;
+
+isApprovingShoot?: boolean;
+
+approvingShootUuid?: string | null;
 }
 
 /* =========================================================
@@ -91,10 +109,15 @@ const isSameDate = (firstDate: Date, secondDate: Date): boolean => {
 const SocialCalendarCalendar = ({
   currentDate,
   posts,
+  shootSchedules = [],
   onViewPost,
   onApprovePost,
+  onViewShootSchedule,
   isApproving = false,
   approvingPostUuid = null,
+  onApproveShootSchedule,
+isApprovingShoot = false,
+approvingShootUuid = null,
 }: SocialCalendarCalendarProps) => {
   const today = new Date();
 
@@ -167,6 +190,37 @@ const calendarCells = useMemo(() => {
 
     return groupedPosts;
   }, [posts]);
+
+  /* =========================================================
+   SHOOT SCHEDULES BY DATE
+========================================================= */
+
+const shootsByDate = useMemo(() => {
+  const grouped: Record<string, ClientShootSchedule[]> = {};
+
+  calendarDays.forEach((date) => {
+    const dateString = formatDate(date);
+
+    grouped[dateString] = shootSchedules.filter(
+      (schedule) => {
+        if (!schedule.start_date) return false;
+
+        const startDate = schedule.start_date.slice(0, 10);
+
+        const endDate = schedule.end_date
+          ? schedule.end_date.slice(0, 10)
+          : startDate;
+
+        return (
+          dateString >= startDate &&
+          dateString <= endDate
+        );
+      }
+    );
+  });
+
+  return grouped;
+}, [calendarDays, shootSchedules]);
 
   /* =========================================================
      MONTH SUMMARY
@@ -438,6 +492,10 @@ className={`${poppins.className} relative flex h-full min-h-0 w-full flex-col ov
 
         const dayPosts = postsByDate[dateString] || [];
 
+const dayShoots = shootsByDate[dateString] || [];
+
+const totalItems = dayPosts.length + dayShoots.length;
+
         const isToday = isSameDate(date, today);
 
         const isExpanded =
@@ -446,6 +504,13 @@ className={`${poppins.className} relative flex h-full min-h-0 w-full flex-col ov
         const visiblePosts = isExpanded
           ? dayPosts
           : dayPosts.slice(0, 2);
+
+          const visibleShoots = isExpanded
+  ? dayShoots
+  : dayShoots.slice(
+      0,
+      Math.max(0, 2 - visiblePosts.length)
+    );
 
         return (
           <div
@@ -497,48 +562,49 @@ className={`${poppins.className} relative flex h-full min-h-0 w-full flex-col ov
 
             </div>
 
-            {/* DAY CONTENT */}
+              {/* DAY CONTENT */}
 
-            {dayPosts.length > 0 ? (
+              {totalItems > 0 ? (
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
 
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  {visiblePosts.map((post) => (
+                    <SocialCalendarPostPreview
+                      key={post.uuid}
+                      post={post}
+                      onView={() => onViewPost?.(post)}
+                      onApprove={() => onApprovePost?.(post.uuid)}
+                      isApproving={
+                        isApproving &&
+                        approvingPostUuid === post.uuid
+                      }
+                    />
+                  ))}
 
-                {/* POST CARDS */}
+                  {visibleShoots.map((schedule) => (
+                    <SocialCalendarShootPreview
+                      key={schedule.uuid}
+                      schedule={schedule}
+                      onView={() => onViewShootSchedule?.(schedule)}
+                      onApprove={() => onApproveShootSchedule?.(schedule)}
+                      isApproving={
+                        isApprovingShoot &&
+                        approvingShootUuid === schedule.uuid
+                      }
+                    />
+                  ))}
 
-                {visiblePosts.map((post) => (
-                  <SocialCalendarPostPreview
-                    key={post.uuid}
-                    post={post}
-                    onView={() => onViewPost?.(post)}
-                    onApprove={() =>
-                      onApprovePost?.(post.uuid)
-                    }
-                    isApproving={
-                      isApproving &&
-                      approvingPostUuid === post.uuid
-                    }
-                  />
-                ))}
-
-              </div>
-
-            ) : (
-
-              /* EMPTY DAY */
-
-              <div className="flex min-h-[85px] flex-1 items-center justify-center rounded-lg bg-slate-50/50">
-
-                <span className="text-center text-[8px] text-slate-300">
-                  No posts
-                </span>
-
-              </div>
-
-            )}
+                </div>
+              ) : (
+                <div className="flex min-h-[85px] flex-1 items-center justify-center rounded-lg bg-slate-50/50">
+                  <span className="text-center text-[8px] text-slate-300">
+                    No scheduled content
+                  </span>
+                </div>
+              )}
 
             {/* SHOW MORE / LESS */}
 
-            {dayPosts.length > 2 && (
+            {totalItems > 2 && (
               <button
                 type="button"
                 onClick={() =>
@@ -559,7 +625,7 @@ className={`${poppins.className} relative flex h-full min-h-0 w-full flex-col ov
                   </>
                 ) : (
                   <>
-                    +{dayPosts.length - 2} more
+                    +{totalItems - 2} more
                     <ChevronDown size={10} />
                   </>
                 )}
@@ -819,5 +885,109 @@ const SocialCalendarPostPreview = ({
   );
 };
 
+interface SocialCalendarShootPreviewProps {
+  schedule: ClientShootSchedule;
+  onView: () => void;
+  onApprove: () => void;
+  isApproving?: boolean;
+}
+
+const SocialCalendarShootPreview = ({
+  schedule,
+  onView,
+  onApprove,
+  isApproving = false,
+}: SocialCalendarShootPreviewProps) => {
+  return (
+    <div
+      className="
+        group flex w-full min-w-0 flex-col
+        gap-2 rounded-xl border border-[#5B21B6]
+        bg-[#6D28D9] p-2 text-left text-white
+        shadow-sm transition-all duration-200
+        hover:-translate-y-0.5 hover:shadow-lg
+      "
+    >
+      <div className="flex items-center gap-1.5">
+        <Clapperboard size={12} className="shrink-0" />
+
+        <span className="truncate text-[9px] font-bold">
+          Client Shoot
+        </span>
+      </div>
+
+      <span
+        className="
+          self-start rounded-md bg-white/15
+          px-1.5 py-1 text-[8px] font-semibold
+          capitalize
+        "
+      >
+        {schedule.status}
+      </span>
+
+      {(schedule.start_time || schedule.end_time) && (
+        <div className="flex items-center gap-1 text-[9px]">
+          <Clock3 size={11} className="shrink-0" />
+
+          <span className="truncate">
+            {schedule.start_time || "--:--"}
+            {" - "}
+            {schedule.end_time || "--:--"}
+          </span>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={onView}
+        className="
+          flex items-center gap-1 border-t
+          border-white/20 pt-2 text-[8px]
+          font-semibold text-white/80
+          hover:text-white
+        "
+      >
+        <Eye size={10} />
+        View details
+      </button>
+
+      {/* CLIENT APPROVAL */}
+
+      {schedule.status === "pending" && (
+        <button
+          type="button"
+          onClick={onApprove}
+          disabled={isApproving}
+          className="
+            inline-flex h-7 w-full items-center
+            justify-center gap-1 rounded-lg
+            bg-white px-1.5 text-[9px] font-bold
+            text-emerald-700 shadow-sm
+            transition-all hover:bg-emerald-50
+            active:scale-95
+            disabled:cursor-not-allowed
+            disabled:opacity-50
+          "
+        >
+          {isApproving ? (
+            <span
+              className="
+                h-3 w-3 animate-spin rounded-full
+                border-2 border-emerald-600
+                border-t-transparent
+              "
+            />
+          ) : (
+            <>
+              <CheckCircle2 size={11} strokeWidth={2.5} />
+              Confirm
+            </>
+          )}
+        </button>
+      )}
+    </div>
+  );
+};
 
 export default SocialCalendarCalendar;

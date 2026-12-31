@@ -11,6 +11,14 @@ import {
   RefreshCw,
   CalendarDays,
   AlertCircle,
+  Clapperboard,
+  Clock3,
+  UserRound,
+  Users,
+  X,
+  CheckCircle2,
+  AlertTriangle,
+  Loader2,
 } from "lucide-react";
 
 import { motion, type Variants } from "framer-motion";
@@ -26,8 +34,9 @@ import SocialCalendarPostDetails from "@/src/components/client/social-calendar/S
 import SocialCalendarSkeleton from "@/src/components/client/social-calendar/SocialCalendarSkeleton";
 import SocialCalendarEmpty from "@/src/components/client/social-calendar/SocialCalendarEmpty";
 import SocialCalendarInstagramPreview from "@/src/components/client/social-calendar/SocialCalendarInstagramPreview";
-
+import SocialCalendarShootScheduleDetails from "@/src/components/client/social-calendar/SocialCalendarShootScheduleDetails";
 import useSocialCalendar from "@/src/hooks/client/useSocialCalendar";
+import useShootSchedule from "@/src/hooks/client/useShootSchedule";
 
 import {
   ClientSocialCalendarPost,
@@ -35,6 +44,9 @@ import {
   SocialCalendarPlatform,
   SocialCalendarStatus,
 } from "@/src/types/client/socialCalendar.types";
+import type {
+  ClientShootSchedule,
+} from "@/src/types/client/shootSchedule.types";
 
 /* =========================================================
    FONT
@@ -152,6 +164,11 @@ export default function ClientSocialCalendarPage() {
       undefined
     );
 
+    const [shootStatus, setShootStatus] =
+  useState<ClientShootSchedule["status"] | undefined>(
+    undefined
+  );
+
   const [selectedPost, setSelectedPost] =
     useState<ClientSocialCalendarPost | null>(
       null
@@ -163,6 +180,20 @@ export default function ClientSocialCalendarPage() {
   const [posts, setPosts] = useState<
     ClientSocialCalendarPost[]
   >([]);
+
+  const [shootSchedules, setShootSchedules] =
+  useState<ClientShootSchedule[]>([]);
+
+const [selectedShootSchedule, setSelectedShootSchedule] =
+  useState<ClientShootSchedule | null>(null);
+
+const [isShootDetailsOpen, setIsShootDetailsOpen] =
+  useState<boolean>(false);
+
+  const [
+  shootToApprove,
+  setShootToApprove,
+] = useState<ClientShootSchedule | null>(null);
 
   /* =======================================================
      SOCIAL CALENDAR HOOK
@@ -178,6 +209,23 @@ export default function ClientSocialCalendarPage() {
     clearError,
   } = useSocialCalendar();
 
+const {
+  getShootSchedules,
+  getShootSchedule,
+  approveShootSchedule,
+
+  isLoading: isShootLoading,
+  isDetailsLoading: isShootDetailsLoading,
+
+  isApproving: isApprovingShoot,
+  approvingShootUuid,
+
+  error: shootError,
+  clearError: clearShootError,
+} = useShootSchedule();
+
+
+const isCalendarLoading = isLoading || isShootLoading;
   /* =======================================================
      MONTH RANGE
   ======================================================= */
@@ -188,6 +236,25 @@ export default function ClientSocialCalendarPage() {
       endDate: getMonthEnd(currentDate),
     };
   }, [currentDate]);
+
+  /* =========================================================
+   LOAD SHOOT SCHEDULES
+========================================================= */
+
+const loadShootSchedules = useCallback(async () => {
+  const data = await getShootSchedules({
+    start_date: monthRange.startDate,
+    end_date: monthRange.endDate,
+    page: 1,
+    limit: 100,
+  });
+
+  setShootSchedules(data?.rows ?? []);
+}, [
+  getShootSchedules,
+  monthRange.startDate,
+  monthRange.endDate,
+]);
 
   /* =======================================================
      LOAD CALENDAR DATA
@@ -228,6 +295,10 @@ export default function ClientSocialCalendarPage() {
     void loadCalendarData();
   }, [loadCalendarData]);
 
+  useEffect(() => {
+  void loadShootSchedules();
+}, [loadShootSchedules]);
+
   /* =======================================================
      MONTH NAVIGATION
   ======================================================= */
@@ -266,9 +337,18 @@ export default function ClientSocialCalendarPage() {
      REFRESH
   ======================================================= */
 
-  const handleRefresh = useCallback(() => {
-    void loadCalendarData();
-  }, [loadCalendarData]);
+const handleRefresh = useCallback(() => {
+  clearError();
+  clearShootError();
+
+  void loadCalendarData();
+  void loadShootSchedules();
+}, [
+  clearError,
+  clearShootError,
+  loadCalendarData,
+  loadShootSchedules,
+]);
 
   /* =======================================================
      FILTERS
@@ -298,22 +378,43 @@ export default function ClientSocialCalendarPage() {
     [clearError]
   );
 
-  const handleResetFilters = useCallback(() => {
-    clearError();
+  const handleShootStatusChange = useCallback(
+  (value?: ClientShootSchedule["status"]) => {
+    clearShootError();
+    setShootStatus(value);
+  },
+  [clearShootError]
+);
 
-    setPlatform(undefined);
-    setStatus(undefined);
-    setContentType(undefined);
-  }, [clearError]);
+const handleResetFilters = useCallback(() => {
+  clearError();
+  clearShootError();
+
+  setPlatform(undefined);
+  setStatus(undefined);
+  setContentType(undefined);
+  setShootStatus(undefined);
+}, [clearError, clearShootError]);
 
   /* =======================================================
      ACTIVE FILTERS
   ======================================================= */
 
-  const hasActiveFilters =
-    Boolean(platform) ||
-    Boolean(status) ||
-    Boolean(contentType);
+const hasActiveFilters =
+  Boolean(platform) ||
+  Boolean(status) ||
+  Boolean(contentType) ||
+  Boolean(shootStatus);
+
+  const filteredShootSchedules = useMemo(() => {
+  if (!shootStatus) {
+    return shootSchedules;
+  }
+
+  return shootSchedules.filter(
+    (schedule) => schedule.status === shootStatus
+  );
+}, [shootSchedules, shootStatus]);
 
   /* =======================================================
      POST DETAILS
@@ -331,6 +432,23 @@ export default function ClientSocialCalendarPage() {
     setIsDetailsOpen(false);
     setSelectedPost(null);
   }, []);
+
+  /* =======================================================
+   SHOOT SCHEDULE DETAILS
+======================================================= */
+
+const handleViewShootSchedule = useCallback(
+  (schedule: ClientShootSchedule) => {
+    setSelectedShootSchedule(schedule);
+    setIsShootDetailsOpen(true);
+  },
+  []
+);
+
+const handleCloseShootDetails = useCallback(() => {
+  setIsShootDetailsOpen(false);
+  setSelectedShootSchedule(null);
+}, []);
 
   /* =======================================================
      APPROVE POST
@@ -378,6 +496,87 @@ export default function ClientSocialCalendarPage() {
       loadCalendarData,
     ]
   );
+
+  /* =======================================================
+   OPEN SHOOT APPROVAL CONFIRMATION
+======================================================= */
+
+const handleApproveShootSchedule = useCallback(
+  (schedule: ClientShootSchedule) => {
+    if (
+      schedule.status !== "pending" ||
+      isApprovingShoot
+    ) {
+      return;
+    }
+
+    setShootToApprove(schedule);
+  },
+  [isApprovingShoot]
+);
+
+/* =======================================================
+   CLOSE SHOOT APPROVAL CONFIRMATION
+======================================================= */
+
+const handleCloseShootApproval = useCallback(() => {
+  if (isApprovingShoot) return;
+
+  setShootToApprove(null);
+}, [isApprovingShoot]);
+
+/* =======================================================
+   CONFIRM SHOOT APPROVAL
+======================================================= */
+
+const handleConfirmShootApproval = useCallback(
+  async (): Promise<void> => {
+    if (!shootToApprove || isApprovingShoot) {
+      return;
+    }
+
+    const updatedSchedule =
+      await approveShootSchedule(
+        shootToApprove.uuid
+      );
+
+    if (!updatedSchedule) {
+      return;
+    }
+
+    // Update calendar immediately.
+    setShootSchedules((previousSchedules) =>
+      previousSchedules.map((schedule) =>
+        schedule.uuid === updatedSchedule.uuid
+          ? updatedSchedule
+          : schedule
+      )
+    );
+
+    // Update details modal if currently open.
+    setSelectedShootSchedule((previousSchedule) => {
+      if (
+        previousSchedule?.uuid === updatedSchedule.uuid
+      ) {
+        return updatedSchedule;
+      }
+
+      return previousSchedule;
+    });
+
+    // Close confirmation modal.
+    setShootToApprove(null);
+
+    // Refresh schedules from backend.
+    await loadShootSchedules();
+  },
+  [
+    shootToApprove,
+    isApprovingShoot,
+    approveShootSchedule,
+    loadShootSchedules,
+  ]
+);
 
   /* =======================================================
      RENDER
@@ -440,20 +639,20 @@ export default function ClientSocialCalendarPage() {
               <button
                 type="button"
                 onClick={handleRefresh}
-                disabled={isLoading}
+                disabled={isCalendarLoading}
                 className="inline-flex h-10 w-fit shrink-0 items-center justify-center gap-2 rounded-xl border border-indigo-100 bg-white px-4 text-xs font-semibold text-[#2E3192] shadow-sm transition-all duration-200 hover:border-indigo-200 hover:bg-indigo-50 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-60 sm:text-sm"
               >
                 <RefreshCw
                   size={15}
                   strokeWidth={2}
-                  className={
-                    isLoading ? "animate-spin" : ""
+                 className={
+                    isCalendarLoading ? "animate-spin" : ""
                   }
                 />
 
                 <span>
-                  {isLoading ? "Refreshing..." : "Refresh"}
-                </span>
+  {isCalendarLoading ? "Refreshing..." : "Refresh"}
+</span>
               </button>
 
             </div>
@@ -463,7 +662,7 @@ export default function ClientSocialCalendarPage() {
               ERROR ALERT
           ================================================= */}
 
-          {error && !isLoading && (
+          {(error || shootError) && !isCalendarLoading && (
             <motion.section
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -488,7 +687,7 @@ export default function ClientSocialCalendarPage() {
                     </p>
 
                     <p className="mt-1 break-words text-xs leading-5 text-red-600 sm:text-sm">
-                      {error}
+                      {error || shootError}
                     </p>
 
                   </div>
@@ -498,14 +697,14 @@ export default function ClientSocialCalendarPage() {
                 <button
                   type="button"
                   onClick={handleRefresh}
-                  disabled={isLoading}
+                  disabled={isCalendarLoading}
                   className="inline-flex h-9 w-fit shrink-0 items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-3 text-xs font-semibold text-red-700 transition-all duration-200 hover:bg-red-100 active:scale-95 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <RefreshCw
                     size={14}
                     strokeWidth={1.8}
                     className={
-                      isLoading ? "animate-spin" : ""
+                      isCalendarLoading ? "animate-spin" : ""
                     }
                   />
 
@@ -532,7 +731,7 @@ export default function ClientSocialCalendarPage() {
             >
               <SocialCalendarToolbar
                 currentDate={currentDate}
-                isLoading={isLoading}
+                isLoading={isCalendarLoading}
                 onPreviousMonth={handlePreviousMonth}
                 onNextMonth={handleNextMonth}
                 onToday={handleToday}
@@ -542,7 +741,9 @@ export default function ClientSocialCalendarPage() {
 
             {/* LOADING */}
 
-            {isLoading && posts.length === 0 ? (
+            {isCalendarLoading &&
+ posts.length === 0 &&
+ shootSchedules.length === 0 ? (
               <SocialCalendarSkeleton />
             ) : (
 
@@ -567,17 +768,22 @@ export default function ClientSocialCalendarPage() {
                     variants={itemVariants}
                     className="h-full min-h-0 min-w-0"
                   >
-                    <SocialCalendarFilters
-                      currentDate={currentDate}
-                      onDateChange={setCurrentDate}
-                      platform={platform}
-                      status={status}
-                      contentType={contentType}
-                      onPlatformChange={handlePlatformChange}
-                      onStatusChange={handleStatusChange}
-                      onContentTypeChange={handleContentTypeChange}
-                      onReset={handleResetFilters}
-                    />
+                  <SocialCalendarFilters
+                    currentDate={currentDate}
+                    onDateChange={setCurrentDate}
+
+                    platform={platform}
+                    status={status}
+                    contentType={contentType}
+                    shootStatus={shootStatus}
+
+                    onPlatformChange={handlePlatformChange}
+                    onStatusChange={handleStatusChange}
+                    onContentTypeChange={handleContentTypeChange}
+                    onShootStatusChange={handleShootStatusChange}
+
+                    onReset={handleResetFilters}
+                  />
                   </motion.aside>
 
                   {/* =================================================
@@ -590,14 +796,26 @@ export default function ClientSocialCalendarPage() {
 >
   <div className="flex h-full min-h-0 min-w-0 flex-1 flex-col transition-all duration-200 xl:hover:-translate-y-0.5">
 
-                      {posts.length > 0 ? (
+                      {posts.length > 0 || filteredShootSchedules.length > 0 ? (
                         <SocialCalendarCalendar
                           currentDate={currentDate}
                           posts={posts}
+                          shootSchedules={filteredShootSchedules}
+
                           onViewPost={handlePostClick}
                           onApprovePost={handleApprovePost}
+
+                          onViewShootSchedule={handleViewShootSchedule}
+
+                          onApproveShootSchedule={
+                            handleApproveShootSchedule
+                          }
+
                           isApproving={isApproving}
                           approvingPostUuid={approvingPostUuid}
+
+                          isApprovingShoot={isApprovingShoot}
+                          approvingShootUuid={approvingShootUuid}
                         />
                       ) : (
                         <SocialCalendarEmpty
@@ -732,6 +950,324 @@ export default function ClientSocialCalendarPage() {
         )}
 
       </div>
+              {/* =================================================
+            SHOOT SCHEDULE DETAILS MODAL
+        ================================================= */}
+
+        {isShootDetailsOpen && selectedShootSchedule && (
+          <div
+            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 px-4 py-6 backdrop-blur-sm"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) {
+                handleCloseShootDetails();
+              }
+            }}
+          >
+            <motion.div
+              initial={{
+                opacity: 0,
+                scale: 0.96,
+                y: 12,
+              }}
+              animate={{
+                opacity: 1,
+                scale: 1,
+                y: 0,
+              }}
+              transition={{
+                duration: 0.25,
+                ease: "easeOut",
+              }}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="shoot-schedule-details-title"
+              className="max-h-[90vh] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+            >
+              {/* MODAL HEADER */}
+
+              <div className="flex items-center justify-between border-b border-slate-100 bg-white px-5 py-4">
+
+                <div className="flex items-center gap-3">
+
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-50 to-blue-50 text-[#2E3192]">
+                    <Clapperboard
+                      size={18}
+                      strokeWidth={1.8}
+                    />
+                  </div>
+
+                  <div className="min-w-0">
+
+                    <h2
+                      id="shoot-schedule-details-title"
+                      className="text-sm font-semibold text-slate-900 sm:text-base"
+                    >
+                      Shoot Schedule Details
+                    </h2>
+
+                    <p className="mt-0.5 text-[10px] text-slate-400 sm:text-xs">
+                      View your shoot schedule information
+                    </p>
+
+                  </div>
+
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCloseShootDetails}
+                  aria-label="Close shoot schedule details"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-400 transition-all hover:border-slate-300 hover:bg-slate-50 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#2E3192]/10"
+                >
+                  <X size={17} />
+                </button>
+
+              </div>
+
+              {/* MODAL CONTENT */}
+
+              <div className="task-scroll max-h-[calc(90vh-73px)] overflow-y-auto bg-[#FAFBFF] px-4 py-5 sm:px-5">
+
+                <SocialCalendarShootScheduleDetails
+                  schedule={selectedShootSchedule}
+                  onApprove={() =>
+                    handleApproveShootSchedule(
+                      selectedShootSchedule
+                    )
+                  }
+                  isApproving={
+                    isApprovingShoot &&
+                    approvingShootUuid ===
+                      selectedShootSchedule.uuid
+                  }
+                />
+
+              </div>
+
+            </motion.div>
+          </div>
+        )}
+        {/* =================================================
+    SHOOT APPROVAL CONFIRMATION MODAL
+================================================= */}
+
+{shootToApprove && (
+  <div
+    className="
+      fixed inset-0 z-[60]
+      flex items-center justify-center
+      bg-slate-950/50 px-4 py-6
+      backdrop-blur-sm
+    "
+    onMouseDown={(event) => {
+      if (
+        event.target === event.currentTarget &&
+        !isApprovingShoot
+      ) {
+        handleCloseShootApproval();
+      }
+    }}
+  >
+    <motion.div
+      initial={{
+        opacity: 0,
+        scale: 0.95,
+        y: 12,
+      }}
+      animate={{
+        opacity: 1,
+        scale: 1,
+        y: 0,
+      }}
+      transition={{
+        duration: 0.2,
+        ease: "easeOut",
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="approve-shoot-title"
+      className="
+        w-full max-w-md overflow-hidden
+        rounded-2xl border border-slate-200
+        bg-white shadow-2xl
+      "
+    >
+      {/* HEADER */}
+
+      <div
+        className="
+          flex items-center justify-between
+          border-b border-slate-100 px-5 py-4
+        "
+      >
+        <div className="flex items-center gap-3">
+          <div
+            className="
+              flex h-10 w-10 items-center
+              justify-center rounded-xl
+              bg-emerald-50 text-emerald-600
+            "
+          >
+            <CheckCircle2 size={21} />
+          </div>
+
+          <div>
+            <h2
+              id="approve-shoot-title"
+              className="
+                text-base font-semibold
+                text-slate-900
+              "
+            >
+              Confirm Shoot Schedule
+            </h2>
+
+            <p className="text-xs text-slate-500">
+              Shoot schedule approval
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={handleCloseShootApproval}
+          disabled={isApprovingShoot}
+          aria-label="Close approval confirmation"
+          className="
+            flex h-8 w-8 items-center
+            justify-center rounded-lg
+            border border-slate-200
+            text-slate-500 hover:bg-slate-50
+            disabled:opacity-50
+          "
+        >
+          <X size={16} />
+        </button>
+      </div>
+
+      {/* CONTENT */}
+
+      <div className="space-y-4 px-5 py-5">
+        <div
+          className="
+            flex items-start gap-3 rounded-xl
+            border border-amber-200
+            bg-amber-50 p-3
+          "
+        >
+          <AlertTriangle
+            size={19}
+            className="
+              mt-0.5 shrink-0 text-amber-600
+            "
+          />
+
+          <p
+            className="
+              text-sm leading-6 text-amber-800
+            "
+          >
+            Are you sure you want to confirm
+            this shoot schedule?
+          </p>
+        </div>
+
+        <div
+          className="
+            space-y-3 rounded-xl border
+            border-slate-200 bg-slate-50 p-4
+          "
+        >
+          <div className="flex items-center gap-2">
+            <CalendarDays
+              size={16}
+              className="text-[#2E3192]"
+            />
+
+            <span className="text-sm text-slate-700">
+              {shootToApprove.start_date?.slice(0, 10)}
+              {" - "}
+              {shootToApprove.end_date?.slice(0, 10)}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Clock3
+              size={16}
+              className="text-[#2E3192]"
+            />
+
+            <span className="text-sm text-slate-700">
+              {shootToApprove.start_time || "--:--"}
+              {" - "}
+              {shootToApprove.end_time || "--:--"}
+            </span>
+          </div>
+        </div>
+
+        <p className="text-xs leading-5 text-slate-500">
+          After confirmation, the schedule status
+          will change from pending to confirmed.
+        </p>
+      </div>
+
+      {/* ACTIONS */}
+
+      <div
+        className="
+          flex items-center justify-end gap-2
+          border-t border-slate-100
+          bg-slate-50 px-5 py-4
+        "
+      >
+        <button
+          type="button"
+          onClick={handleCloseShootApproval}
+          disabled={isApprovingShoot}
+          className="
+            rounded-xl border border-slate-200
+            bg-white px-4 py-2.5 text-sm
+            font-semibold text-slate-600
+            hover:bg-slate-100
+            disabled:opacity-50
+          "
+        >
+          Cancel
+        </button>
+
+        <button
+          type="button"
+          onClick={handleConfirmShootApproval}
+          disabled={isApprovingShoot}
+          className="
+            inline-flex items-center justify-center
+            gap-2 rounded-xl bg-emerald-600
+            px-4 py-2.5 text-sm font-semibold
+            text-white shadow-sm transition
+            hover:bg-emerald-700
+            disabled:cursor-not-allowed
+            disabled:opacity-60
+          "
+        >
+          {isApprovingShoot ? (
+            <>
+              <Loader2
+                size={16}
+                className="animate-spin"
+              />
+              Confirming...
+            </>
+          ) : (
+            <>
+              <CheckCircle2 size={16} />
+              Confirm Schedule
+            </>
+          )}
+        </button>
+      </div>
+    </motion.div>
+  </div>
+)}
     </ClientPortalGuard>
   );
 }

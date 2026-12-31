@@ -37,6 +37,7 @@ interface EmployeeSearchProps {
   onAddEmployee?: () => void;
   onAddTeam?: () => void;
   onClearEmployees?: () => void;
+  onViewTrash?: () => void;
   onSearch?: (value: string) => void;
   onFilterChange?: (value: string) => void;
   onRefresh?: () => void;
@@ -63,6 +64,7 @@ export default function EmployeeSearch({
   onAddEmployee,
   onAddTeam,
   onClearEmployees,
+  onViewTrash,
   onSearch,
   onFilterChange,
   onRefresh,
@@ -118,17 +120,18 @@ export default function EmployeeSearch({
 
           <div className="flex flex-wrap items-center gap-2">
 
-            {/* CLEAR EMPLOYEES */}
+            {/* VIEW DELETED EMPLOYEES */}
 
-            <button
-              type="button"
-              onClick={() => onClearEmployees?.()}
-              title="Reset filters"
-              aria-label="Reset filters"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 shadow-sm transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-500 hover:shadow-md active:scale-95"
-            >
-              <Trash2 size={17} strokeWidth={1.8} />
-            </button>
+<button
+  type="button"
+  onClick={onViewTrash}
+  disabled={!onViewTrash}
+  title="View deleted employees"
+  aria-label="View deleted employees"
+  className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-red-100 bg-white text-red-500 shadow-sm transition-all duration-200 hover:border-red-200 hover:bg-red-50 hover:text-red-600 hover:shadow-md active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+>
+  <Trash2 size={17} strokeWidth={1.8} />
+</button>
 
             {/* TEAMS */}
 

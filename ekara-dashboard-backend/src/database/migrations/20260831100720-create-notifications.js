@@ -46,7 +46,8 @@ module.exports = {
                     "EMPLOYEE_TASK_OVERDUE",
                     "EMPLOYEE_LEAVE",
                     "TASK",
-                    "SYSTEM"
+                    "SYSTEM",
+                    "CLIENT_SHOOT_SCHEDULE"
                 ),
                 allowNull: false,
                 defaultValue: "SYSTEM",

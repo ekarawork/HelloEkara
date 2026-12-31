@@ -19,6 +19,7 @@ import {
   Clock3,
   MessageSquareText,
   ChevronRight,
+  StickyNote,
 } from "lucide-react";
 
 import { usePathname, useRouter } from "next/navigation";
@@ -50,6 +51,11 @@ const navItems = [
     label: "Dashboard",
     icon: LayoutDashboard,
     href: "/admin/dashboard",
+  },
+  {
+    label: "Notes",
+    icon: StickyNote,
+    href: "/admin/shared-notes",
   },
   {
     label: "Client",
@@ -273,7 +279,7 @@ export default function AdminNavbar() {
       {/* NAVIGATION */}
 
       <div
-        className={`admin-sidebar-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden scroll-smooth ${
+        className={`task-scroll min-h-0 flex-1 overflow-y-auto overflow-x-hidden scroll-smooth ${
           mobile
             ? "px-4 py-7"
             : "px-2 py-7 group-hover/sidebar:px-4"

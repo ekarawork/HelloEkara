@@ -571,19 +571,7 @@ export default function ClientForm({
           onSubmit={handleSubmit}
           className="flex min-h-0 flex-1 flex-col overflow-hidden"
         >
-          <div
-            className="
-              min-h-0 flex-1 overflow-y-auto overscroll-contain
-              px-4 py-4 sm:px-6 sm:py-5
-              [&::-webkit-scrollbar]:w-[5px]
-              [&::-webkit-scrollbar-track]:bg-slate-50
-              [&::-webkit-scrollbar-thumb]:rounded-full
-              [&::-webkit-scrollbar-thumb]:bg-indigo-200
-              hover:[&::-webkit-scrollbar-thumb]:bg-[#2E3192]
-              [scrollbar-color:#c7d2fe_#f8fafc]
-              [scrollbar-width:thin]
-            "
-          >
+          <div className="task-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
             <div className="space-y-5">
 
               {/* CLIENT INFORMATION */}

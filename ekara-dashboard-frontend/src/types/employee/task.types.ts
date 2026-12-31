@@ -52,17 +52,13 @@ export type TaskAttachmentResourceType =
   | "video";
 
 /* ========================= Task Client ========================= */
-
 export interface TaskClient {
   id: number;
-
   uuid: string;
-
   name: string;
-
   email?: string | null;
-
   phone?: string | null;
+  profile_photo?: string | null;
 }
 
 /* ========================= Task Employee ========================= */
