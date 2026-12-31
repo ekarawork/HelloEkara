@@ -730,15 +730,6 @@ export default function ClientReviewDetailsModal({
                     }`}
                     iconClass="bg-rose-50 text-rose-500"
                   />
-
-                  {/* DISCOVERY SOURCE */}
-
-                  <MetricCard
-                    icon={<ExternalLink size={16} />}
-                    label="How They Found EKARA"
-                    value={review.heard_about_us || "Not specified"}
-                    iconClass="bg-indigo-50 text-[#2E3192]"
-                  />
                 </div>
               </DetailSection>
 

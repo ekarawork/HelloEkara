@@ -169,8 +169,6 @@ const mapReviewToTableRecord = (
 
     review_text: review.review_text,
 
-    heard_about_us: review.heard_about_us,
-
     selected_emoji: review.selected_emoji,
 
     submitted_at: review.submitted_at,
@@ -458,9 +456,6 @@ export default function AdminClientReviewsPage() {
 
           "Review":
             review.review_text,
-
-          "Heard About EKARA":
-            review.heard_about_us,
 
           "Selected Emoji":
             review.selected_emoji,

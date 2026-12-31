@@ -30,16 +30,6 @@ export type AdminMonthlyFacebookReviewEmoji =
   | "rocket";
 
 /* =========================================================
-   ADMIN MONTHLY FACEBOOK REVIEW SOURCE
-========================================================= */
-
-export type AdminMonthlyFacebookReviewSource =
-  | "Social media"
-  | "Streaming service ad"
-  | "Google search"
-  | "Friends";
-
-/* =========================================================
    ADMIN MONTHLY FACEBOOK REVIEW RECORD
 ========================================================= */
 
@@ -54,8 +44,6 @@ export interface AdminMonthlyFacebookReviewRecord {
   rating: number;
 
   review_text: string;
-
-  heard_about_us: AdminMonthlyFacebookReviewSource;
 
   selected_emoji: AdminMonthlyFacebookReviewEmoji;
 
