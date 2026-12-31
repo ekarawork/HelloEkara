@@ -35,10 +35,7 @@ module.exports = {
       },
 
       status: {
-        type: Sequelize.ENUM(
-          'WORKING',
-          'COMPLETED'
-        ),
+        type: Sequelize.ENUM('WORKING', 'COMPLETED'),
         allowNull: false,
         defaultValue: 'WORKING',
       },
@@ -73,8 +70,6 @@ module.exports = {
         ),
       },
     });
-
-    // ========================= INDEXES =========================
 
     await queryInterface.addIndex(
       'employee_attendances',
@@ -121,9 +116,5 @@ module.exports = {
 
   async down(queryInterface) {
     await queryInterface.dropTable('employee_attendances');
-
-    await queryInterface.sequelize.query(
-      'DROP TYPE IF EXISTS `enum_employee_attendances_status`;'
-    );
   },
 };
